@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
 - Documento General de Requisitos con los requisitos funcionales (RF-01 a RF-15) y no funcionales (RNF-01 a RNF-12).
 - Documentación del proyecto: README, arquitectura, guía de contribución, instrucciones para agentes, plantilla de ADR y plantillas de issues y pull requests.
 
@@ -19,6 +20,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `main` solo recibe cambios desde `develop`.
 - Las pull requests las aprueba el revisor asignado a cada tarea, no solo Carlos o Ignacio.
 - Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
+- RNF-02: las API Keys se guardan cifradas en reposo en el almacén seguro del sistema operativo, no en la base de datos (ADR-004, ADR-007).
 
 ### Removed
 
