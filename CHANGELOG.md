@@ -13,4 +13,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Documento General de Requisitos con los requisitos funcionales (RF-01 a RF-15) y no funcionales (RNF-01 a RNF-12).
 - Documentación del proyecto: README, arquitectura, guía de contribución, instrucciones para agentes, plantilla de ADR y plantillas de issues y pull requests.
 
+### Changed
+
+- Instrucciones para agentes: proceso de desarrollo (TDD obligatorio, integración por `develop`, Definition of Done, trazabilidad con ClickUp y reglas de diseño) y reglas sobre el tratamiento local de secretos y el mapeo en memoria.
+- Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `main` solo recibe cambios desde `develop`.
+- Las pull requests las aprueba el revisor asignado a cada tarea, no solo Carlos o Ignacio.
+- Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
+
+### Removed
+
+- `CODEOWNERS`, que obligaba a pedir revisión siempre a Carlos e Ignacio.
+
 [Unreleased]: https://github.com/candeladavila/AURA/commits/main
