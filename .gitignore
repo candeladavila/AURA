@@ -1,0 +1,38 @@
+# Secretos y configuración local (nunca se versionan; versiona solo los *.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Dependencias
+node_modules/
+
+# Builds y artefactos de la extensión de VS Code
+out/
+dist/
+build/
+*.vsix
+.vscode-test/
+
+# Bases de datos locales
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs y cobertura
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+coverage/
+
+# Editores y sistema operativo
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Configuración local de Claude Code
+.claude/settings.local.json
