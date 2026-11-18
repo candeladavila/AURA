@@ -6,16 +6,21 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 ## Stack
 
-- {{Lenguaje, framework y versión}} <!-- Pendiente de decidir; registrar la decisión en un ADR. -->
+- TypeScript sobre Node.js 20 o superior para la extensión ([ADR-001](docs/adr/001-stack-extension.md)).
+- Pruebas unitarias con Vitest, junto al código (`*.test.ts`).
 
 ## Comandos
 
 ```bash
-# Ejecutar
-{{comando}}
+# Instalar dependencias
+npm ci
 
-# Verificar (tests, linters, build)
-{{comando}}
+# Ejecutar
+# Pendiente: todavía no hay manifiesto de extensión de VS Code.
+
+# Verificar (tipos y tests)
+npm run check        # npm run typecheck + npm test
+npx vitest run <archivo.test.ts>   # un solo archivo de tests
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.

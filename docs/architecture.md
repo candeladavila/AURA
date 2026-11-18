@@ -22,19 +22,24 @@ Las decisiones y su estado están en los [ADRs](adr/).
 
 ## Mapa del código
 
-<!-- Pendiente: completar cuando exista código. -->
-
 ```text
 AURA/
 ├── README.md               # Visión general del proyecto
 ├── CONTRIBUTING.md         # Flujo de trabajo y convención de commits
 ├── AGENTS.md               # Instrucciones para agentes de IA
+├── GLOSSARY.md             # Vocabulario del dominio
+├── package.json            # Scripts y dependencias (TypeScript, Vitest)
 ├── docs/
 │   ├── Documento General de Requisitos.md
 │   ├── architecture.md     # Este documento
+│   ├── patrones-de-secretos.md  # Catálogo de patrones y sus límites
 │   └── adr/                # Decisiones de arquitectura
-└── {{carpeta}}/            # {{Qué contiene}}
+└── src/
+    └── masking/            # Enmascaramiento de secretos (RF-11 a RF-13)
+        └── secret-patterns.ts   # Catálogo de patrones de detección
 ```
+
+Los tests viven junto al código que prueban, con el sufijo `.test.ts`.
 
 ## Módulos
 
@@ -50,7 +55,7 @@ CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-
 
 ### Enmascaramiento de secretos
 
-Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
+Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). El catálogo de patrones y sus límites conocidos están en [patrones-de-secretos.md](patrones-de-secretos.md). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
 
 ### Optimización de prompts
 

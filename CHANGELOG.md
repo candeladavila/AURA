@@ -11,6 +11,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Added
 
 - Documento General de Requisitos con los requisitos funcionales (RF-01 a RF-15) y no funcionales (RNF-01 a RNF-12).
+- Catálogo de patrones de detección de secretos (RF-11) con ejemplos sintéticos de coincidencia y de descarte, y documentación de sus límites conocidos.
+- Proyecto TypeScript con Vitest y los comandos `npm run typecheck`, `npm test` y `npm run check`.
 - Documentación del proyecto: README, arquitectura, guía de contribución, instrucciones para agentes, plantilla de ADR y plantillas de issues y pull requests.
+
+### Changed
+
+- ADR-001 (TypeScript sobre Node.js) y ADR-005 (detección local por patrones) pasan a `Aceptado`.
 
 [Unreleased]: https://github.com/candeladavila/AURA/commits/main

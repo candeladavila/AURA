@@ -99,10 +99,9 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 ### Comandos de verificación
 
-<!-- Pendiente: completar cuando se decida el stack. -->
-
 ```bash
-{{comando que ejecuta los tests, linters o build}}
+npm ci          # instala las dependencias fijadas en package-lock.json
+npm run check   # comprueba los tipos (tsc) y ejecuta los tests (Vitest)
 ```
 
-{{Qué comprueba cada comando y qué necesita estar en marcha antes.}}
+Solo necesitas Node.js 20 o superior. Los tests no usan red ni servicios externos.

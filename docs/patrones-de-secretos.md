@@ -1,0 +1,61 @@
+# Patrones de detección de secretos
+
+Este documento describe el catálogo de patrones con el que AURA detecta secretos en el prompt antes de enviarlo (RF-11), según la decisión de [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md). Explica qué detecta cada patrón y qué se le escapa.
+
+- **Código:** [`src/masking/secret-patterns.ts`](../src/masking/secret-patterns.ts).
+- **Ejemplos sintéticos de coincidencia y de descarte de cada patrón:** [`src/masking/secret-patterns.test.ts`](../src/masking/secret-patterns.test.ts). El tipado obliga a que cada patrón del catálogo tenga ejemplos, así que un patrón nuevo no compila sin ellos.
+
+## Cómo funciona un patrón
+
+Cada patrón tiene un identificador, una descripción del tipo de secreto y una expresión regular. Se aplica con `matchSecrets(patrón, texto)`, que devuelve la posición y el valor de cada secreto encontrado.
+
+- **Solo el valor:** si la expresión tiene un grupo con nombre `secret`, el secreto es ese grupo. En `password = "valor"` se devuelve `valor`, no la asignación entera, para que el enmascarado sustituya solo el valor y conserve el resto del prompt.
+- **Entropía mínima:** los patrones sin un prefijo reconocible exigen además una entropía de Shannon mínima del valor, medida en bits por carácter. Así se descartan valores de ejemplo como `changeme` (2,75 bits) o `********` (0 bits).
+- **Referencias y marcadores de posición:** los patrones genéricos y el de URL descartan los valores que empiezan por `$`, `<`, `{` o `%`. Por ejemplo, `${DB_PASSWORD}`, `<tu-clave>`, `{{token}}` y `%TOKEN%`.
+
+La descripción es lo único que puede aparecer en informes e incidencias de secreto. El valor nunca puede aparecer (RNF-01).
+
+## Catálogo
+
+| Identificador | Qué detecta | Cómo lo reconoce |
+| :--- | :--- | :--- |
+| `aws-access-key-id` | ID de clave de acceso de AWS | `AKIA` o `ASIA` seguido de 16 mayúsculas o dígitos, como palabra aislada. |
+| `github-token` | Tokens de GitHub | Prefijos `ghp_`, `gho_`, `ghu_`, `ghs_` o `ghr_` con al menos 36 caracteres, o `github_pat_` con el formato de grano fino (22 + `_` + 59). |
+| `anthropic-api-key` | API Key de Anthropic | `sk-ant-`, un tipo con versión (`api03-`, `admin01-`) y al menos 32 caracteres. |
+| `openai-api-key` | API Key de OpenAI | `sk-`, opcionalmente `proj-`, `svcacct-` o `admin-`, y al menos 32 caracteres. Excluye `sk-ant-`. |
+| `google-api-key` | API Key de Google Cloud | `AIza` seguido de exactamente 35 caracteres. |
+| `private-key` | Claves privadas PEM y OpenSSH | El bloque completo, desde `-----BEGIN … PRIVATE KEY-----` hasta el `-----END` con la misma etiqueta. |
+| `jwt` | JSON Web Tokens | Tres segmentos base64url separados por puntos, con cabecera y carga que empiezan por `eyJ`. La firma puede estar vacía (`alg: none`). |
+| `url-credentials` | Contraseña dentro de una URL | `esquema://usuario:contraseña@`. Solo devuelve la contraseña. |
+| `generic-quoted-assignment` | Secreto asignado entre comillas | Un nombre con `password`, `passwd`, `pwd`, `secret`, `token`, `api_key`, `access_key`, `private_key` o `auth_key`, un operador (`=`, `:`, `:=`, `=>`) y un valor entre comillas de 8 o más caracteres con entropía ≥ 3. |
+| `generic-unquoted-assignment` | Secreto en un fichero de configuración | Igual que el anterior, con el valor sin comillas, pero solo al principio de una línea, con `export` opcional. Cubre `.env`, YAML y `.properties`. |
+
+La entropía mínima de 3 bits por carácter es una primera estimación. Hay que ajustarla cuando se midan falsos positivos y negativos con prompts reales, como pide ADR-005.
+
+## Límites conocidos
+
+### Falsos negativos (secretos que no se detectan)
+
+- **Tipos sin patrón propio:** tokens de Slack, Stripe, GitLab, Azure, npm o PyPI, entre otros, solo se detectan si aparecen en una asignación con un nombre reconocible. Se pueden añadir al catálogo con sus ejemplos.
+- **Secreto de acceso de AWS:** los 40 caracteres de `aws_secret_access_key` no tienen un prefijo propio. Solo se detectan como asignación genérica (el nombre contiene `secret`), no sueltos en el texto.
+- **Contraseñas sencillas:** un valor con poca variedad de caracteres, como `hunter22`, no supera la entropía mínima en las asignaciones genéricas.
+- **Valores cortos:** las asignaciones genéricas exigen al menos 8 caracteres.
+- **Nombres que no sugieren un secreto:** `const clave = "…"` o `pass = "…"` no se detectan, porque la lista de palabras está en inglés y no incluye `pass` para no dar falsos positivos con `passport`, `bypass` o `passenger`.
+- **Valores partidos o construidos:** un secreto concatenado (`"ab" + "cd"`), codificado en base64, cifrado o repartido en varias líneas no se reconoce.
+- **Claves privadas incompletas:** un bloque sin la línea `-----END` no se detecta.
+- **Asignaciones sin comillas dentro de código:** `token = abc…` dentro de una función no se detecta. Solo se aceptan sin comillas al principio de línea.
+- **Datos personales:** correos, teléfonos, DNI o números de tarjeta no están cubiertos por este catálogo.
+- **Cambios de formato:** los patrones con prefijo dependen del formato actual de cada proveedor y hay que revisarlos cuando cambie.
+
+### Falsos positivos (texto que se toma por secreto)
+
+- **Nombres con `token` o `secret` que no guardan un secreto:** `tokenizer = "bert-base-uncased"` o `token_url = "https://auth.example.com/oauth/token"` superan la entropía y se enmascaran.
+- **Ejemplos de documentación:** `postgres://user:password@localhost` se enmascara, porque el patrón de URL no exige entropía.
+- **Prefijos `sk-` ajenos a OpenAI:** cualquier identificador de al menos 35 caracteres que empiece por `sk-` se toma por una API Key de OpenAI.
+- **JWT de ejemplo:** los tokens de muestra, como los de jwt.io, se detectan igual que los reales.
+
+En una herramienta de seguridad se prefieren los falsos positivos: enmascarar de más solo cuesta que el modelo vea un marcador en lugar de un valor inofensivo.
+
+### Solapes entre patrones
+
+Un mismo tramo puede coincidir con varios patrones. Por ejemplo, `api_key = "<clave de OpenAI>"` coincide con `openai-api-key` y con `generic-quoted-assignment`. Cada patrón se evalúa por separado: el módulo de detección ([#8](https://github.com/candeladavila/AURA/issues/8)) decide cómo combinar los resultados y qué tipo se informa.
