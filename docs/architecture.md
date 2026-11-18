@@ -2,7 +2,7 @@
 
 Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reglas que no se ven leyendo el código. Solo cubre lo que cambia poco y se revisa de vez en cuando, no en cada cambio.
 
-> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). Las secciones marcadas como pendientes se completan cuando se decida el stack y exista código.
+> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). Se completa a medida que se implementan los módulos.
 
 ## Visión general
 
@@ -22,18 +22,19 @@ Las decisiones y su estado están en los [ADRs](adr/).
 
 ## Mapa del código
 
-<!-- Pendiente: completar cuando exista código. -->
-
 ```text
 AURA/
 ├── README.md               # Visión general del proyecto
 ├── CONTRIBUTING.md         # Flujo de trabajo y convención de commits
 ├── AGENTS.md               # Instrucciones para agentes de IA
+├── package.json            # Manifiesto de la extensión y scripts
 ├── docs/
 │   ├── Documento General de Requisitos.md
 │   ├── architecture.md     # Este documento
 │   └── adr/                # Decisiones de arquitectura
-└── {{carpeta}}/            # {{Qué contiene}}
+└── src/
+    ├── extension.ts        # Activación de la extensión
+    └── persistence/        # Acceso a la base de datos local (único módulo que la toca)
 ```
 
 ## Módulos
@@ -63,6 +64,10 @@ Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-
 ### Chat
 
 Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
+
+La persistencia vive en `src/persistence/chatStore.ts` (`ChatStore`), el único módulo que accede a la base de datos (ADR-003). Guarda los chats en un fichero SQLite dentro del almacenamiento global de la extensión y lo vuelca a disco tras cada escritura, mediante un fichero temporal que se renombra, para no perder ni corromper datos si VS Code se cierra de golpe.
+
+Los prompts y las respuestas se guardan **enmascarados, no cifrados**: `ChatStore` solo acepta el tipo `MaskedText`, que produce el módulo de enmascaramiento, así que el valor real de un secreto nunca llega al fichero (RNF-01). El mapeo para desenmascarar vive cifrado en `SecretStorage`, fuera de SQLite (ADR-004 y ADR-005). Al borrar un chat se borran sus mensajes y SQLite sobrescribe con ceros el contenido eliminado (`secure_delete`).
 
 ### Auditoría e historial
 

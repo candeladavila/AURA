@@ -14,30 +14,28 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 
 ## Tecnologías y su propósito
 
-<!-- Pendiente: rellenar cuando se decida el stack, enlazando el ADR que lo elige. -->
-
 | Componente | Tecnología | Para qué se usa |
 | :--- | :--- | :--- |
-| **Extensión** | Visual Studio Code Extension API | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
-| **{{Componente}}** | {{Tecnología y versión}} | {{Propósito en el proyecto}}. |
+| **Extensión** | Visual Studio Code Extension API 1.95+ | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
+| **Lenguaje** | TypeScript sobre Node.js 20+ | Escribir la extensión con comprobación de tipos ([ADR-001](docs/adr/001-stack-extension.md)). |
+| **Base de datos local** | SQLite compilado a WASM (`sql.js`) | Guardar chats e historial sin binarios nativos ([ADR-003](docs/adr/003-base-de-datos-local.md)). |
+| **Pruebas** | Vitest | Pruebas unitarias de los módulos que no dependen del editor. |
 
 ## Puesta en marcha
 
-<!-- Pendiente: completar cuando exista código. Nunca incluyas credenciales reales. -->
-
 ### Requisitos
 
-- {{Herramienta y versión}}
-
-### Configuración
-
-{{Archivos o variables de entorno que hay que crear antes de la primera ejecución, a partir de los ejemplos versionados.}}
+- Node.js 20 o superior.
+- Visual Studio Code 1.95 o superior.
 
 ### Arranque
 
 ```bash
-{{comando}}
+npm install
+npm run compile
 ```
+
+Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
 ## Documentación
 

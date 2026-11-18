@@ -6,16 +6,22 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 ## Stack
 
-- {{Lenguaje, framework y versión}} <!-- Pendiente de decidir; registrar la decisión en un ADR. -->
+- TypeScript sobre Node.js 20 o superior, como extensión de VS Code 1.95 o superior ([ADR-001](docs/adr/001-stack-extension.md)).
+- SQLite compilado a WASM (`sql.js`) para la base de datos local ([ADR-003](docs/adr/003-base-de-datos-local.md)).
+- Vitest para las pruebas unitarias.
 
 ## Comandos
 
 ```bash
-# Ejecutar
-{{comando}}
+# Instalar dependencias
+npm install
 
-# Verificar (tests, linters, build)
-{{comando}}
+# Compilar la extensión en out/
+npm run compile
+
+# Verificar (tipos y tests)
+npm run typecheck
+npm test
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.

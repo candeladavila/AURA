@@ -99,10 +99,11 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 ### Comandos de verificación
 
-<!-- Pendiente: completar cuando se decida el stack. -->
-
 ```bash
-{{comando que ejecuta los tests, linters o build}}
+npm install         # una vez, o al cambiar las dependencias
+npm run typecheck   # comprueba los tipos del código y de las pruebas
+npm test            # ejecuta las pruebas unitarias con Vitest
+npm run compile     # compila la extensión en out/
 ```
 
-{{Qué comprueba cada comando y qué necesita estar en marcha antes.}}
+Solo hace falta Node.js 20 o superior. Las pruebas unitarias no arrancan VS Code.
