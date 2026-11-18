@@ -20,7 +20,7 @@ AURA se ejecuta como extensión de Visual Studio Code (RNF-09). La Extension API
 
 ## Decisión
 
-La extensión se escribe en TypeScript sobre Node.js, se empaqueta con `vsce` y se prueba con `@vscode/test-electron`. La versión concreta de Node y de la Extension API la fija el manifiesto del proyecto. Las pruebas unitarias de los módulos que no dependen del editor se ejecutan con Vitest, y `@vscode/test-electron` queda para las pruebas de integración con VS Code.
+La extensión se escribe en TypeScript sobre Node.js, se empaqueta con `vsce` y se prueba con `@vscode/test-electron`. La versión concreta de Node y de la Extension API la fija el manifiesto del proyecto. Las pruebas unitarias de los módulos que no dependen del editor se ejecutan con Vitest, y `@vscode/test-electron` queda para las pruebas de integración con VS Code. `vsce` y `@vscode/test-electron` se añaden al proyecto al empaquetar la primera versión y al escribir la primera prueba de integración, respectivamente.
 
 ## Consecuencias
 

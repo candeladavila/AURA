@@ -14,7 +14,7 @@ export type MessageRole = "user" | "assistant";
 
 export interface Chat {
   id: string;
-  title: string;
+  title: MaskedText;
   createdAt: Date;
   lastActivityAt: Date;
 }
@@ -83,7 +83,7 @@ export class ChatStore {
     return new ChatStore(db, filePath, options.now ?? Date.now);
   }
 
-  async createChat(input: { title: string }): Promise<Chat> {
+  async createChat(input: { title: MaskedText }): Promise<Chat> {
     const now = this.now();
     const chat: Chat = {
       id: randomUUID(),
@@ -103,14 +103,22 @@ export class ChatStore {
 
   async appendMessage(chatId: string, input: { role: MessageRole; content: MaskedText }): Promise<Message> {
     const now = this.now();
-    this.db.run("INSERT INTO messages (chat_id, role, content, created_at) VALUES (?, ?, ?, ?)", [
-      chatId,
-      input.role,
-      input.content,
-      now,
-    ]);
-    const id = this.db.exec("SELECT last_insert_rowid()")[0].values[0][0] as number;
-    this.db.run("UPDATE chats SET last_activity_at = ? WHERE id = ?", [now, chatId]);
+    let id: number;
+    this.db.run("BEGIN");
+    try {
+      this.db.run("INSERT INTO messages (chat_id, role, content, created_at) VALUES (?, ?, ?, ?)", [
+        chatId,
+        input.role,
+        input.content,
+        now,
+      ]);
+      id = this.db.exec("SELECT last_insert_rowid()")[0].values[0][0] as number;
+      this.db.run("UPDATE chats SET last_activity_at = ? WHERE id = ?", [now, chatId]);
+      this.db.run("COMMIT");
+    } catch (error) {
+      this.db.run("ROLLBACK");
+      throw error;
+    }
     await this.flush();
     return { id, chatId, role: input.role, content: input.content, createdAt: new Date(now) };
   }
@@ -121,8 +129,8 @@ export class ChatStore {
   }
 
   listChats(): Chat[] {
-    return this.query<[string, string, number, number]>(
-      "SELECT id, title, created_at, last_activity_at FROM chats ORDER BY last_activity_at DESC",
+    return this.query<[string, MaskedText, number, number]>(
+      "SELECT id, title, created_at, last_activity_at FROM chats ORDER BY last_activity_at DESC, created_at DESC, rowid DESC",
     ).map(([id, title, createdAt, lastActivityAt]) => ({
       id,
       title,
@@ -135,9 +143,9 @@ export class ChatStore {
     return this.query<[number, string, MessageRole, string, number]>(
       "SELECT id, chat_id, role, content, created_at FROM messages WHERE chat_id = ? ORDER BY id",
       [chatId],
-    ).map(([id, chat, role, content, createdAt]) => ({
+    ).map(([id, messageChatId, role, content, createdAt]) => ({
       id,
-      chatId: chat,
+      chatId: messageChatId,
       role,
       content: content as MaskedText,
       createdAt: new Date(createdAt),
@@ -145,8 +153,11 @@ export class ChatStore {
   }
 
   async close(): Promise<void> {
-    await this.flush();
-    this.db.close();
+    try {
+      await this.flush();
+    } finally {
+      this.db.close();
+    }
   }
 
   private query<Row extends unknown[]>(sql: string, params: (string | number)[] = []): Row[] {

@@ -26,7 +26,7 @@ describe("ChatStore", () => {
 
   it("recovers a chat and its messages in order after reopening", async () => {
     const store = await ChatStore.open(dbPath);
-    const chat = await store.createChat({ title: "Refactor login" });
+    const chat = await store.createChat({ title: masked("Refactor login") });
     await store.appendMessage(chat.id, { role: "user", content: masked("¿Cómo valido un JWT?") });
     await store.appendMessage(chat.id, { role: "assistant", content: masked("Verifica la firma y la caducidad.") });
     await store.close();
@@ -43,9 +43,9 @@ describe("ChatStore", () => {
   it("lists the most recently active chat first", async () => {
     let now = 1_000;
     const store = await ChatStore.open(dbPath, { now: () => now });
-    const older = await store.createChat({ title: "Older" });
+    const older = await store.createChat({ title: masked("Older") });
     now = 2_000;
-    await store.createChat({ title: "Newer" });
+    await store.createChat({ title: masked("Newer") });
     now = 3_000;
     await store.appendMessage(older.id, { role: "user", content: masked("Sigo con esto") });
     await store.close();
@@ -59,7 +59,7 @@ describe("ChatStore", () => {
 
   it("keeps every write on disk even if the extension stops without closing the store", async () => {
     const store = await ChatStore.open(dbPath);
-    const chat = await store.createChat({ title: "Sin cerrar" });
+    const chat = await store.createChat({ title: masked("Sin cerrar") });
     await store.appendMessage(chat.id, { role: "user", content: masked("Hola") });
 
     const afterCrash = await ChatStore.open(dbPath);
@@ -70,8 +70,8 @@ describe("ChatStore", () => {
 
   it("deletes a chat together with its messages", async () => {
     const store = await ChatStore.open(dbPath);
-    const kept = await store.createChat({ title: "Se queda" });
-    const removed = await store.createChat({ title: "Se borra" });
+    const kept = await store.createChat({ title: masked("Se queda") });
+    const removed = await store.createChat({ title: masked("Se borra") });
     await store.appendMessage(removed.id, { role: "user", content: masked("Mensaje del chat borrado") });
     await store.deleteChat(removed.id);
     await store.close();
@@ -85,7 +85,7 @@ describe("ChatStore", () => {
 
   it("stores prompts masked, so a secret never reaches the database file", async () => {
     const store = await ChatStore.open(dbPath);
-    const chat = await store.createChat({ title: "Despliegue" });
+    const chat = await store.createChat({ title: masked("Despliegue") });
     await store.appendMessage(chat.id, {
       role: "user",
       content: maskStub(`¿Por qué falla el deploy con la clave ${FAKE_SECRET}?`),
@@ -99,7 +99,7 @@ describe("ChatStore", () => {
 
   it("only accepts text that has gone through masking", async () => {
     const store = await ChatStore.open(dbPath);
-    const chat = await store.createChat({ title: "Tipos" });
+    const chat = await store.createChat({ title: masked("Tipos") });
     // @ts-expect-error: un string sin enmascarar no es MaskedText.
     await store.appendMessage(chat.id, { role: "user", content: "texto sin enmascarar" });
     await store.close();
