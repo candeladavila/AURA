@@ -22,11 +22,12 @@ Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te i
 
 ## Reglas del proyecto
 
-- Ningún secreto interceptado puede aparecer en texto plano en logs, informes, incidencias ni historial (RNF-01). Revisa cualquier cambio que toque esas salidas con esta regla en mente.
+- Ningún secreto interceptado puede aparecer en texto plano en logs, informes, incidencias de secreto ni historial (RNF-01). Revisa cualquier cambio que toque esas salidas con esta regla en mente.
 - Las API Keys y credenciales se guardan cifradas y se muestran enmascaradas (RNF-02).
 - En pruebas y ejemplos usa secretos inventados, nunca reales.
 - Si un cambio añade o modifica un requisito, actualiza el DGR sin renumerar los existentes.
 - Si una propuesta contradice un ADR existente, dilo explícitamente en lugar de ignorarlo.
+- Los ADR nacen como `Propuesto`. Al implementar una decisión, el PR debe pasar a `Aceptado` los ADR relacionados o crear uno nuevo que los sustituya (marcando el antiguo como `Sustituido por ADR-NNN`). No implementes sobre un ADR que siga como `Propuesto` sin hacerlo.
 - La documentación se escribe en español; los mensajes de commit, en inglés.
 - Sigue el flujo de trabajo y Conventional Commits descritos en [CONTRIBUTING.md](CONTRIBUTING.md).
 - Todos los cambios a `main` requieren una pull request y la aprobación de Carlos o Ignacio, según [CONTRIBUTING.md](CONTRIBUTING.md).
