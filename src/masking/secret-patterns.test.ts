@@ -32,6 +32,25 @@ const anthropicKey = join("sk-ant-", "api03-", "fAkEkEy0123456789_abcdefghijklmn
 const openaiProjectKey = join("sk-", "proj-", "FaKe0123456789abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJ");
 const openaiLegacyKey = join("sk-", "FaKe0123456789abcdefT3BlbkFJghijklmnopqrstuvwx");
 const googleKey = join("AIza", "SyFAKE0123456789abcdefghij_klmnopqr");
+const openrouterKey = join("sk-or-", "v1-", "0123456789abcdef".repeat(4));
+const huggingfaceToken = join("hf", "_", "FaKe".repeat(8), "xy");
+const dockerPersonalToken = join("dckr", "_pat_", "FaKe0123456789abcdefghijk_-");
+const dockerOrgToken = join("dckr", "_oat_", "FaKe0123456789abcdefghijklmnopqr");
+const gitlabToken = join("glpat", "-", "FaKe0123456789abcdefgh");
+const gitlabRoutableToken = join(gitlabToken, ".01", "abcdefg");
+const gitlabDeployToken = join("gldt", "-", "FaKe0123456789abcdefgh");
+const npmToken = join("npm", "_", "FaKe0123456789".repeat(2), "abcdefgh");
+const pypiToken = join("pypi-", "AgEIcHlwaS5vcmc", "FaKe0123456789".repeat(4));
+const stripeLiveKey = join("sk", "_live_", "FaKe0123456789abcdefghij");
+const stripeRestrictedTestKey = join("rk", "_test_", "FaKe0123456789abcdefghij");
+const slackBotToken = join("xoxb", "-", "1234567890-0987654321-", "FaKe0123456789abcdefghij");
+const slackAppToken = join("xoxe.", "xapp-", "1-A0FAKE-0123456789-abcdef");
+const slackWebhookSecret = join("FaKe0123456789", "abcdefghij");
+const slackWebhook = join("https://hooks.slack.com/services/", "TFAKE0001/", "BFAKE0002/", slackWebhookSecret);
+const groqKey = join("gsk", "_", "FaKe0123".repeat(6), "wxyz");
+const xaiKey = join("xai", "-", "FaKe0123456789".repeat(5), "abcdefghij");
+// DeepSeek no documenta su formato; sus claves tienen la forma `sk-` + 32 minúsculas.
+const deepseekLikeKey = join("sk-", "fake0123456789abcdefghijklmnopqr");
 
 // Valor aleatorio genérico (entropía alta) para las asignaciones sin prefijo conocido.
 const randomValue = join("hX9kL2", "mQ7vRz", "4TpW");
@@ -151,9 +170,11 @@ const EXAMPLES = {
     matches: [
       { text: `client = OpenAI(api_key="${openaiProjectKey}")`, secret: openaiProjectKey },
       { text: `OPENAI_API_KEY=${openaiLegacyKey}`, secret: openaiLegacyKey },
+      { text: `DEEPSEEK_API_KEY=${deepseekLikeKey}`, secret: deepseekLikeKey }, // compatible con OpenAI
     ],
     discards: [
       anthropicKey, // es de Anthropic, la cubre su propio patrón
+      openrouterKey, // es de OpenRouter, la cubre su propio patrón
       "pip install sk-learn-extra", // nombre de paquete
       join("sk-", "proj-", "corta123"), // demasiado corta
     ],
@@ -163,6 +184,97 @@ const EXAMPLES = {
     discards: [
       join("AIza", "SyFAKE0123"), // demasiado corta
       join("AIza", "SyFAKE0123456789abcdefghij_klmnopqEXTRA"), // demasiado larga
+    ],
+  },
+  "openrouter-api-key": {
+    matches: [{ text: `OPENROUTER_API_KEY="${openrouterKey}"`, secret: openrouterKey }],
+    discards: [
+      join("sk-or-", "v1-", "0123456789ABCDEF".repeat(4)), // el formato exige hex en minúscula
+      join("sk-or-", "v1-", "0123456789abcdef"), // demasiado corta
+    ],
+  },
+  "huggingface-token": {
+    matches: [{ text: `login(token="${huggingfaceToken}")`, secret: huggingfaceToken }],
+    discards: [
+      "from huggingface_hub import hf_hub_download", // nombre de función
+      "HF_TOKEN=hf_token_aqui", // demasiado corta
+    ],
+  },
+  "docker-hub-token": {
+    matches: [
+      { text: `docker login -u aura -p ${dockerPersonalToken}`, secret: dockerPersonalToken },
+      { text: `DOCKERHUB_TOKEN=${dockerOrgToken}`, secret: dockerOrgToken },
+    ],
+    discards: [
+      join("dckr", "_pat_", "corto"), // demasiado corta
+      join("dckr", "_xyz_", "FaKe0123456789abcdefghijk"), // tipo de token inexistente
+    ],
+  },
+  "gitlab-token": {
+    matches: [
+      { text: `git remote add origin https://${gitlabToken}@gitlab.example.com/a.git`, secret: gitlabToken },
+      { text: `GITLAB_TOKEN=${gitlabRoutableToken}`, secret: gitlabRoutableToken },
+      { text: `deploy_token: ${gitlabDeployToken}`, secret: gitlabDeployToken },
+    ],
+    discards: [
+      join("glpat", "-", "corto"), // demasiado corta
+      "Los tokens de GitLab empiezan por glpat-", // solo se menciona
+    ],
+  },
+  "npm-token": {
+    matches: [{ text: `//registry.npmjs.org/:_authToken=${npmToken}`, secret: npmToken }],
+    discards: [
+      "npm_config_registry=https://registry.npmjs.org/", // variable de configuración
+      join("npm", "_", "FaKe0123"), // demasiado corta
+    ],
+  },
+  "pypi-token": {
+    matches: [{ text: `password = ${pypiToken}`, secret: pypiToken }],
+    discards: [
+      "pip install pypi-server", // nombre de paquete
+      join("pypi-", "AgE", "corto"), // demasiado corta
+    ],
+  },
+  "stripe-secret-key": {
+    matches: [
+      { text: `stripe.api_key = "${stripeLiveKey}"`, secret: stripeLiveKey },
+      { text: `STRIPE_KEY=${stripeRestrictedTestKey}`, secret: stripeRestrictedTestKey },
+    ],
+    discards: [
+      join("pk", "_live_", "FaKe0123456789abcdefghij"), // clave publicable: no es secreta
+      join("sk", "_live_", "corta"), // demasiado corta
+      "def ask_test_questions_about_the_codebase():", // dentro de otra palabra
+    ],
+  },
+  "slack-token": {
+    matches: [
+      { text: `SLACK_BOT_TOKEN=${slackBotToken}`, secret: slackBotToken },
+      { text: `app_token: "${slackAppToken}"`, secret: slackAppToken },
+    ],
+    discards: [
+      join("xoxb", "-", "corto"), // demasiado corta
+      join("xoxz", "-", "1234567890-0987654321-abcdef"), // tipo de token inexistente
+    ],
+  },
+  "slack-webhook": {
+    matches: [{ text: `requests.post("${slackWebhook}", json=msg)`, secret: slackWebhookSecret }],
+    discards: [
+      "https://hooks.slack.com/services/", // sin identificadores ni secreto
+      join("https://api.slack.com/services/", "TFAKE0001/", "BFAKE0002/", slackWebhookSecret), // otro host
+    ],
+  },
+  "groq-api-key": {
+    matches: [{ text: `client = Groq(api_key="${groqKey}")`, secret: groqKey }],
+    discards: [
+      join("gsk", "_", "corta"), // demasiado corta
+      "gsk_config_loader_module", // identificador con guiones bajos
+    ],
+  },
+  "xai-api-key": {
+    matches: [{ text: `XAI_API_KEY=${xaiKey}`, secret: xaiKey }],
+    discards: [
+      "huggingface.co/xai-org/grok-1", // nombre de organización
+      "npm install @xai-official/grok", // nombre de paquete
     ],
   },
 } satisfies Record<SecretPatternId, Examples>;

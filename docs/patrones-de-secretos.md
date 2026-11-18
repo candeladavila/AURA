@@ -3,6 +3,7 @@
 Este documento describe el catálogo de patrones con el que AURA detecta secretos en el prompt antes de enviarlo (RF-11), según la decisión de [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md). Explica qué detecta cada patrón y qué se le escapa.
 
 - **Código:** [`src/masking/secret-patterns.ts`](../src/masking/secret-patterns.ts).
+- **Investigación de formatos de claves de proveedores y herramientas, con fuentes:** [`investigacion/claves-habituales.md`](investigacion/claves-habituales.md).
 - **Ejemplos sintéticos de coincidencia y de descarte de cada patrón:** [`src/masking/secret-patterns.test.ts`](../src/masking/secret-patterns.test.ts). El tipado obliga a que cada patrón del catálogo tenga ejemplos, así que un patrón nuevo no compila sin ellos.
 
 ## Cómo funciona un patrón
@@ -23,8 +24,19 @@ La descripción es lo único que puede aparecer en informes e incidencias de sec
 | `aws-access-key-id` | ID de clave de acceso de AWS | `AKIA` o `ASIA` seguido de 16 mayúsculas o dígitos, como palabra aislada. |
 | `github-token` | Tokens de GitHub | Prefijos `ghp_`, `gho_`, `ghu_`, `ghs_` o `ghr_` con al menos 36 caracteres, o `github_pat_` con el formato de grano fino (22 + `_` + 59). |
 | `anthropic-api-key` | API Key de Anthropic | `sk-ant-`, un tipo con versión (`api03-`, `admin01-`) y al menos 32 caracteres. |
-| `openai-api-key` | API Key de OpenAI | `sk-`, opcionalmente `proj-`, `svcacct-` o `admin-`, y al menos 32 caracteres. Excluye `sk-ant-`. |
-| `google-api-key` | API Key de Google Cloud | `AIza` seguido de exactamente 35 caracteres. |
+| `openai-api-key` | API Key con prefijo `sk-` (OpenAI o compatible, como DeepSeek) | `sk-`, opcionalmente `proj-`, `svcacct-` o `admin-`, y al menos 32 caracteres. Excluye `sk-ant-` y `sk-or-`. |
+| `openrouter-api-key` | API Key de OpenRouter | `sk-or-v1-` seguido de 64 hexadecimales en minúscula. |
+| `google-api-key` | API Key de Google Cloud (también Gemini) | `AIza` seguido de exactamente 35 caracteres. |
+| `groq-api-key` | API Key de Groq | `gsk_` y al menos 40 alfanuméricos. Formato no confirmado en fuente oficial. |
+| `xai-api-key` | API Key de xAI (Grok) | `xai-` y al menos 70 caracteres `[A-Za-z0-9_]`. Formato no confirmado en fuente oficial. |
+| `huggingface-token` | Token de Hugging Face | `hf_` y al menos 34 alfanuméricos. |
+| `docker-hub-token` | Token de Docker Hub | `dckr_pat_` (personal) o `dckr_oat_` (de organización) y al menos 20 caracteres. |
+| `gitlab-token` | Tokens de GitLab | `glpat-`, `gldt-`, `glrt-`, `glrtr-` o `glptt-`, al menos 20 caracteres y un sufijo opcional `.` + 9. |
+| `npm-token` | Token de npm | `npm_` y al menos 36 alfanuméricos. |
+| `pypi-token` | Token de PyPI | `pypi-AgE` (inicio de un macaroon en base64url) y al menos 50 caracteres. |
+| `stripe-secret-key` | Clave secreta o restringida de Stripe | `sk_` o `rk_`, `live_` o `test_`, y al menos 20 alfanuméricos. Las publicables (`pk_`) no se detectan porque no son secretas. |
+| `slack-token` | Tokens de Slack | `xoxb-`, `xoxp-`, `xapp-`, `xoxe.xapp-` o `xwfp-` y al menos 20 caracteres. |
+| `slack-webhook` | Webhook entrante de Slack | `https://hooks.slack.com/services/T…/B…/` + 24 caracteres. Solo devuelve el último tramo, que es el secreto. |
 | `private-key` | Claves privadas PEM y OpenSSH | El bloque completo, desde `-----BEGIN … PRIVATE KEY-----` hasta el `-----END` con la misma etiqueta. |
 | `jwt` | JSON Web Tokens | Tres segmentos base64url separados por puntos, con cabecera y carga que empiezan por `eyJ`. La firma puede estar vacía (`alg: none`). |
 | `url-credentials` | Contraseña dentro de una URL | `esquema://usuario:contraseña@`. Solo devuelve la contraseña, que llega hasta la última `@` antes del host por si contiene una `@` sin codificar. |
@@ -39,7 +51,10 @@ La entropía mínima de 3 bits por carácter es una primera estimación. Hay que
 
 ### Falsos negativos (secretos que no se detectan)
 
-- **Tipos sin patrón propio:** tokens de Slack, Stripe, GitLab, Azure, npm o PyPI, entre otros, solo se detectan si aparecen en una asignación con un nombre reconocible. Se pueden añadir al catálogo con sus ejemplos.
+- **Tipos sin patrón propio:** las claves de Mistral, Azure, Twilio o SendGrid, entre otras, solo se detectan si aparecen en una asignación con un nombre reconocible. Los motivos para no añadirlas están en [claves-habituales.md](investigacion/claves-habituales.md#descartados).
+- **Longitudes no confirmadas:** los formatos de Groq y xAI, y las longitudes de Hugging Face, Docker y npm, vienen de herramientas de terceros. Los patrones exigen un mínimo en lugar de una longitud exacta, pero si el proveedor cambia el prefijo dejarán de detectarlas.
+- **Prefijos configurables:** en una instalación propia de GitLab el prefijo de los tokens se puede cambiar, y uno personalizado no se detecta.
+- **npm antiguo:** los tokens de npm anteriores a 2021 (UUID sin prefijo) no se distinguen de un identificador cualquiera.
 - **Secreto de acceso de AWS:** los 40 caracteres de `aws_secret_access_key` no tienen un prefijo propio. Solo se detectan como asignación genérica (el nombre contiene `secret`), no sueltos en el texto.
 - **Contraseñas sencillas:** un valor con poca variedad de caracteres, como `hunter22`, no supera la entropía mínima en las asignaciones genéricas.
 - **Valores cortos:** las asignaciones genéricas exigen al menos 8 caracteres.
@@ -58,7 +73,8 @@ La entropía mínima de 3 bits por carácter es una primera estimación. Hay que
 
 - **Nombres con `token` o `secret` que no guardan un secreto:** `tokenizer = "bert-base-uncased"`, `token_url = "https://auth.example.com/oauth/token"` o `max_tokens: "gpt4o-mini-2048"` superan la entropía y se enmascaran. Es frecuente en código que llama a modelos de IA.
 - **Ejemplos de documentación:** `postgres://user:password@localhost` se enmascara, porque el patrón de URL no exige entropía.
-- **Prefijos `sk-` ajenos a OpenAI:** cualquier identificador de al menos 35 caracteres que empiece por `sk-` se toma por una API Key de OpenAI.
+- **Prefijos `sk-` ajenos a OpenAI:** cualquier identificador de al menos 35 caracteres que empiece por `sk-` se enmascara como `openai-api-key`. Es intencionado para DeepSeek y otros proveedores compatibles con OpenAI, cuyas claves no se distinguen por formato, pero el informe no puede decir de qué proveedor es la clave.
+- **Ejemplos de documentación de Slack:** el webhook de ejemplo de la documentación (`…/XXXXXXXXXXXXXXXXXXXXXXXX`) se enmascara.
 - **JWT de ejemplo:** los tokens de muestra, como los de jwt.io, se detectan igual que los reales.
 
 En una herramienta de seguridad se prefieren los falsos positivos: enmascarar de más solo cuesta que el modelo vea un marcador en lugar de un valor inofensivo.

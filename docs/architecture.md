@@ -33,6 +33,7 @@ AURA/
 │   ├── Documento General de Requisitos.md
 │   ├── architecture.md     # Este documento
 │   ├── patrones-de-secretos.md  # Catálogo de patrones y sus límites
+│   ├── investigacion/      # Notas de investigación con sus fuentes
 │   └── adr/                # Decisiones de arquitectura
 └── src/
     └── masking/            # Enmascaramiento de secretos (RF-11 a RF-13)
