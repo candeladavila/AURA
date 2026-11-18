@@ -1,6 +1,6 @@
 ## Descripción
 
-<!-- Qué cambia en esta PR y por qué. Enlaza el ADR o requisito relacionado si existe. -->
+<!-- Qué cambia en esta PR y por qué. Enlaza los requisitos del DGR (RF/RNF) y el ADR relacionados si existen. -->
 
 Describe brevemente los cambios realizados.
 
@@ -29,8 +29,7 @@ Closes #XX
 
 ## Verificación
 
-- [ ] Los tests del módulo afectado pasan (`cd api && ./gradlew test` para el backend)
-- [ ] El cliente pasa las comprobaciones (`cd app && pnpm run typecheck && pnpm run lint`)
+- [ ] Los comandos de verificación de CONTRIBUTING.md pasan
 - [ ] Se han probado los casos positivos, los límites y los fallos relevantes
 - [ ] En cambios de documentación: enlaces, rutas y coherencia revisados
 
@@ -38,9 +37,8 @@ Closes #XX
 
 - [ ] El cambio se limita al problema descrito
 - [ ] No contradice los requisitos ni los ADRs existentes
-- [ ] Documentación actualizada (SRS, ADR, README) si procede
-- [ ] Cambios de API documentados en OpenAPI y cambios de BD reflejados en el SQL, si procede
-- [ ] No incluye credenciales, datos personales ni información sensible
+- [ ] Documentación actualizada (DGR, ADR, arquitectura, README, CHANGELOG) si procede
+- [ ] No incluye credenciales, API Keys, datos personales ni información sensible (en pruebas, solo secretos inventados)
 - [ ] Los commits siguen Conventional Commits
 
 ## Información adicional

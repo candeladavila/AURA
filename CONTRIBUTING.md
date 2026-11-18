@@ -1,0 +1,111 @@
+# Contribuir a AURA
+
+Esta guía describe cómo llegan los cambios al repositorio. Todo el equipo sigue el mismo flujo para que el historial, las issues y los requisitos se puedan seguir de principio a fin.
+
+## Antes de proponer un cambio
+
+- Lee el [README](README.md), el [Documento General de Requisitos](docs/Documento%20General%20de%20Requisitos.md) (DGR) y la [arquitectura](docs/architecture.md).
+- Comprueba si ya hay una issue o un [ADR](docs/adr/) que cubra el cambio.
+- Si el cambio afecta al alcance o a la arquitectura, describe en una issue el problema, las alternativas y sus consecuencias antes de escribir código.
+
+## Repositorio
+
+GitHub es el único remoto: el código, las issues y las pull requests viven en [`candeladavila/AURA`](https://github.com/candeladavila/AURA).
+
+```bash
+git remote -v   # origin  https://github.com/candeladavila/AURA.git
+```
+
+## Flujo de trabajo
+
+1. **Abre una issue**
+   Describe el trabajo con la plantilla de tarea o de bug antes de empezar, salvo que sea un cambio menor (ver abajo). Indica los requisitos del DGR que cubre (`RF-XX`, `RNF-XX`).
+
+2. **Crea una rama desde `main`**
+   Parte siempre del `main` más reciente y usa un nombre descriptivo con el tipo de cambio (`feat/...`, `fix/...`, `docs/...`).
+
+   ```bash
+   git checkout main
+   git pull origin main
+   git checkout -b feat/descripcion-corta
+   ```
+
+3. **Haz el cambio y commitéalo**
+   Mantén el cambio centrado en la issue y sigue la [convención de commits](#convención-de-commits).
+
+   ```bash
+   git add <archivos>
+   git commit -m "feat: mask AWS keys before sending the prompt"
+   ```
+
+4. **Pasa las comprobaciones**
+   Ejecuta los [comandos de verificación](#comandos-de-verificación) antes de publicar.
+
+5. **Sube la rama y abre una pull request**
+   Rellena la plantilla y enlaza la issue (`Closes #N`).
+
+   ```bash
+   git push -u origin feat/descripcion-corta
+   ```
+
+6. **Revisión y merge**
+   Al menos otra persona del equipo revisa la pull request. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
+
+### Cambios menores
+
+Los cambios muy pequeños, como erratas, comentarios o formato, no necesitan issue, rama ni pull request. Se pueden subir directamente a `main` si se cumplen las dos condiciones:
+
+- Has hecho `git pull origin main` antes, así que tu `main` local está al día.
+- El cambio no provoca conflictos con el código existente.
+
+## Convención de commits
+
+Los commits siguen [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/): un tipo, dos puntos y una descripción breve en inglés y en imperativo.
+
+| Tipo | Uso |
+| :--- | :--- |
+| `feat` | Nueva funcionalidad |
+| `fix` | Corrección de un error |
+| `docs` | Documentación, requisitos o ADRs |
+| `test` | Pruebas |
+| `refactor` | Cambio de código que no altera el comportamiento |
+| `chore` | Mantenimiento: dependencias, configuración, herramientas |
+
+```text
+fix: keep the masking map after the provider times out
+```
+
+## Documentación, requisitos y ADRs
+
+- Escribe la documentación en español, en Markdown, con encabezados jerárquicos y enlaces relativos dentro del repositorio.
+- Actualiza el README, la arquitectura o el changelog en la misma pull request que el cambio que les afecta. Los cambios relevantes van bajo `Unreleased` en el [changelog](CHANGELOG.md).
+- El DGR es la referencia del alcance. Si un cambio añade, modifica o elimina un requisito, actualiza el DGR en la misma pull request y conserva los identificadores existentes: un requisito eliminado no libera su número.
+- Cuando una decisión afecte a la arquitectura, copia [`docs/adr/template.md`](docs/adr/template.md) a `docs/adr/NNN-slug.md`, donde `NNN` es el siguiente número libre de tres cifras y `slug` un resumen corto separado por guiones (por ejemplo `001-stack-backend.md`). Explica el contexto, las opciones consideradas, la decisión y sus consecuencias, y enlaza los requisitos relacionados.
+
+## Issues
+
+- Usa la plantilla de bug para defectos verificables y la de tarea para todo lo demás.
+- Referencia los requisitos del DGR afectados.
+- No incluyas nunca credenciales, API Keys, tokens, datos personales ni otra información sensible. Esto incluye los secretos de ejemplo de las pruebas de enmascaramiento: usa valores inventados.
+
+## Revisión
+
+Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las comprobaciones pasan, que los enlaces funcionan y que no contradice el DGR ni ningún ADR. Quien revisa comprueba lo mismo y, además, que la documentación sigue describiendo el código.
+
+## Reglas específicas del proyecto
+
+### Ramas
+
+| Rama | Propósito |
+| :--- | :--- |
+| `main` | Rama estable. Recibe cambios mediante pull requests o subidas directas de cambios menores. |
+
+### Comandos de verificación
+
+<!-- Pendiente: completar cuando se decida el stack. -->
+
+```bash
+{{comando que ejecuta los tests, linters o build}}
+```
+
+{{Qué comprueba cada comando y qué necesita estar en marcha antes.}}

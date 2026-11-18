@@ -1,0 +1,99 @@
+# Arquitectura de AURA
+
+Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reglas que no se ven leyendo el código. Solo cubre lo que cambia poco y se revisa de vez en cuando, no en cada cambio.
+
+> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). Las secciones marcadas como pendientes se completan cuando se decida el stack y exista código.
+
+## Visión general
+
+AURA se ejecuta como extensión de Visual Studio Code (RNF-09). Cada prompt del desarrollador pasa por una cadena de proxy local antes de llegar al proveedor de IA: se enmascaran los secretos, se optimiza el prompt y se elige el modelo. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+
+```mermaid
+flowchart LR
+    Dev["Desarrollador<br/>(VS Code)"] --> Ext["Extensión AURA"]
+    Ext --> Mask["Enmascaramiento<br/>de secretos"]
+    Mask --> Opt["Optimización<br/>de prompts"]
+    Opt --> Router["Enrutador<br/>(modo auto)"]
+    Router -->|"HTTPS"| Prov["Proveedores de IA"]
+    Ext --> DB[("Base de datos local")]
+```
+
+Las decisiones y su estado están en los [ADRs](adr/).
+
+## Mapa del código
+
+<!-- Pendiente: completar cuando exista código. -->
+
+```text
+AURA/
+├── README.md               # Visión general del proyecto
+├── CONTRIBUTING.md         # Flujo de trabajo y convención de commits
+├── AGENTS.md               # Instrucciones para agentes de IA
+├── docs/
+│   ├── Documento General de Requisitos.md
+│   ├── architecture.md     # Este documento
+│   └── adr/                # Decisiones de arquitectura
+└── {{carpeta}}/            # {{Qué contiene}}
+```
+
+## Módulos
+
+Módulos lógicos que se desprenden de los requisitos. No tienen por qué ser procesos separados.
+
+### Cuentas y autenticación
+
+Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Valida contraseñas y unicidad de correo (RNF-04), exige sesión activa en operaciones críticas (RNF-05) y garantiza que la baja no deja datos huérfanos sin anonimizar (RNF-06).
+
+### Proveedores y modelos
+
+CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-06), y selección manual del modelo (RF-07). Las API Keys se guardan cifradas y se muestran enmascaradas (RNF-02).
+
+### Enmascaramiento de secretos
+
+Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
+
+### Optimización de prompts
+
+Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
+
+### Enrutador (modo auto)
+
+Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).
+
+### Chat
+
+Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
+
+### Auditoría e historial
+
+Registra los secretos interceptados (RF-14) y cada petición procesada con fecha, modelo, tokens y resumen de detecciones, con filtros (RF-15).
+
+### Interfaz de la extensión
+
+Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11).
+
+## Flujos de datos
+
+### Envío de un prompt
+
+1. El desarrollador escribe un prompt en la extensión.
+2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo temporal.
+3. El optimizador transforma el prompt y conserva el original.
+4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
+5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
+6. La respuesta vuelve a la extensión, se revierte el enmascarado donde haga falta y se adjunta el informe de secretos y vulnerabilidades.
+7. Se registran la petición en el historial y los secretos interceptados en la auditoría, sin valores en claro (RNF-01).
+
+## Interfaces externas
+
+| Sistema | Dirección | Protocolo | Qué se intercambia |
+| :--- | :--- | :--- | :--- |
+| Proveedores de IA | Saliente | HTTPS | Prompts enmascarados y respuestas |
+| Servicio de correo | Saliente | {{SMTP, API...}} | Correos de recuperación de contraseña (RF-04) |
+| Visual Studio Code | Entrante | Extension API | Comandos, vistas y notificaciones |
+
+## Invariantes
+
+- El valor real de un secreto interceptado nunca sale del equipo del desarrollador ni se escribe en claro en logs, informes, incidencias o historial (RNF-01).
+- Ningún prompt llega a un proveedor sin pasar antes por el enmascaramiento.
+- Las API Keys y credenciales nunca se almacenan sin cifrar (RNF-02).

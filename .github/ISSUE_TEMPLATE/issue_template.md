@@ -19,7 +19,7 @@ labels: needs-triage
 
 ## Criterios de aceptación
 
-<!-- Resultados observables, incluidos fallos y permisos. Si afecta a la app, cubre iOS, Android y web e indica las pruebas no disponibles. -->
+<!-- Resultados observables, incluidos los casos de fallo. -->
 
 - [ ] 
 
@@ -29,4 +29,4 @@ labels: needs-triage
 
 ## Referencias
 
-<!-- Opcional. Requisitos de la SRS (RF/RNF), ADR, issues y archivos relacionados. Enlázalos sin copiar su contenido. -->
+<!-- Opcional. Requisitos del Documento General de Requisitos (RF/RNF), ADR, issues y archivos relacionados. Enlázalos sin copiar su contenido. -->
