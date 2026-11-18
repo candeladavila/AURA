@@ -7,7 +7,7 @@
    * **1.4. Seguridad, Enmascaramiento de Secretos y Alertas** (`RF-11` a `RF-13`)  
    * **1.5. Auditoría, Registro e Historial** (`RF-14` a `RF-15`)  
 2. **Requisitos No Funcionales (RNF)**  
-   * **2.1. Seguridad y Privacidad de Datos** (`RNF-01` a `RNF-06`)  
+   * **2.1. Seguridad y Privacidad de Datos** (`RNF-01` a `RNF-06` y `RNF-13`)  
    * **2.2. Arquitectura, Almacenamiento e Integración** (`RNF-07` a `RNF-09`)  
    * **2.3. Usabilidad e Interfaz (UI/UX)** (`RNF-10` a `RNF-11`)  
    * **2.4. Eficiencia y Optimización de Recursos** (`RNF-12`)  
@@ -55,6 +55,8 @@
 * **RNF-04: Validación de políticas de contraseñas y unicidad de correo** *(Origen: HU08)* En la gestión de cuentas, el sistema deberá validar el formato estándar y la unicidad del correo electrónico en el sistema, así como exigir la verificación de la contraseña actual y el cumplimiento de requisitos de complejidad antes de permitir un cambio de contraseña.  
 * **RNF-05: Verificación de sesión en operaciones críticas** *(Origen: HU01, HU06)* Toda operación sensible sobre la cuenta (especialmente la baja o eliminación de datos) requerirá la validación previa de la identidad y sesión activa del usuario.  
 * **RNF-06: Consistencia e integridad en el borrado de datos** *(Origen: HU06)* El proceso de eliminación de cuenta deberá garantizar la consistencia referencial en la base de datos, asegurando que no queden credenciales activas ni datos personales huérfanos sin anonimizar.
+
+* **RNF-13: Retención y aviso del mapeo de secretos** *(Origen: decisión de arquitectura ADR-005)* Si el mapeo entre marcadores y valores reales de los secretos se conserva para desenmascarar chats anteriores, deberá guardarse cifrado en el almacén seguro del sistema, borrarse a los 30 días de la última actividad del chat, al eliminar el chat y al eliminar la cuenta, y el usuario deberá ser informado de ello: en el informe que acompaña a la respuesta (fecha hasta la que el valor es recuperable), con un aviso la primera vez que se enmascara un secreto, y con una opción para borrar el mapeo de un chat de forma inmediata.
 
 ### **2.2. Arquitectura, Almacenamiento e Integración**
 
