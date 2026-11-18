@@ -29,6 +29,7 @@ Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te i
 - Si una propuesta contradice un ADR existente, dilo explícitamente en lugar de ignorarlo.
 - La documentación se escribe en español; los mensajes de commit, en inglés.
 - Sigue el flujo de trabajo y Conventional Commits descritos en [CONTRIBUTING.md](CONTRIBUTING.md).
+- Todos los cambios a `main` requieren una pull request y la aprobación de Carlos o Ignacio, según [CONTRIBUTING.md](CONTRIBUTING.md).
 - No commitees nunca credenciales, tokens ni datos personales.
 
 ## Documentación

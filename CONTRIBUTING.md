@@ -19,7 +19,7 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
 ## Flujo de trabajo
 
 1. **Abre una issue**
-   Describe el trabajo con la plantilla de tarea o de bug antes de empezar, salvo que sea un cambio menor (ver abajo). Indica los requisitos del DGR que cubre (`RF-XX`, `RNF-XX`).
+   Describe el trabajo con la plantilla de tarea o de bug antes de empezar, salvo que sea un cambio menor. Indica los requisitos del DGR que cubre (`RF-XX`, `RNF-XX`).
 
 2. **Crea una rama desde `main`**
    Parte siempre del `main` más reciente y usa un nombre descriptivo con el tipo de cambio (`feat/...`, `fix/...`, `docs/...`).
@@ -49,14 +49,11 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
    ```
 
 6. **Revisión y merge**
-   Al menos otra persona del equipo revisa la pull request. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
+   Carlos (@carlosgg0) o Ignacio (@IgnacioUMA) debe aprobar la pull request antes de integrarla en `main`. La persona autora no puede aprobar su propia pull request, por lo que, si Carlos o Ignacio es el autor, debe aprobarla el otro. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
 
 ### Cambios menores
 
-Los cambios muy pequeños, como erratas, comentarios o formato, no necesitan issue, rama ni pull request. Se pueden subir directamente a `main` si se cumplen las dos condiciones:
-
-- Has hecho `git pull origin main` antes, así que tu `main` local está al día.
-- El cambio no provoca conflictos con el código existente.
+Los cambios muy pequeños, como erratas, comentarios o formato, no necesitan issue, pero sí una rama y una pull request con la aprobación indicada arriba.
 
 ## Convención de commits
 
@@ -98,7 +95,7 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 | Rama | Propósito |
 | :--- | :--- |
-| `main` | Rama estable. Recibe cambios mediante pull requests o subidas directas de cambios menores. |
+| `main` | Rama estable. Recibe cambios mediante pull requests aprobadas por Carlos o Ignacio. |
 
 ### Comandos de verificación
 
