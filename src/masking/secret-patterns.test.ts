@@ -18,6 +18,7 @@ const awsKeyId = join("AKIA", "IOSFODNN7", "EXAMPLE");
 const pemBlock = (label: string, body: string): string =>
   join("-----BEGIN ", label, "-----\n", body, "\n-----END ", label, "-----");
 const rsaKey = pemBlock("RSA PRIVATE KEY", "MIIEfakeKEYbodyNOTreal0123456789abcdef\nZm9vYmFyYmF6cXV4");
+const pkcs8Key = pemBlock("PRIVATE KEY", "MIIfakePKCS8");
 const opensshKey = pemBlock("OPENSSH PRIVATE KEY", "b3BlbnNzaC1rZXktdjEAAAAfakeNOTreal");
 
 // Cabecera {"alg":"HS256","typ":"JWT"}, carga {"sub":"1234567890"} y firma inventada.
@@ -34,6 +35,10 @@ const googleKey = join("AIza", "SyFAKE0123456789abcdefghij_klmnopqr");
 
 // Valor aleatorio genérico (entropía alta) para las asignaciones sin prefijo conocido.
 const randomValue = join("hX9kL2", "mQ7vRz", "4TpW");
+// Empieza por "$" pero no es una referencia: contiene otros símbolos.
+const dollarValue = join("$uper", "S3cr3t!", "X9q");
+const awsTemporaryKeyId = join("ASIA", "Q3EGRJXY7LQEXAMP");
+const githubServerToken = join("ghs", "_", "Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2");
 const githubClassic = join("ghp", "_", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
 const githubFineGrained = join("github", "_pat_", "11ABCDEFG0aB3dE5gH7jK9", "_", "mN1pQ3sT5v".repeat(5), "wXyZ01234");
 
@@ -43,7 +48,7 @@ const EXAMPLES = {
   "aws-access-key-id": {
     matches: [
       { text: `aws_access_key_id = ${awsKeyId}`, secret: awsKeyId },
-      { text: `"${join("ASIA", "Q3EGRJXY7LQEXAMP")}"`, secret: join("ASIA", "Q3EGRJXY7LQEXAMP") },
+      { text: `"${awsTemporaryKeyId}"`, secret: awsTemporaryKeyId },
     ],
     discards: [
       join("AKIA", "IOSFODNN7"), // demasiado corta
@@ -55,7 +60,8 @@ const EXAMPLES = {
     matches: [
       { text: `export GITHUB_TOKEN=${githubClassic}`, secret: githubClassic },
       { text: `token: ${githubFineGrained}\n`, secret: githubFineGrained },
-      { text: `(${join("ghs", "_", "Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2")})`, secret: join("ghs", "_", "Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2") },
+      { text: `(${githubServerToken})`, secret: githubServerToken },
+      { text: `${githubClassic}_suffix`, secret: githubClassic }, // seguido de "_"
     ],
     discards: [
       join("ghp", "_", "short123"), // demasiado corto
@@ -69,11 +75,13 @@ const EXAMPLES = {
       { text: `{"apiKey": "${randomValue}", "debug": true}`, secret: randomValue },
       { text: `client_secret='${randomValue}'`, secret: randomValue },
       { text: `headers = { "X-Auth-Token" => "${randomValue}" }`, secret: randomValue },
+      { text: `password = "${dollarValue}"`, secret: dollarValue }, // empieza por "$" sin ser una referencia
     ],
     discards: [
       `password = "changeme"`, // baja entropía: valor de ejemplo
       `password = "********"`, // ya enmascarado
       `password: "\${DB_PASSWORD}"`, // referencia a variable
+      `password: "$DB_PASSWORD"`, // referencia a variable de shell
       `apiKey: "<your-api-key>"`, // marcador de posición
       `const password = process.env.DB_PASSWORD;`, // sin valor literal
       `const name = "${randomValue}";`, // el nombre no sugiere un secreto
@@ -98,7 +106,7 @@ const EXAMPLES = {
     matches: [
       { text: `Mi clave:\n${rsaKey}\n¿Por qué falla?`, secret: rsaKey },
       { text: `key = """${opensshKey}"""`, secret: opensshKey },
-      { text: pemBlock("PRIVATE KEY", "MIIfakePKCS8"), secret: pemBlock("PRIVATE KEY", "MIIfakePKCS8") },
+      { text: pkcs8Key, secret: pkcs8Key },
     ],
     discards: [
       pemBlock("PUBLIC KEY", "MIIBfakePUBLICkey"), // clave pública
@@ -123,6 +131,7 @@ const EXAMPLES = {
       { text: `DATABASE_URL=postgres://aura:${randomValue}@db.example.com:5432/aura`, secret: randomValue },
       { text: `mongodb+srv://admin:${join("S3cr", "eta")}@cluster0.example.net/test`, secret: join("S3cr", "eta") },
       { text: `git clone https://oauth2:${randomValue}@gitlab.example.com/grupo/repo.git`, secret: randomValue },
+      { text: `redis://default:${join("p@ss", "W0rd")}@cache.example.com`, secret: join("p@ss", "W0rd") }, // "@" sin codificar
     ],
     discards: [
       "postgres://aura@db.example.com/aura", // sin contraseña
@@ -210,5 +219,24 @@ describe("matchSecrets", () => {
 
     expect(matchSecrets(aws, text)).toEqual(matchSecrets(aws, text));
     expect(matchSecrets(aws, text)).toHaveLength(1);
+  });
+});
+
+describe("rendimiento", () => {
+  // Un prompt puede incluir ficheros enteros; un patrón con backtracking
+  // catastrófico bloquearía la extensión.
+  const adversarialInputs = {
+    "palabra clave repetida": "password".repeat(1_000),
+    "nombre con varias palabras clave": "my_token_secret_password_".repeat(320),
+    "bloque alfanumérico": "a".repeat(8_000),
+    "asignaciones sin cerrar": 'api_key = "'.repeat(700),
+  };
+
+  it.each(Object.entries(adversarialInputs))("procesa 8 KB de %s en menos de 200 ms", (_, text) => {
+    const started = performance.now();
+    for (const pattern of SECRET_PATTERNS) {
+      matchSecrets(pattern, text);
+    }
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });

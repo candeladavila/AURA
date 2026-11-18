@@ -11,7 +11,8 @@ Cada patrón tiene un identificador, una descripción del tipo de secreto y una 
 
 - **Solo el valor:** si la expresión tiene un grupo con nombre `secret`, el secreto es ese grupo. En `password = "valor"` se devuelve `valor`, no la asignación entera, para que el enmascarado sustituya solo el valor y conserve el resto del prompt.
 - **Entropía mínima:** los patrones sin un prefijo reconocible exigen además una entropía de Shannon mínima del valor, medida en bits por carácter. Así se descartan valores de ejemplo como `changeme` (2,75 bits) o `********` (0 bits).
-- **Referencias y marcadores de posición:** los patrones genéricos y el de URL descartan los valores que empiezan por `$`, `<`, `{` o `%`. Por ejemplo, `${DB_PASSWORD}`, `<tu-clave>`, `{{token}}` y `%TOKEN%`.
+- **Referencias:** los patrones genéricos y el de URL descartan los valores que apuntan a otro valor en lugar de contenerlo: `${DB_PASSWORD}`, `$(cmd)`, `$DB_PASSWORD` (solo si es el valor entero), `<tu-clave>`, `{{token}}` y `%TOKEN%`. Un valor como `$uperS3cr3t!X9q` sí se detecta. (El glosario reserva *marcador* para el texto que sustituye al secreto, como `<SECRET_1>`.)
+- **Rendimiento:** los patrones se escriben para evaluarse en tiempo lineal, porque un prompt puede incluir ficheros enteros. Un test comprueba que 8 KB de entrada adversaria (palabras clave repetidas, bloques alfanuméricos, asignaciones sin cerrar) se procesan en menos de 200 ms con todo el catálogo.
 
 La descripción es lo único que puede aparecer en informes e incidencias de secreto. El valor nunca puede aparecer (RNF-01).
 
@@ -26,11 +27,13 @@ La descripción es lo único que puede aparecer en informes e incidencias de sec
 | `google-api-key` | API Key de Google Cloud | `AIza` seguido de exactamente 35 caracteres. |
 | `private-key` | Claves privadas PEM y OpenSSH | El bloque completo, desde `-----BEGIN … PRIVATE KEY-----` hasta el `-----END` con la misma etiqueta. |
 | `jwt` | JSON Web Tokens | Tres segmentos base64url separados por puntos, con cabecera y carga que empiezan por `eyJ`. La firma puede estar vacía (`alg: none`). |
-| `url-credentials` | Contraseña dentro de una URL | `esquema://usuario:contraseña@`. Solo devuelve la contraseña. |
+| `url-credentials` | Contraseña dentro de una URL | `esquema://usuario:contraseña@`. Solo devuelve la contraseña, que llega hasta la última `@` antes del host por si contiene una `@` sin codificar. |
 | `generic-quoted-assignment` | Secreto asignado entre comillas | Un nombre con `password`, `passwd`, `pwd`, `secret`, `token`, `api_key`, `access_key`, `private_key` o `auth_key`, un operador (`=`, `:`, `:=`, `=>`) y un valor entre comillas de 8 o más caracteres con entropía ≥ 3. |
 | `generic-unquoted-assignment` | Secreto en un fichero de configuración | Igual que el anterior, con el valor sin comillas, pero solo al principio de una línea, con `export` opcional. Cubre `.env`, YAML y `.properties`. |
 
 La entropía mínima de 3 bits por carácter es una primera estimación. Hay que ajustarla cuando se midan falsos positivos y negativos con prompts reales, como pide ADR-005.
+
+**Diferencia con ADR-005:** el ADR habla de detectar "claves genéricas por entropía". En este catálogo la entropía solo filtra valores asignados a un nombre que sugiere un secreto; una cadena aleatoria suelta en el texto no se detecta. Buscar cualquier cadena de alta entropía daría muchos falsos positivos en código (hashes de commits, UUID, identificadores en base64) y se deja para cuando haya mediciones.
 
 ## Límites conocidos
 
@@ -42,14 +45,18 @@ La entropía mínima de 3 bits por carácter es una primera estimación. Hay que
 - **Valores cortos:** las asignaciones genéricas exigen al menos 8 caracteres.
 - **Nombres que no sugieren un secreto:** `const clave = "…"` o `pass = "…"` no se detectan, porque la lista de palabras está en inglés y no incluye `pass` para no dar falsos positivos con `passport`, `bypass` o `passenger`.
 - **Valores partidos o construidos:** un secreto concatenado (`"ab" + "cd"`), codificado en base64, cifrado o repartido en varias líneas no se reconoce.
-- **Claves privadas incompletas:** un bloque sin la línea `-----END` no se detecta.
+- **Cadenas aleatorias sueltas:** un secreto sin prefijo conocido y sin un nombre que lo acompañe no se detecta (ver la diferencia con ADR-005 arriba).
+- **Valores con espacios o comillas:** `password = "correct horse battery staple"` no se detecta, porque el valor entre comillas no puede contener espacios.
+- **Valores que son una referencia aparente:** `password = "$abc123"` se toma por una variable y se descarta.
+- **Cabeceras de autenticación:** `Authorization: Bearer <token opaco>` y `Authorization: Basic <base64>` no tienen patrón propio. Solo se detectan si el token es un JWT o tiene un prefijo conocido.
+- **Claves privadas incompletas o PGP:** un bloque sin la línea `-----END` no se detecta, ni los bloques `-----BEGIN PGP PRIVATE KEY BLOCK-----`.
 - **Asignaciones sin comillas dentro de código:** `token = abc…` dentro de una función no se detecta. Solo se aceptan sin comillas al principio de línea.
 - **Datos personales:** correos, teléfonos, DNI o números de tarjeta no están cubiertos por este catálogo.
 - **Cambios de formato:** los patrones con prefijo dependen del formato actual de cada proveedor y hay que revisarlos cuando cambie.
 
 ### Falsos positivos (texto que se toma por secreto)
 
-- **Nombres con `token` o `secret` que no guardan un secreto:** `tokenizer = "bert-base-uncased"` o `token_url = "https://auth.example.com/oauth/token"` superan la entropía y se enmascaran.
+- **Nombres con `token` o `secret` que no guardan un secreto:** `tokenizer = "bert-base-uncased"`, `token_url = "https://auth.example.com/oauth/token"` o `max_tokens: "gpt4o-mini-2048"` superan la entropía y se enmascaran. Es frecuente en código que llama a modelos de IA.
 - **Ejemplos de documentación:** `postgres://user:password@localhost` se enmascara, porque el patrón de URL no exige entropía.
 - **Prefijos `sk-` ajenos a OpenAI:** cualquier identificador de al menos 35 caracteres que empiece por `sk-` se toma por una API Key de OpenAI.
 - **JWT de ejemplo:** los tokens de muestra, como los de jwt.io, se detectan igual que los reales.

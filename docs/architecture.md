@@ -2,7 +2,7 @@
 
 Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reglas que no se ven leyendo el código. Solo cubre lo que cambia poco y se revisa de vez en cuando, no en cada cambio.
 
-> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). Las secciones marcadas como pendientes se completan cuando se decida el stack y exista código.
+> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). El stack de la extensión está fijado en [ADR-001](adr/001-stack-extension.md); las secciones marcadas como pendientes se completan a medida que exista código.
 
 ## Visión general
 

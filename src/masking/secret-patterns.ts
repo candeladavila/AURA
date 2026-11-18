@@ -42,15 +42,30 @@ export interface SecretMatch {
   readonly value: string;
 }
 
-/**
- * Nombre de variable o clave que sugiere un secreto: contiene una de estas
- * palabras, con cualquier prefijo o sufijo (`DB_PASSWORD`, `apiKeyProd`...).
- */
-const SECRET_NAME =
-  "[A-Za-z0-9_.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|auth[_-]?key)[A-Za-z0-9_.-]*";
+/** Carácter que puede formar parte de un nombre de variable o clave. */
+const NAME_CHAR = "[A-Za-z0-9_.-]";
 
-/** Valores que son referencias o marcadores, no secretos: `${VAR}`, `<tu-clave>`, `{{x}}`, `%VAR%`. */
-const NOT_A_PLACEHOLDER = "(?![$<{%])";
+/**
+ * Expresión que reconoce un nombre de variable o clave que sugiere un secreto:
+ * contiene una de estas palabras, con cualquier prefijo o sufijo
+ * (`DB_PASSWORD`, `apiKeyProd`...).
+ *
+ * El nombre se consume entero desde su primer carácter, y la palabra clave se
+ * comprueba con un lookahead. Así cada nombre se evalúa una sola vez y una
+ * cadena larga de palabras clave no provoca backtracking catastrófico.
+ */
+const SECRET_NAME_PATTERN =
+  `(?<!${NAME_CHAR})` +
+  `(?=${NAME_CHAR}*?(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|auth[_-]?key))` +
+  `${NAME_CHAR}+`;
+
+/**
+ * Lookahead que descarta los valores que son referencias a otro valor, no
+ * secretos: `${VAR}`, `$(cmd)`, `$var` (solo si es el valor entero),
+ * `<tu-clave>`, `{{var}}` y `%VAR%`.
+ */
+const NOT_A_REFERENCE =
+  "(?!\\$\\{|\\$\\(|\\$[A-Za-z_][A-Za-z0-9_]*(?=[\"'`\\s]|$)|<[^>]*>|\\{\\{|%[A-Za-z_]+%)";
 
 /** Entropía mínima de las asignaciones genéricas (ver docs/patrones-de-secretos.md). */
 const GENERIC_MIN_ENTROPY = 3;
@@ -64,7 +79,8 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   {
     id: "github-token",
     description: "Token de GitHub",
-    regex: /\b(?:gh[pousr]_[A-Za-z0-9]{36,251}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59})\b/,
+    // Termina en cualquier carácter no alfanumérico, también "_".
+    regex: /\b(?:gh[pousr]_[A-Za-z0-9]{36,251}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59})(?![A-Za-z0-9])/,
   },
   {
     id: "anthropic-api-key",
@@ -96,7 +112,8 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     id: "url-credentials",
     description: "Contraseña en una URL",
     regex: new RegExp(
-      `\\b[a-z][a-z0-9+.-]*://[^\\s:/?#@]+:${NOT_A_PLACEHOLDER}(?<secret>[^\\s/?#@]+)@`,
+      // La contraseña llega hasta la última "@" antes del host, por si contiene una "@" sin codificar.
+      `\\b[a-z][a-z0-9+.-]*://[^\\s:/?#@]+:${NOT_A_REFERENCE}(?<secret>[^\\s/?#]+)@`,
       "i",
     ),
   },
@@ -104,7 +121,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     id: "generic-quoted-assignment",
     description: "Secreto asignado entre comillas",
     regex: new RegExp(
-      `${SECRET_NAME}["']?\\s*(?::=|=>|[:=])\\s*(?<quote>["'\`])${NOT_A_PLACEHOLDER}(?<secret>[^"'\`\\s]{8,})\\k<quote>`,
+      `${SECRET_NAME_PATTERN}["']?\\s*(?::=|=>|[:=])\\s*(?<quote>["'\`])${NOT_A_REFERENCE}(?<secret>[^"'\`\\s]{8,})\\k<quote>`,
       "i",
     ),
     minEntropy: GENERIC_MIN_ENTROPY,
@@ -113,7 +130,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     id: "generic-unquoted-assignment",
     description: "Secreto asignado en un fichero de configuración",
     regex: new RegExp(
-      `^[ \\t]*(?:export[ \\t]+)?${SECRET_NAME}[ \\t]*[:=][ \\t]*${NOT_A_PLACEHOLDER}(?<secret>[^\\s"'\`#()]{8,})(?=\\s|$)`,
+      `^[ \\t]*(?:export[ \\t]+)?${SECRET_NAME_PATTERN}[ \\t]*[:=][ \\t]*${NOT_A_REFERENCE}(?<secret>[^\\s"'\`#()]{8,})(?=\\s|$)`,
       "im",
     ),
     minEntropy: GENERIC_MIN_ENTROPY,
