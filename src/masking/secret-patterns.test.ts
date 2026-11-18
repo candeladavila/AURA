@@ -336,19 +336,48 @@ describe("matchSecrets", () => {
 
 describe("rendimiento", () => {
   // Un prompt puede incluir ficheros enteros; un patrón con backtracking
-  // catastrófico bloquearía la extensión.
+  // catastrófico o cuadrático bloquearía la extensión. Con 100 KB, todo el
+  // catálogo tarda unos pocos milisegundos si es lineal y segundos si no lo es.
+  const SIZE = 100_000;
+  const repeatTo = (unit: string): string => unit.repeat(Math.ceil(SIZE / unit.length));
   const adversarialInputs = {
-    "palabra clave repetida": "password".repeat(1_000),
-    "nombre con varias palabras clave": "my_token_secret_password_".repeat(320),
-    "bloque alfanumérico": "a".repeat(8_000),
-    "asignaciones sin cerrar": 'api_key = "'.repeat(700),
+    "palabra clave repetida": repeatTo("password"),
+    "nombre con varias palabras clave": repeatTo("my_token_secret_password_"),
+    "bloque alfanumérico": repeatTo("a"),
+    "asignaciones sin cerrar": repeatTo('api_key = "'),
+    "prefijos sk- encadenados": repeatTo("sk-"),
+    "nombres separados por puntos": repeatTo("a.b"),
+    "bloques de clave sin cierre": repeatTo("-----BEGIN RSA PRIVATE KEY-----\n"),
   };
 
-  it.each(Object.entries(adversarialInputs))("procesa 8 KB de %s en menos de 200 ms", (_, text) => {
-    const started = performance.now();
+  const matchAll = (text: string): void => {
     for (const pattern of SECRET_PATTERNS) {
       matchSecrets(pattern, text);
     }
+  };
+  /** Mejor de tres ejecuciones, en ms, para reducir el ruido. */
+  const fastestRun = (text: string): number => {
+    let best = Infinity;
+    for (let run = 0; run < 3; run++) {
+      const started = performance.now();
+      matchAll(text);
+      best = Math.min(best, performance.now() - started);
+    }
+    return best;
+  };
+
+  it.each(Object.entries(adversarialInputs))("procesa 100 KB de %s en menos de 200 ms", (_, text) => {
+    const started = performance.now();
+    matchAll(text);
     expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  // Un límite absoluto no distingue un coste cuadrático moderado de uno lineal.
+  // Al multiplicar la entrada por 4, el tiempo de un catálogo lineal crece unas
+  // 4 veces y el de uno cuadrático unas 16; se exige que crezca menos de 8.
+  it.each(Object.entries(adversarialInputs))("escala de forma lineal con %s", (_, text) => {
+    const small = fastestRun(text);
+    const large = fastestRun(text.repeat(4));
+    expect(large).toBeLessThan(8 * small + 5);
   });
 });

@@ -176,7 +176,9 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   {
     id: "private-key",
     description: "Clave privada (PEM u OpenSSH)",
-    regex: /-----BEGIN (?<label>[A-Z0-9 ]*PRIVATE KEY)-----[\s\S]*?-----END \k<label>-----/,
+    // El cuerpo no puede contener "-----": así cada BEGIN sin cierre se abandona
+    // en el siguiente bloque en vez de recorrer el resto del texto (coste lineal).
+    regex: /-----BEGIN (?<label>[A-Z0-9 ]*PRIVATE KEY)-----(?:[^-]|-(?!----))*-----END \k<label>-----/,
   },
   {
     id: "jwt",
@@ -188,8 +190,11 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     id: "url-credentials",
     description: "Contraseña en una URL",
     regex: new RegExp(
+      // El esquema se limita a 32 caracteres: sin límite, un texto largo de letras,
+      // puntos o guiones ("sk-sk-…", "a.b.c…") se recorre entero en cada inicio de
+      // palabra buscando "://", y el coste es cuadrático.
       // La contraseña llega hasta la última "@" antes del host, por si contiene una "@" sin codificar.
-      `\\b[a-z][a-z0-9+.-]*://[^\\s:/?#@]+:${NOT_A_REFERENCE}(?<secret>[^\\s/?#]+)@`,
+      `\\b[a-z][a-z0-9+.-]{0,31}://[^\\s:/?#@]+:${NOT_A_REFERENCE}(?<secret>[^\\s/?#]+)@`,
       "i",
     ),
   },
