@@ -32,6 +32,7 @@ AURA/
 ├── docs/
 │   ├── Documento General de Requisitos.md
 │   ├── architecture.md     # Este documento
+│   ├── ui/                 # Diseño de las vistas de la extensión
 │   └── adr/                # Decisiones de arquitectura
 └── {{carpeta}}/            # {{Qué contiene}}
 ```
@@ -70,7 +71,7 @@ Registra los secretos interceptados (RF-14) y cada petición procesada con fecha
 
 ### Interfaz de la extensión
 
-Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11).
+Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11). Las vistas de gestión usan componentes nativos dentro de un contenedor AURA en la barra de actividad ([ADR-008](adr/008-componentes-nativos-para-vistas.md)). El diseño de la vista de proveedores está en [`ui/hu09-gestion-proveedores.md`](ui/hu09-gestion-proveedores.md).
 
 ## Flujos de datos
 

@@ -10,8 +10,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- Referencias visuales de inicio, chat y seguridad, con criterios de identidad y adaptación a los temas de VS Code.
+
 - Documento General de Requisitos con los requisitos funcionales (RF-01 a RF-15) y no funcionales (RNF-01 a RNF-12).
 - Documentación del proyecto: README, arquitectura, guía de contribución, instrucciones para agentes, plantilla de ADR y plantillas de issues y pull requests.
+- Diseño de la UI de gestión de proveedores de IA (HU09-T02): lista, alta, edición, eliminación y prueba de conexión, con sus estados, mensajes, reglas de enmascarado y entornos verificados.
+- ADR-008 (propuesto): componentes nativos de VS Code para las vistas de gestión de la extensión.
 
 ### Changed
 
