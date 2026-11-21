@@ -77,6 +77,7 @@ La planificación del Sprint (historias, tareas, responsables, revisores y depen
 
 ### Diseño
 
+- Para decisiones de diseño o desarrollo del frontend, consulta [las referencias de interfaz](docs/ui-references/README.md) y aplica las skills pertinentes, incluida `skills/ui-from-image/SKILL.md`. Los ADR prevalecen sobre las imágenes; para proveedores, consulta también [su diseño](docs/ui/hu09-gestion-proveedores.md).
 - Implementa solo lo que piden los criterios de aceptación; nada de código especulativo para casos futuros.
 - No añadas dependencias sin justificarlo en la pull request.
 - Cuando dos módulos de tareas distintas intercambian datos, la interfaz (qué datos se pasan y si van enmascarados o no) se acuerda antes y se cubre con una prueba de contrato. No implementes código de otra tarea: avisa a su responsable.
