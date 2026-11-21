@@ -21,12 +21,12 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
 1. **Abre una issue**
    Describe el trabajo con la plantilla de tarea o de bug antes de empezar, salvo que sea un cambio menor. Indica los requisitos del DGR que cubre (`RF-XX`, `RNF-XX`).
 
-2. **Crea una rama desde `main`**
-   Parte siempre del `main` más reciente y usa un nombre descriptivo con el tipo de cambio (`feat/...`, `fix/...`, `docs/...`).
+2. **Crea una rama desde `develop`**
+   Parte siempre del `develop` más reciente y usa un nombre descriptivo con el tipo de cambio (`feat/...`, `fix/...`, `docs/...`).
 
    ```bash
-   git checkout main
-   git pull origin main
+   git checkout develop
+   git pull origin develop
    git checkout -b feat/descripcion-corta
    ```
 
@@ -41,19 +41,19 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
 4. **Pasa las comprobaciones**
    Ejecuta los [comandos de verificación](#comandos-de-verificación) antes de publicar.
 
-5. **Sube la rama y abre una pull request**
-   Rellena la plantilla y enlaza la issue (`Closes #N`).
+5. **Sube la rama y abre una pull request contra `develop`**
+   Rellena la plantilla, enlaza la issue (`Closes #N`) e indica la tarea de ClickUp y el revisor asignado. Antes de integrar, actualiza la rama con `develop` y comprueba que la CI pasa.
 
    ```bash
    git push -u origin feat/descripcion-corta
    ```
 
 6. **Revisión y merge**
-   Carlos (@carlosgg0) o Ignacio (@IgnacioUMA) debe aprobar la pull request antes de integrarla en `main`. La persona autora no puede aprobar su propia pull request, por lo que, si Carlos o Ignacio es el autor, debe aprobarla el otro. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
+   El revisor asignado a la tarea en ClickUp debe aprobar la pull request antes de integrarla en `develop`. El revisor siempre es una persona distinta de quien la ha escrito. Solo se integra con la CI en verde. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
 
 ### Cambios menores
 
-Los cambios muy pequeños, como erratas, comentarios o formato, no necesitan issue, pero sí una rama y una pull request con la aprobación indicada arriba.
+Los cambios muy pequeños, como erratas, comentarios o formato, no necesitan issue, pero sí una rama y una pull request aprobada por una persona del equipo distinta de quien la ha escrito.
 
 ## Convención de commits
 
@@ -95,7 +95,8 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 | Rama | Propósito |
 | :--- | :--- |
-| `main` | Rama estable. Recibe cambios mediante pull requests aprobadas por Carlos o Ignacio. |
+| `main` | Rama estable. Solo recibe cambios desde `develop` mediante pull request. |
+| `develop` | Rama de integración. Recibe las ramas de trabajo mediante pull requests aprobadas por el revisor asignado. |
 
 ### Comandos de verificación
 

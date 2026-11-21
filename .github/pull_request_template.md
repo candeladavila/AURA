@@ -17,6 +17,19 @@ Describe brevemente los cambios realizados.
 - [ ] `chore`: tareas internas
 
 
+## Trazabilidad
+
+<!-- Datos de la tarea en ClickUp. En cambios menores sin tarea, borra las líneas que no apliquen. -->
+
+- **Tarea de ClickUp:** HUXX-TXX
+- **Requisitos del DGR:** RF-XX, RNF-XX
+- **Criterios de aceptación cubiertos:**
+- **Revisor asignado:** @usuario
+
+## Evidencia TDD
+
+<!-- Salida de la ejecución en rojo (Red) y en verde (Green), o enlace a la evidencia en ClickUp. Borra esta sección si la PR no incluye código de producción. -->
+
 ## Issue relacionado
 
 <!-- Indica el Issue relacionado, si existe. Si no, borra la línea -->
@@ -29,7 +42,8 @@ Closes #XX
 
 ## Verificación
 
-- [ ] Los comandos de verificación de CONTRIBUTING.md pasan
+- [ ] Los comandos de verificación de CONTRIBUTING.md pasan y la CI está en verde
+- [ ] La rama está actualizada con `develop`
 - [ ] Se han probado los casos positivos, los límites y los fallos relevantes
 - [ ] En cambios de documentación: enlaces, rutas y coherencia revisados
 
