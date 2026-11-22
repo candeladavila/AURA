@@ -12,7 +12,10 @@ export interface CredentialReader {
   getApiKey(providerId: string): Promise<string | undefined>;
 }
 
-const errorMessages = { NETWORK: "No se pudo conectar con el proveedor." };
+const errorMessages = {
+  NETWORK: "No se pudo conectar con el proveedor.",
+  AUTHENTICATION: "No se pudo autenticar la petición al proveedor.",
+};
 
 export class ProviderError extends Error {
   constructor(readonly code: keyof typeof errorMessages) {
@@ -25,7 +28,13 @@ export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
   credentials: CredentialReader,
 ): Promise<string> {
-  const key = await credentials.getApiKey(provider.id);
+  let key: string | undefined;
+  try {
+    key = await credentials.getApiKey(provider.id);
+  } catch {
+    throw new ProviderError("AUTHENTICATION");
+  }
+  if (!key?.trim()) throw new ProviderError("AUTHENTICATION");
   const response = await fetch(provider.chatCompletionsUrl, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -33,6 +42,10 @@ export async function sendPrompt(
   }).catch(() => {
     throw new ProviderError("NETWORK");
   });
+  if (response.status === 401 || response.status === 403) {
+    await response.body?.cancel().catch(() => {});
+    throw new ProviderError("AUTHENTICATION");
+  }
   const completion = await response.json() as { choices: { message: { content: string } }[] };
   return completion.choices[0].message.content;
 }
