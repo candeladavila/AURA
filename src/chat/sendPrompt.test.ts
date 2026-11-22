@@ -95,3 +95,22 @@ it("impide reenviar la petición si el proveedor redirige el POST", async () => 
   await expectSafeError(sendPrompt(request, credentials), "NETWORK");
   expect(destination).not.toHaveBeenCalled();
 });
+
+it.each([
+  [503, { choices: [{ message: { content: "No es una respuesta válida" } }] }],
+  [200, `Error del proveedor. Authorization: Bearer ${testKey}`],
+  [200, { choices: [] }],
+  [200, { choices: [{ message: { content: null } }] }],
+] as const)("devuelve un error seguro si el proveedor falla o devuelve contenido inválido (caso %#)", async (status, body) => {
+  agent.get(origin).intercept({ path, method: "POST" }).reply(status, body);
+  await expectSafeError(sendPrompt(request, credentials), "PROVIDER");
+  agent.assertNoPendingInterceptors();
+});
+
+it("trata como fallo de red una desconexión mientras se lee el cuerpo", async () => {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) { controller.error(new Error(testKey)); },
+  });
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
+  await expectSafeError(sendPrompt(request, credentials), "NETWORK");
+});
