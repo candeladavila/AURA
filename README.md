@@ -14,29 +14,31 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 
 ## Tecnologías y su propósito
 
-<!-- Pendiente: rellenar cuando se decida el stack, enlazando el ADR que lo elige. -->
-
 | Componente | Tecnología | Para qué se usa |
 | :--- | :--- | :--- |
 | **Extensión** | Visual Studio Code Extension API | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
-| **{{Componente}}** | {{Tecnología y versión}} | {{Propósito en el proyecto}}. |
+| **Lenguaje** | TypeScript sobre Node.js 20+ | Código de la extensión ([ADR-001](docs/adr/001-stack-extension.md)). |
+| **Pruebas** | Vitest | Pruebas unitarias de los módulos, como el catálogo de patrones de secretos. |
 
 ## Puesta en marcha
 
-<!-- Pendiente: completar cuando exista código. Nunca incluyas credenciales reales. -->
+<!-- Nunca incluyas credenciales reales. -->
 
 ### Requisitos
 
-- {{Herramienta y versión}}
+- Node.js 20 o superior y npm.
 
 ### Configuración
 
-{{Archivos o variables de entorno que hay que crear antes de la primera ejecución, a partir de los ejemplos versionados.}}
+Por ahora no hace falta ningún archivo ni variable de entorno.
 
 ### Arranque
 
+Todavía no hay una extensión que arrancar. Para instalar las dependencias y comprobar el código:
+
 ```bash
-{{comando}}
+npm ci
+npm run check
 ```
 
 ## Documentación
