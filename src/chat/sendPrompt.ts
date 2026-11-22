@@ -15,6 +15,7 @@ export interface CredentialReader {
 const errorMessages = {
   NETWORK: "No se pudo conectar con el proveedor.",
   AUTHENTICATION: "No se pudo autenticar la petición al proveedor.",
+  ENDPOINT: "La dirección HTTPS del proveedor no es válida.",
 };
 
 export class ProviderError extends Error {
@@ -39,8 +40,18 @@ export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
   credentials: CredentialReader,
 ): Promise<string> {
+  let endpoint: URL;
+  try {
+    endpoint = new URL(provider.chatCompletionsUrl);
+  } catch {
+    throw new ProviderError("ENDPOINT");
+  }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+    throw new ProviderError("ENDPOINT");
+  }
   const key = await readApiKey(credentials, provider.id);
-  const response = await fetch(provider.chatCompletionsUrl, {
+  const response = await fetch(endpoint, {
+    redirect: "error",
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
