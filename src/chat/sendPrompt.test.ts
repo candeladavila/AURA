@@ -23,6 +23,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   setGlobalDispatcher(originalDispatcher);
   await agent.close();
 });
@@ -53,4 +54,29 @@ it("devuelve un error de red sin exponer la cabecera que acompañaba al fallo", 
   expect(diagnostic.includes("Authorization:")).toBe(false);
   expect(Reflect.get(error as Error, "code")).toBe("NETWORK");
   agent.assertNoPendingInterceptors();
+});
+
+async function expectSafeError(operation: Promise<string>, code: string) {
+  const error = await operation.catch((reason: unknown) => reason);
+  expect(error).toBeInstanceOf(Error);
+  const diagnostic = inspect(error, { showHidden: true, depth: null });
+  expect(diagnostic.includes(testKey)).toBe(false);
+  expect(diagnostic.includes("Authorization:")).toBe(false);
+  expect(Reflect.get(error as Error, "code")).toBe(code);
+}
+
+it.each([401, 403])("devuelve un error de autenticación seguro ante un HTTP %i", async (status) => {
+  agent.get(origin).intercept({ path, method: "POST" })
+    .reply(status, { error: { message: `Authorization: Bearer ${testKey}` } });
+  await expectSafeError(sendPrompt(request, credentials), "AUTHENTICATION");
+  agent.assertNoPendingInterceptors();
+});
+
+it.each([
+  ["sin clave", async () => undefined],
+  ["con el almacén inaccesible", async () => { throw new Error(testKey); }],
+] as const)("detiene la petición %s antes de enviarla", async (_case, getApiKey) => {
+  const transport = vi.spyOn(globalThis, "fetch");
+  await expectSafeError(sendPrompt(request, { getApiKey }), "AUTHENTICATION");
+  expect(transport).not.toHaveBeenCalled();
 });
