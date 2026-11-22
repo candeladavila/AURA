@@ -28,6 +28,8 @@ Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te i
 ## Reglas del proyecto
 
 - Ningún secreto interceptado puede aparecer en texto plano en logs, informes, incidencias de secreto ni historial (RNF-01). Revisa cualquier cambio que toque esas salidas con esta regla en mente.
+- La detección, el enmascaramiento y la reidentificación de secretos se hacen solo en local, sin llamar a APIs ni modelos externos.
+- El mapeo entre cada valor enmascarado y su valor original solo existe en memoria durante la petición; nunca se persiste en texto plano. Lo que se guarda (por ejemplo, el historial de chats) se guarda ya enmascarado.
 - Las API Keys y credenciales se guardan cifradas y se muestran enmascaradas (RNF-02).
 - En pruebas y ejemplos usa secretos inventados, nunca reales.
 - Si un cambio añade o modifica un requisito, actualiza el DGR sin renumerar los existentes.
@@ -35,8 +37,55 @@ Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te i
 - Los ADR nacen como `Propuesto`. Al implementar una decisión, el PR debe pasar a `Aceptado` los ADR relacionados o crear uno nuevo que los sustituya (marcando el antiguo como `Sustituido por ADR-NNN`). No implementes sobre un ADR que siga como `Propuesto` sin hacerlo.
 - La documentación se escribe en español; los mensajes de commit, en inglés.
 - Sigue el flujo de trabajo y Conventional Commits descritos en [CONTRIBUTING.md](CONTRIBUTING.md).
-- Todos los cambios a `main` requieren una pull request y la aprobación de Carlos o Ignacio, según [CONTRIBUTING.md](CONTRIBUTING.md).
 - No commitees nunca credenciales, tokens ni datos personales.
+
+## Proceso de desarrollo
+
+### TDD (obligatorio)
+
+Todo código de producción se escribe con Test-Driven Development, comportamiento a comportamiento:
+
+1. **Red:** escribe primero la prueba, ejecútala y comprueba que falla por la funcionalidad ausente, no por un error de compilación o configuración.
+2. **Green:** implementa el código mínimo que la hace pasar y ejecuta toda la suite.
+3. **Refactor:** mejora el diseño sin cambiar el comportamiento y vuelve a ejecutar toda la suite.
+
+- Cada fase va en su propio commit, de modo que el ciclo se vea en el historial: `test:` (Red), `feat:` o `fix:` (Green) y `refactor:` (Refactor).
+- Nunca modifiques ni desactives una prueba existente para que pase. Si crees que una prueba es incorrecta, dilo y espera a que el equipo decida.
+- Conserva la salida de la ejecución en rojo y en verde: el responsable la registra como evidencia en la tarea de ClickUp.
+
+### Integración
+
+- Nunca hagas push directo a `develop` ni a `main`.
+- Cada tarea se desarrolla en su propia rama, que sale de `develop`, y se integra por pull request.
+- Antes de integrar, actualiza la rama con `develop` y vuelve a pasar la CI. Solo se integra con la CI en verde y la aprobación del revisor asignado, que siempre es una persona distinta del autor.
+
+### Definition of Done
+
+Un elemento está terminado si:
+
+- cumple sus criterios de aceptación,
+- sus pruebas unitarias y de integración pasan,
+- ha recibido revisión de código,
+- está integrado en `develop`,
+- no introduce defectos conocidos que impidan su uso,
+- tiene actualizada la documentación necesaria,
+- no expone ningún dato sensible fuera del mapeo protegido (base de datos, logs o prompts enviados a proveedores).
+
+### Trazabilidad
+
+La planificación del Sprint (historias, tareas, responsables, revisores y dependencias) está en ClickUp. Cada pull request indica en su descripción:
+
+- la tarea de ClickUp (p. ej. `HU09-T04`) y los requisitos del DGR que cubre,
+- los criterios de aceptación cubiertos,
+- la evidencia del ciclo TDD,
+- el revisor asignado.
+
+### Diseño
+
+- Para decisiones de diseño o desarrollo del frontend, consulta [las referencias de interfaz](docs/ui-references/README.md) y aplica las skills pertinentes, incluida `skills/ui-from-image/SKILL.md`. Los ADR prevalecen sobre las imágenes; para proveedores, consulta también [su diseño](docs/ui/hu09-gestion-proveedores.md).
+- Implementa solo lo que piden los criterios de aceptación; nada de código especulativo para casos futuros.
+- No añadas dependencias sin justificarlo en la pull request.
+- Cuando dos módulos de tareas distintas intercambian datos, la interfaz (qué datos se pasan y si van enmascarados o no) se acuerda antes y se cubre con una prueba de contrato. No implementes código de otra tarea: avisa a su responsable.
 
 ## Documentación
 
