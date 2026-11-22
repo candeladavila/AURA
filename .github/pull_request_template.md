@@ -19,7 +19,7 @@ Describe brevemente los cambios realizados.
 
 ## Trazabilidad
 
-<!-- Datos de la tarea en ClickUp. En cambios menores sin tarea, borra las líneas que no apliquen. -->
+<!-- Datos de la tarea en ClickUp. En cambios sin tarea, borra las líneas que no apliquen. -->
 
 - **Tarea de ClickUp:** HUXX-TXX
 - **Requisitos del DGR:** RF-XX, RNF-XX

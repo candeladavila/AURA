@@ -20,7 +20,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Changed
 
 - Instrucciones para agentes: proceso de desarrollo (TDD obligatorio, integración por `develop`, Definition of Done, trazabilidad con ClickUp y reglas de diseño) y reglas sobre el tratamiento local de secretos y el mapeo en memoria.
-- Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `main` solo recibe cambios desde `develop`.
+- Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `develop` contiene solo cambios que funcionan y `main` solo versiones finales, que llegan desde `develop` siguiendo el proceso de publicación de versiones.
+- Los cambios menores (erratas, comentarios o ajustes mínimos de formato o documentación) se suben por push directo a `develop`, sin rama ni pull request, tras un `pull` previo y sin conflictos de fusión.
 - Las pull requests las aprueba el revisor asignado a cada tarea, no solo Carlos o Ignacio.
 - Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
 
@@ -28,4 +29,4 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 - `CODEOWNERS`, que obligaba a pedir revisión siempre a Carlos e Ignacio.
 
-[Unreleased]: https://github.com/candeladavila/AURA/commits/main
+[Unreleased]: https://github.com/candeladavila/AURA/commits/develop
