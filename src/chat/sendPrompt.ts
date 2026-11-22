@@ -16,6 +16,7 @@ const errorMessages = {
   NETWORK: "No se pudo conectar con el proveedor.",
   AUTHENTICATION: "No se pudo autenticar la petición al proveedor.",
   ENDPOINT: "La dirección HTTPS del proveedor no es válida.",
+  PROVIDER: "El proveedor no devolvió una respuesta válida.",
 };
 
 export class ProviderError extends Error {
@@ -63,10 +64,19 @@ export async function sendPrompt(
   }).catch(() => {
     throw new ProviderError("NETWORK");
   });
-  if (response.status === 401 || response.status === 403) {
+  if (!response.ok) {
     await response.body?.cancel().catch(() => {});
-    throw new ProviderError("AUTHENTICATION");
+    const authRejected = response.status === 401 || response.status === 403;
+    throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
   }
-  const completion = await response.json() as { choices: { message: { content: string } }[] };
-  return completion.choices[0].message.content;
+  const body = await response.text().catch(() => { throw new ProviderError("NETWORK"); });
+  let choices: unknown;
+  try {
+    choices = JSON.parse(body)?.choices;
+  } catch {
+    throw new ProviderError("PROVIDER");
+  }
+  const text: unknown = Array.isArray(choices) ? choices[0]?.message?.content : undefined;
+  if (typeof text !== "string") throw new ProviderError("PROVIDER");
+  return text;
 }
