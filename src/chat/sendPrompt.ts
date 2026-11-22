@@ -21,6 +21,8 @@ export async function sendPrompt(
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
+  }).catch(() => {
+    throw Object.assign(new Error("No se pudo conectar con el proveedor."), { code: "NETWORK" });
   });
   const completion = await response.json() as { choices: { message: { content: string } }[] };
   return completion.choices[0].message.content;
