@@ -75,3 +75,23 @@ it.each([
   await expectSafeError(sendPrompt(request, { getApiKey }), "AUTHENTICATION");
   expect(transport).not.toHaveBeenCalled();
 });
+
+it.each(["http://proveedor.invalid/chat", "ruta-relativa", "https://usuario@proveedor.invalid/chat"])(
+  "rechaza el destino inválido %s antes de consultar la clave",
+  async (chatCompletionsUrl) => {
+    const provider = { ...request.provider, chatCompletionsUrl };
+    const transport = vi.spyOn(globalThis, "fetch");
+    await expectSafeError(sendPrompt({ ...request, provider }, credentials), "ENDPOINT");
+    expect(credentials.getApiKey).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  },
+);
+
+it("impide reenviar la petición si el proveedor redirige el POST", async () => {
+  const destination = vi.fn(() => ({ choices: [{ message: { content: "Destino inesperado" } }] }));
+  agent.get(origin).intercept({ path, method: "POST" })
+    .reply(307, "", { headers: { location: origin + "/otro-destino" } });
+  agent.get(origin).intercept({ path: "/otro-destino", method: "POST" }).reply(200, destination);
+  await expectSafeError(sendPrompt(request, credentials), "NETWORK");
+  expect(destination).not.toHaveBeenCalled();
+});
