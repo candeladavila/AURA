@@ -1,0 +1,39 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import { sendPrompt, type PromptRequest } from "./sendPrompt";
+
+const origin = "https://proveedor.invalid";
+const path = "/v1/chat/completions";
+const request: PromptRequest = {
+  provider: { id: "proveedor-simulado", chatCompletionsUrl: origin + path },
+  model: "modelo-de-prueba",
+  prompt: "Explica el uso de <SECRET_1>" as PromptRequest["prompt"],
+};
+const credentials = { getApiKey: vi.fn(async () => "clave-inventada-para-pruebas") };
+const originalDispatcher = getGlobalDispatcher();
+let agent: MockAgent;
+
+beforeEach(() => {
+  agent = new MockAgent();
+  agent.disableNetConnect();
+  setGlobalDispatcher(agent);
+  credentials.getApiKey.mockClear();
+});
+
+afterEach(async () => {
+  setGlobalDispatcher(originalDispatcher);
+  await agent.close();
+});
+
+it("envía el modelo y el prompt enmascarado al proveedor seleccionado y devuelve su respuesta", async () => {
+  agent.get(origin).intercept({
+    path,
+    method: "POST",
+    headers: { authorization: "Bearer clave-inventada-para-pruebas", "content-type": "application/json" },
+    body: JSON.stringify({ model: request.model, messages: [{ role: "user", content: request.prompt }] }),
+  }).reply(200, { choices: [{ message: { content: "Respuesta del proveedor simulado" } }] });
+
+  await expect(sendPrompt(request, credentials)).resolves.toBe("Respuesta del proveedor simulado");
+  expect(credentials.getApiKey).toHaveBeenCalledExactlyOnceWith(request.provider.id);
+  agent.assertNoPendingInterceptors();
+});
