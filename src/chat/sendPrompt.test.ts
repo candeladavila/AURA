@@ -47,12 +47,7 @@ it("envía el modelo y el prompt enmascarado al proveedor seleccionado y devuelv
 it("devuelve un error de red sin exponer la cabecera que acompañaba al fallo", async () => {
   agent.get(origin).intercept({ path, method: "POST" })
     .replyWithError(new Error(`Authorization: Bearer ${testKey}`));
-  const error = await sendPrompt(request, credentials).catch((reason: unknown) => reason);
-  expect(error).toBeInstanceOf(Error);
-  const diagnostic = inspect(error, { showHidden: true, depth: null });
-  expect(diagnostic.includes(testKey)).toBe(false);
-  expect(diagnostic.includes("Authorization:")).toBe(false);
-  expect(Reflect.get(error as Error, "code")).toBe("NETWORK");
+  await expectSafeError(sendPrompt(request, credentials), "NETWORK");
   agent.assertNoPendingInterceptors();
 });
 

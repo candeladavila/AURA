@@ -24,17 +24,22 @@ export class ProviderError extends Error {
   }
 }
 
-export async function sendPrompt(
-  { provider, model, prompt }: PromptRequest,
-  credentials: CredentialReader,
-): Promise<string> {
+async function readApiKey(credentials: CredentialReader, providerId: string): Promise<string> {
   let key: string | undefined;
   try {
-    key = await credentials.getApiKey(provider.id);
+    key = await credentials.getApiKey(providerId);
   } catch {
     throw new ProviderError("AUTHENTICATION");
   }
   if (!key?.trim()) throw new ProviderError("AUTHENTICATION");
+  return key;
+}
+
+export async function sendPrompt(
+  { provider, model, prompt }: PromptRequest,
+  credentials: CredentialReader,
+): Promise<string> {
+  const key = await readApiKey(credentials, provider.id);
   const response = await fetch(provider.chatCompletionsUrl, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
