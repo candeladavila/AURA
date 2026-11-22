@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU02-T01 (#4). Envío de prompts enmascarados al proveedor mediante HTTPS y devolución de la respuesta al chat. Los errores de red y autenticación conservan mensajes fijos sin credenciales (RF-09, RNF-01 y RNF-03).
+
 - Referencias visuales de inicio, chat y seguridad, con criterios de identidad y adaptación a los temas de VS Code.
 
 - Documento General de Requisitos con los requisitos funcionales (RF-01 a RF-15) y no funcionales (RNF-01 a RNF-12).

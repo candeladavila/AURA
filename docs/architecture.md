@@ -34,7 +34,7 @@ AURA/
 │   ├── architecture.md     # Este documento
 │   ├── ui/                 # Diseño de las vistas de la extensión
 │   └── adr/                # Decisiones de arquitectura
-└── {{carpeta}}/            # {{Qué contiene}}
+└── src/chat/               # Comunicación HTTPS con el proveedor de IA
 ```
 
 ## Módulos
@@ -64,6 +64,25 @@ Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-
 ### Chat
 
 Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
+
+#### Contrato de envío al proveedor (HU02-T01)
+
+El llamador usa `sendPrompt({ provider, model, prompt }, credentials)`, de [src/chat/sendPrompt.ts](../src/chat/sendPrompt.ts). Entrega el modelo seleccionado y un `MaskedText` producido por el enmascarado local. El tipo conserva la marca del prompt durante la compilación. Es responsabilidad del llamador obtenerlo del módulo de enmascarado antes de invocar el envío.
+
+El adaptador de catálogo de confianza entrega juntos el identificador del proveedor y su `chatCompletionsUrl`. La URL pertenece al proveedor identificado y procede del catálogo del equipo. El texto del chat y las entradas libres del usuario no son fuentes válidas de esa URL. El lector de credenciales ofrece `getApiKey(providerId)` y devuelve la clave de ese proveedor para una sola petición. La firma coincide con la propuesta de HU09-T04 en la [PR #30](https://github.com/candeladavila/AURA/pull/30).
+
+El transporte utiliza el formato Chat Completions. Envía un POST por HTTPS con el modelo y un mensaje de usuario, y devuelve el texto de `choices[0].message.content`. Rechaza redirecciones para que el prompt y la autorización solo se envíen al destino seleccionado. La respuesta llega al llamador como texto pendiente del tratamiento local que corresponda. [Referencia del formato](https://platform.openai.com/docs/api-reference/chat/create)
+
+Ante un fallo, la promesa se rechaza con un `ProviderError` de mensaje fijo. El código permite al llamador distinguir el motivo.
+
+| Código | Motivo |
+| --- | --- |
+| `ENDPOINT` | La URL es inválida, contiene credenciales o carece de HTTPS. |
+| `AUTHENTICATION` | La clave falta, el almacén no puede entregarla o el proveedor responde 401 o 403. |
+| `NETWORK` | Falla la conexión, se rechaza una redirección o se interrumpe la lectura. |
+| `PROVIDER` | El proveedor devuelve otro estado de error o una respuesta sin el texto esperado. |
+
+La [prueba de contrato](../src/chat/sendPrompt.test.ts) verifica la petición y la respuesta a través de `fetch` con un proveedor simulado. HU02-T03 puede usar la misma entrada para probar el flujo del chat. La implementación de HU02-T01 no escribe logs ni guarda prompts, respuestas o claves.
 
 ### Auditoría e historial
 

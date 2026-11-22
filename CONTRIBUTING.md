@@ -100,10 +100,13 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 ### Comandos de verificación
 
-<!-- Pendiente: completar cuando se decida el stack. -->
+Usa una versión de Node.js compatible con `engines.node` en [package.json](package.json) e instala las dependencias desde la raíz antes de verificar un cambio.
 
 ```bash
-{{comando que ejecuta los tests, linters o build}}
+npm ci
+npm run typecheck
+npm test
+npm run compile
 ```
 
-{{Qué comprueba cada comando y qué necesita estar en marcha antes.}}
+La comprobación de tipos incluye las pruebas. Vitest ejecuta la suite con un proveedor simulado y la compilación genera el módulo en `out/`. La prueba del proveedor funciona sin credenciales reales ni servicios externos.

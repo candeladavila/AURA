@@ -14,30 +14,22 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 
 ## Tecnologías y su propósito
 
-<!-- Pendiente: rellenar cuando se decida el stack, enlazando el ADR que lo elige. -->
-
 | Componente | Tecnología | Para qué se usa |
 | :--- | :--- | :--- |
 | **Extensión** | Visual Studio Code Extension API | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
-| **{{Componente}}** | {{Tecnología y versión}} | {{Propósito en el proyecto}}. |
+| **Módulos de la extensión** | TypeScript 5.9 y Node.js | Ejecutar el envío HTTPS al proveedor desde la extensión. |
+| **Pruebas del módulo** | Vitest 3 y Undici MockAgent | Verificar el intercambio con un proveedor simulado. |
 
 ## Puesta en marcha
 
-<!-- Pendiente: completar cuando exista código. Nunca incluyas credenciales reales. -->
-
-### Requisitos
-
-- {{Herramienta y versión}}
-
-### Configuración
-
-{{Archivos o variables de entorno que hay que crear antes de la primera ejecución, a partir de los ejemplos versionados.}}
-
-### Arranque
+Con Node.js 20.x desde 20.19, o Node.js 22.12 en adelante, ejecuta las pruebas desde la raíz. El proveedor simulado funciona sin configurar una API Key.
 
 ```bash
-{{comando}}
+npm ci
+npm test
 ```
+
+El [ADR-001](docs/adr/001-stack-extension.md) describe el stack y la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación) recoge las comprobaciones de tipos y compilación.
 
 ## Documentación
 

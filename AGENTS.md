@@ -6,16 +6,18 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 ## Stack
 
-- {{Lenguaje, framework y versión}} <!-- Pendiente de decidir; registrar la decisión en un ADR. -->
+- TypeScript 5.9 sobre Node.js. El manifiesto fija las versiones compatibles. Vitest 3 ejecuta las pruebas de los módulos independientes del editor. Véase [ADR-001](docs/adr/001-stack-extension.md).
 
 ## Comandos
 
 ```bash
-# Ejecutar
-{{comando}}
+# Instalar las dependencias del manifiesto
+npm ci
 
-# Verificar (tests, linters, build)
-{{comando}}
+# Verificar tipos, pruebas y compilación
+npm run typecheck
+npm test
+npm run compile
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.
