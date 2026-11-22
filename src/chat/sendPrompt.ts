@@ -13,5 +13,12 @@ export interface CredentialReader {
 }
 
 export async function sendPrompt(request: PromptRequest, credentials: CredentialReader): Promise<string> {
-  throw new Error("Envío pendiente de implementar.");
+  const key = await credentials.getApiKey(request.provider.id);
+  const response = await fetch(request.provider.chatCompletionsUrl, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: request.model, messages: [{ role: "user", content: request.prompt }] }),
+  });
+  const completion = await response.json() as { choices: { message: { content: string } }[] };
+  return completion.choices[0].message.content;
 }
