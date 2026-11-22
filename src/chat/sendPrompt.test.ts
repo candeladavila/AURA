@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { sendPrompt, type PromptRequest } from "./sendPrompt";
@@ -39,5 +40,17 @@ it("envía el modelo y el prompt enmascarado al proveedor seleccionado y devuelv
 
   await expect(sendPrompt(request, credentials)).resolves.toBe("Respuesta del proveedor simulado");
   expect(credentials.getApiKey).toHaveBeenCalledExactlyOnceWith(request.provider.id);
+  agent.assertNoPendingInterceptors();
+});
+
+it("devuelve un error de red sin exponer la cabecera que acompañaba al fallo", async () => {
+  agent.get(origin).intercept({ path, method: "POST" })
+    .replyWithError(new Error(`Authorization: Bearer ${testKey}`));
+  const error = await sendPrompt(request, credentials).catch((reason: unknown) => reason);
+  expect(error).toBeInstanceOf(Error);
+  const diagnostic = inspect(error, { showHidden: true, depth: null });
+  expect(diagnostic.includes(testKey)).toBe(false);
+  expect(diagnostic.includes("Authorization:")).toBe(false);
+  expect(Reflect.get(error as Error, "code")).toBe("NETWORK");
   agent.assertNoPendingInterceptors();
 });
