@@ -12,12 +12,15 @@ export interface CredentialReader {
   getApiKey(providerId: string): Promise<string | undefined>;
 }
 
-export async function sendPrompt(request: PromptRequest, credentials: CredentialReader): Promise<string> {
-  const key = await credentials.getApiKey(request.provider.id);
-  const response = await fetch(request.provider.chatCompletionsUrl, {
+export async function sendPrompt(
+  { provider, model, prompt }: PromptRequest,
+  credentials: CredentialReader,
+): Promise<string> {
+  const key = await credentials.getApiKey(provider.id);
+  const response = await fetch(provider.chatCompletionsUrl, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: request.model, messages: [{ role: "user", content: request.prompt }] }),
+    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
   });
   const completion = await response.json() as { choices: { message: { content: string } }[] };
   return completion.choices[0].message.content;

@@ -9,7 +9,8 @@ const request: PromptRequest = {
   model: "modelo-de-prueba",
   prompt: "Explica el uso de <SECRET_1>" as PromptRequest["prompt"],
 };
-const credentials = { getApiKey: vi.fn(async () => "clave-inventada-para-pruebas") };
+const testKey = "clave-inventada-para-pruebas";
+const credentials = { getApiKey: vi.fn(async (_providerId: string) => testKey) };
 const originalDispatcher = getGlobalDispatcher();
 let agent: MockAgent;
 
@@ -29,8 +30,11 @@ it("envía el modelo y el prompt enmascarado al proveedor seleccionado y devuelv
   agent.get(origin).intercept({
     path,
     method: "POST",
-    headers: { authorization: "Bearer clave-inventada-para-pruebas", "content-type": "application/json" },
-    body: JSON.stringify({ model: request.model, messages: [{ role: "user", content: request.prompt }] }),
+    headers: { authorization: `Bearer ${testKey}`, "content-type": "application/json" },
+    body: (body) => {
+      expect(JSON.parse(body)).toEqual({ model: request.model, messages: [{ role: "user", content: request.prompt }] });
+      return true;
+    },
   }).reply(200, { choices: [{ message: { content: "Respuesta del proveedor simulado" } }] });
 
   await expect(sendPrompt(request, credentials)).resolves.toBe("Respuesta del proveedor simulado");
