@@ -33,7 +33,9 @@ async function readApiKey(credentials: CredentialReader, providerId: string): Pr
   } catch {
     throw new ProviderError("AUTHENTICATION");
   }
-  if (!key?.trim()) throw new ProviderError("AUTHENTICATION");
+  if (!key?.trim()) {
+    throw new ProviderError("AUTHENTICATION");
+  }
   return key;
 }
 
@@ -44,7 +46,24 @@ function parseEndpoint(address: string): URL {
   } catch {
     throw new ProviderError("ENDPOINT");
   }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+    throw new ProviderError("ENDPOINT");
+  }
   return endpoint;
+}
+
+function readReplyText(body: string): string {
+  let choices: unknown;
+  try {
+    choices = JSON.parse(body)?.choices;
+  } catch {
+    throw new ProviderError("PROVIDER");
+  }
+  const text: unknown = Array.isArray(choices) ? choices[0]?.message?.content : undefined;
+  if (typeof text !== "string") {
+    throw new ProviderError("PROVIDER");
+  }
+  return text;
 }
 
 export async function sendPrompt(
@@ -52,9 +71,6 @@ export async function sendPrompt(
   credentials: CredentialReader,
 ): Promise<string> {
   const endpoint = parseEndpoint(provider.chatCompletionsUrl);
-  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
-    throw new ProviderError("ENDPOINT");
-  }
   const key = await readApiKey(credentials, provider.id);
   const response = await fetch(endpoint, {
     redirect: "error",
@@ -69,14 +85,8 @@ export async function sendPrompt(
     const authRejected = response.status === 401 || response.status === 403;
     throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
   }
-  const body = await response.text().catch(() => { throw new ProviderError("NETWORK"); });
-  let choices: unknown;
-  try {
-    choices = JSON.parse(body)?.choices;
-  } catch {
-    throw new ProviderError("PROVIDER");
-  }
-  const text: unknown = Array.isArray(choices) ? choices[0]?.message?.content : undefined;
-  if (typeof text !== "string") throw new ProviderError("PROVIDER");
-  return text;
+  const body = await response.text().catch(() => {
+    throw new ProviderError("NETWORK");
+  });
+  return readReplyText(body);
 }

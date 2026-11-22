@@ -13,6 +13,7 @@ const request: PromptRequest = {
 const testKey = "clave-inventada-para-pruebas";
 const credentials = { getApiKey: vi.fn(async (_providerId: string) => testKey) };
 const originalDispatcher = getGlobalDispatcher();
+const logMethods = ["log", "error", "warn", "info", "debug"] as const;
 let agent: MockAgent;
 
 beforeEach(() => {
@@ -20,12 +21,16 @@ beforeEach(() => {
   agent.disableNetConnect();
   setGlobalDispatcher(agent);
   credentials.getApiKey.mockClear();
+  for (const method of logMethods) vi.spyOn(console, method).mockImplementation(() => {});
 });
 
 afterEach(async () => {
+  const diagnostics = inspect(logMethods.flatMap((method) => vi.mocked(console[method]).mock.calls), { depth: null });
   vi.restoreAllMocks();
   setGlobalDispatcher(originalDispatcher);
   await agent.close();
+  expect(diagnostics.includes(testKey)).toBe(false);
+  expect(diagnostics.toLowerCase().includes("authorization")).toBe(false);
 });
 
 it("envía el modelo y el prompt enmascarado al proveedor seleccionado y devuelve su respuesta", async () => {
@@ -68,7 +73,7 @@ it.each([401, 403])("devuelve un error de autenticación seguro ante un HTTP %i"
 });
 
 it.each([
-  ["sin clave", async () => undefined],
+  ["sin clave", async (): Promise<undefined> => undefined],
   ["con el almacén inaccesible", async () => { throw new Error(testKey); }],
 ] as const)("detiene la petición %s antes de enviarla", async (_case, getApiKey) => {
   const transport = vi.spyOn(globalThis, "fetch");
