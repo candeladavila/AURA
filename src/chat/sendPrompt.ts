@@ -12,6 +12,15 @@ export interface CredentialReader {
   getApiKey(providerId: string): Promise<string | undefined>;
 }
 
+const errorMessages = { NETWORK: "No se pudo conectar con el proveedor." };
+
+export class ProviderError extends Error {
+  constructor(readonly code: keyof typeof errorMessages) {
+    super(errorMessages[code]);
+    this.name = "ProviderError";
+  }
+}
+
 export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
   credentials: CredentialReader,
@@ -22,7 +31,7 @@ export async function sendPrompt(
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
   }).catch(() => {
-    throw Object.assign(new Error("No se pudo conectar con el proveedor."), { code: "NETWORK" });
+    throw new ProviderError("NETWORK");
   });
   const completion = await response.json() as { choices: { message: { content: string } }[] };
   return completion.choices[0].message.content;
