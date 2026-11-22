@@ -36,16 +36,21 @@ async function readApiKey(credentials: CredentialReader, providerId: string): Pr
   return key;
 }
 
+function parseEndpoint(address: string): URL {
+  let endpoint: URL;
+  try {
+    endpoint = new URL(address);
+  } catch {
+    throw new ProviderError("ENDPOINT");
+  }
+  return endpoint;
+}
+
 export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
   credentials: CredentialReader,
 ): Promise<string> {
-  let endpoint: URL;
-  try {
-    endpoint = new URL(provider.chatCompletionsUrl);
-  } catch {
-    throw new ProviderError("ENDPOINT");
-  }
+  const endpoint = parseEndpoint(provider.chatCompletionsUrl);
   if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
     throw new ProviderError("ENDPOINT");
   }
