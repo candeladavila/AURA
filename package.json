@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "engines": {
     "vscode": "^1.95.0",
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
