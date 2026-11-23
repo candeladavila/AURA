@@ -117,14 +117,12 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 ### Comandos de verificación
 
-Usa una versión de Node.js compatible con `engines.node` en [package.json](package.json) e instala las dependencias desde la raíz antes de verificar un cambio.
-
 ```bash
-npm ci
-npm run typecheck
-npm test
-npm run compile
-npm run check
+npm ci              # instala las dependencias fijadas
+npm run typecheck   # comprueba los tipos del código y de las pruebas
+npm test            # ejecuta las pruebas unitarias con Vitest
+npm run check       # comprueba tipos y pruebas
+npm run compile     # compila la extensión en out/
 ```
 
-La comprobación de tipos incluye las pruebas. Vitest ejecuta la suite con un proveedor simulado y la compilación genera el módulo en `out/`. La prueba del proveedor funciona sin credenciales reales ni servicios externos.
+Solo hace falta Node.js 20 o superior. Las pruebas unitarias no arrancan VS Code.

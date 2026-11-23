@@ -7,17 +7,30 @@
   "license": "UNLICENSED",
   "engines": {
     "vscode": "^1.95.0",
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=20"
   },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {},
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm test"
   },
+  "dependencies": {
+    "sql.js": "^1.16.0"
+  },
   "devDependencies": {
     "@types/node": "^20.19.43",
+    "@types/sql.js": "^1.4.11",
+    "@types/vscode": "^1.95.0",
     "typescript": "^5.9.3",
     "undici": "^6.29.1",
     "vitest": "^3.2.7"

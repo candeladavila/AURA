@@ -16,15 +16,21 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 
 | Componente | Tecnología | Para qué se usa |
 | :--- | :--- | :--- |
-| **Extensión** | Visual Studio Code Extension API | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
-| **Módulos de la extensión** | TypeScript 5.9 y Node.js | Ejecutar el envío HTTPS al proveedor desde la extensión. |
-| **Pruebas** | Vitest 3 y Undici MockAgent | Verificar la detección de secretos y el intercambio con un proveedor simulado. |
+| **Extensión** | Visual Studio Code Extension API 1.95+ | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
+| **Lenguaje** | TypeScript sobre Node.js 20+ | Escribir la extensión con comprobación de tipos ([ADR-001](docs/adr/001-stack-extension.md)). |
+| **Base de datos local** | SQLite compilado a WASM (`sql.js`) | Guardar chats e historial sin binarios nativos ([ADR-003](docs/adr/003-base-de-datos-local.md)). |
+| **Pruebas** | Vitest | Pruebas unitarias de los módulos que no dependen del editor. |
 
 ## Puesta en marcha
 
-Con Node.js 20.x desde 20.19, o Node.js 22.12 en adelante, ejecuta las pruebas desde la raíz. El proveedor simulado funciona sin configurar una API Key.
+### Requisitos
 
-Todavía no hay una extensión que arrancar. Para instalar las dependencias y comprobar el código:
+- Node.js 20 o superior.
+- Visual Studio Code 1.95 o superior.
+
+### Arranque
+
+Para instalar las dependencias, comprobar el código y compilar la extensión:
 
 ```bash
 npm ci
@@ -32,7 +38,7 @@ npm run check
 npm run compile
 ```
 
-El [ADR-001](docs/adr/001-stack-extension.md) describe el stack y la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación) recoge las comprobaciones de tipos y compilación.
+Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
 ## Documentación
 
