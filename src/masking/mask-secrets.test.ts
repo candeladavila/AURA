@@ -1,13 +1,12 @@
 import { expect, it } from "vitest";
 import { maskSecrets } from "./mask-secrets";
 import type { PromptRequest } from "../chat/sendPrompt";
-import type { Message } from "../persistence/chatStore";
 
 const fakeAwsId = "AKIA" + "EXAMPLE000000000";
 
 it("conserva el texto circundante y sustituye todas las coincidencias por orden", () => {
   const input = `🔒 AWS=${fakeAwsId}\r\npassword = "Ejemplo9!X"\r\nAWS=${fakeAwsId}`;
-  const masked: PromptRequest["prompt"] & Message["content"] = maskSecrets(input);
+  const masked: PromptRequest["prompt"] = maskSecrets(input);
 
   expect(masked).toBe('🔒 AWS=<SECRET_1>\r\npassword = "<SECRET_2>"\r\nAWS=<SECRET_3>');
 });
