@@ -6,8 +6,9 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 ## Stack
 
-- TypeScript sobre Node.js 20 o superior para la extensión ([ADR-001](docs/adr/001-stack-extension.md)).
-- Pruebas unitarias con Vitest, junto al código (`*.test.ts`).
+- TypeScript sobre Node.js 20 o superior, como extensión de VS Code 1.95 o superior ([ADR-001](docs/adr/001-stack-extension.md)).
+- SQLite compilado a WASM (`sql.js`) para la base de datos local ([ADR-003](docs/adr/003-base-de-datos-local.md)).
+- Vitest para las pruebas unitarias.
 
 ## Comandos
 
@@ -15,12 +16,13 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 # Instalar dependencias
 npm ci
 
-# Ejecutar
-# Pendiente: todavía no hay manifiesto de extensión de VS Code.
+# Compilar la extensión en out/
+npm run compile
 
 # Verificar (tipos y tests)
-npm run check        # npm run typecheck + npm test
-npx vitest run <archivo.test.ts>   # un solo archivo de tests
+npm run typecheck
+npm test
+npm run check
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.

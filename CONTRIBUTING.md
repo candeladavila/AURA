@@ -118,8 +118,11 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 ### Comandos de verificación
 
 ```bash
-npm ci          # instala las dependencias fijadas en package-lock.json
-npm run check   # comprueba los tipos (tsc) y ejecuta los tests (Vitest)
+npm ci              # instala las dependencias fijadas
+npm run typecheck   # comprueba los tipos del código y de las pruebas
+npm test            # ejecuta las pruebas unitarias con Vitest
+npm run check       # comprueba tipos y pruebas
+npm run compile     # compila la extensión en out/
 ```
 
-Solo necesitas Node.js 20 o superior. Los tests no usan red ni servicios externos.
+Solo hace falta Node.js 20 o superior. Las pruebas unitarias no arrancan VS Code.

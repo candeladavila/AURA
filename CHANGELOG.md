@@ -16,6 +16,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Catálogo de patrones de detección de secretos (RF-11) con ejemplos sintéticos de coincidencia y de descarte, y documentación de sus límites conocidos. Cubre claves de proveedores de IA (Anthropic, OpenAI y compatibles, OpenRouter, Google, Groq, xAI) y de herramientas de desarrollo (GitHub, GitLab, Docker Hub, Hugging Face, npm, PyPI, Stripe, Slack, AWS).
 - Proyecto TypeScript con Vitest y los comandos `npm run typecheck`, `npm test` y `npm run check`.
 - Documentación del proyecto: README, arquitectura, guía de contribución, instrucciones para agentes, plantilla de ADR y plantillas de issues y pull requests.
+- Proyecto de la extensión en TypeScript (ADR-001) y módulo de persistencia local de chats sobre SQLite en WASM (ADR-003, RNF-07).
 - Diseño de la UI de gestión de proveedores de IA (HU09-T02): lista, alta, edición, eliminación y prueba de conexión, con sus estados, mensajes, reglas de enmascarado y entornos verificados.
 - ADR-008 (propuesto): componentes nativos de VS Code para las vistas de gestión de la extensión.
 
