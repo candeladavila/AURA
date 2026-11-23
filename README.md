@@ -18,15 +18,18 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 | :--- | :--- | :--- |
 | **Extensión** | Visual Studio Code Extension API | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
 | **Módulos de la extensión** | TypeScript 5.9 y Node.js | Ejecutar el envío HTTPS al proveedor desde la extensión. |
-| **Pruebas del módulo** | Vitest 3 y Undici MockAgent | Verificar el intercambio con un proveedor simulado. |
+| **Pruebas** | Vitest 3 y Undici MockAgent | Verificar la detección de secretos y el intercambio con un proveedor simulado. |
 
 ## Puesta en marcha
 
 Con Node.js 20.x desde 20.19, o Node.js 22.12 en adelante, ejecuta las pruebas desde la raíz. El proveedor simulado funciona sin configurar una API Key.
 
+Todavía no hay una extensión que arrancar. Para instalar las dependencias y comprobar el código:
+
 ```bash
 npm ci
-npm test
+npm run check
+npm run compile
 ```
 
 El [ADR-001](docs/adr/001-stack-extension.md) describe el stack y la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación) recoge las comprobaciones de tipos y compilación.

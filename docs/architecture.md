@@ -2,7 +2,7 @@
 
 Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reglas que no se ven leyendo el código. Solo cubre lo que cambia poco y se revisa de vez en cuando, no en cada cambio.
 
-> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). Las secciones marcadas como pendientes se completan cuando se decida el stack y exista código.
+> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). El stack de la extensión está fijado en [ADR-001](adr/001-stack-extension.md); las secciones marcadas como pendientes se completan a medida que exista código.
 
 ## Visión general
 
@@ -22,20 +22,27 @@ Las decisiones y su estado están en los [ADRs](adr/).
 
 ## Mapa del código
 
-<!-- Pendiente: completar cuando exista código. -->
-
 ```text
 AURA/
 ├── README.md               # Visión general del proyecto
 ├── CONTRIBUTING.md         # Flujo de trabajo y convención de commits
 ├── AGENTS.md               # Instrucciones para agentes de IA
+├── GLOSSARY.md             # Vocabulario del dominio
+├── package.json            # Scripts y dependencias (TypeScript, Vitest)
 ├── docs/
 │   ├── Documento General de Requisitos.md
 │   ├── architecture.md     # Este documento
+│   ├── patrones-de-secretos.md  # Catálogo de patrones y sus límites
+│   ├── investigacion/      # Notas de investigación con sus fuentes
 │   ├── ui/                 # Diseño de las vistas de la extensión
 │   └── adr/                # Decisiones de arquitectura
-└── src/chat/               # Comunicación HTTPS con el proveedor de IA
+└── src/
+    ├── chat/               # Comunicación HTTPS con el proveedor de IA
+    └── masking/            # Enmascaramiento de secretos (RF-11 a RF-13)
+        └── secret-patterns.ts   # Catálogo de patrones de detección
 ```
+
+Los tests viven junto al código que prueban, con el sufijo `.test.ts`.
 
 ## Módulos
 
@@ -51,7 +58,7 @@ CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-
 
 ### Enmascaramiento de secretos
 
-Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
+Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). El catálogo de patrones y sus límites conocidos están en [patrones-de-secretos.md](patrones-de-secretos.md). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
 
 ### Optimización de prompts
 
