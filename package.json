@@ -32,6 +32,7 @@
     "@types/sql.js": "^1.4.11",
     "@types/vscode": "^1.95.0",
     "typescript": "^5.9.3",
+    "undici": "^6.29.1",
     "vitest": "^3.2.7"
   }
 }

@@ -22,6 +22,7 @@
     "sourceMap": true
   },
   "include": [
+    "src/chat",
     "src/masking"
   ]
 }

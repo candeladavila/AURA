@@ -1,0 +1,92 @@
+/** Tipo estructural compartido con el módulo de enmascarado y ChatStore (HU02-T02). */
+export type MaskedText = string & { readonly __brand: "MaskedText" };
+
+export interface PromptRequest {
+  /** Entrada del catálogo de confianza seleccionado por el llamador. */
+  provider: { readonly id: string; readonly chatCompletionsUrl: string };
+  model: string;
+  prompt: MaskedText;
+}
+
+export interface CredentialReader {
+  getApiKey(providerId: string): Promise<string | undefined>;
+}
+
+const errorMessages = {
+  NETWORK: "No se pudo conectar con el proveedor.",
+  AUTHENTICATION: "No se pudo autenticar la petición al proveedor.",
+  ENDPOINT: "La dirección HTTPS del proveedor no es válida.",
+  PROVIDER: "El proveedor no devolvió una respuesta válida.",
+};
+
+export class ProviderError extends Error {
+  constructor(readonly code: keyof typeof errorMessages) {
+    super(errorMessages[code]);
+    this.name = "ProviderError";
+  }
+}
+
+async function readApiKey(credentials: CredentialReader, providerId: string): Promise<string> {
+  let key: string | undefined;
+  try {
+    key = await credentials.getApiKey(providerId);
+  } catch {
+    throw new ProviderError("AUTHENTICATION");
+  }
+  if (!key?.trim()) {
+    throw new ProviderError("AUTHENTICATION");
+  }
+  return key;
+}
+
+function parseEndpoint(address: string): URL {
+  let endpoint: URL;
+  try {
+    endpoint = new URL(address);
+  } catch {
+    throw new ProviderError("ENDPOINT");
+  }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+    throw new ProviderError("ENDPOINT");
+  }
+  return endpoint;
+}
+
+function readReplyText(body: string): string {
+  let choices: unknown;
+  try {
+    choices = JSON.parse(body)?.choices;
+  } catch {
+    throw new ProviderError("PROVIDER");
+  }
+  const text: unknown = Array.isArray(choices) ? choices[0]?.message?.content : undefined;
+  if (typeof text !== "string") {
+    throw new ProviderError("PROVIDER");
+  }
+  return text;
+}
+
+export async function sendPrompt(
+  { provider, model, prompt }: PromptRequest,
+  credentials: CredentialReader,
+): Promise<string> {
+  const endpoint = parseEndpoint(provider.chatCompletionsUrl);
+  const key = await readApiKey(credentials, provider.id);
+  const response = await fetch(endpoint, {
+    redirect: "error",
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
+  }).catch(() => {
+    throw new ProviderError("NETWORK");
+  });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    const authRejected = response.status === 401 || response.status === 403;
+    throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
+  }
+  const body = await response.text().catch(() => {
+    throw new ProviderError("NETWORK");
+  });
+  return readReplyText(body);
+}
