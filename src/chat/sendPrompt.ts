@@ -1,5 +1,6 @@
-/** Tipo estructural compartido con el módulo de enmascarado y ChatStore (HU02-T02). */
-export type MaskedText = string & { readonly __brand: "MaskedText" };
+import type { MaskedText } from "../masking/mask-secrets";
+
+export type { MaskedText } from "../masking/mask-secrets";
 
 export interface PromptRequest {
   /** Entrada del catálogo de confianza seleccionado por el llamador. */

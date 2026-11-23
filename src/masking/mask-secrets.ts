@@ -1,5 +1,6 @@
 import { matchSecrets, SECRET_PATTERNS } from "./secret-patterns";
 
+/** Texto procesado localmente con el catálogo de patrones de secretos. */
 export type MaskedText = string & { readonly __brand: "MaskedText" };
 
 export function maskSecrets(text: string): MaskedText {
@@ -8,6 +9,7 @@ export function maskSecrets(text: string): MaskedText {
 
   matches.sort((left, right) => left.start - right.start);
   const ranges: { start: number; end: number }[] = [];
+  // La unión de tramos evita dejar visible parte de una coincidencia solapada.
   for (const { start, end } of matches) {
     const previous = ranges.at(-1);
     if (previous && start < previous.end) {

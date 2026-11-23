@@ -59,7 +59,7 @@ CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-
 
 ### Enmascaramiento de secretos
 
-Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). El catálogo de patrones y sus límites conocidos están en [patrones-de-secretos.md](patrones-de-secretos.md). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
+El flujo de envío debe pasar el prompt por [`maskSecrets`](../src/masking/mask-secrets.ts) antes de entregarlo al proveedor (RF-11). Esta función devuelve el tipo `MaskedText` que aceptan el transporte y la persistencia. El catálogo y sus límites están en [patrones-de-secretos.md](patrones-de-secretos.md). El módulo de enmascaramiento también contempla el mapeo para la reversión local (RF-12) y el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
 
 ### Optimización de prompts
 

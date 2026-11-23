@@ -2,13 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import initSqlJs, { type Database } from "sql.js";
+import type { MaskedText } from "../masking/mask-secrets";
 
-/**
- * Texto de un prompt o una respuesta ya enmascarado: los secretos se han
- * sustituido por marcadores. Solo el módulo de enmascarado debería producirlo;
- * el store no acepta texto sin enmascarar (RNF-01, ADR-003, ADR-005).
- */
-export type MaskedText = string & { readonly __brand: "MaskedText" };
+export type { MaskedText } from "../masking/mask-secrets";
 
 export type MessageRole = "user" | "assistant";
 

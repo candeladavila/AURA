@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU03-T02 (#8). Detección local de credenciales en prompts y sustitución por marcadores, con conservación del texto fuera de las coincidencias (RF-11).
+
 - HU02-T01 (#4). Envío de prompts enmascarados al proveedor mediante HTTPS y devolución de la respuesta al chat. Los errores de red y autenticación conservan mensajes fijos sin credenciales (RF-09, RNF-01 y RNF-03).
 
 - Referencias visuales de inicio, chat y seguridad, con criterios de identidad y adaptación a los temas de VS Code.
