@@ -19,9 +19,10 @@
   "contributes": {},
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test"
   },
   "dependencies": {
     "sql.js": "^1.16.0"
@@ -31,6 +32,6 @@
     "@types/sql.js": "^1.4.11",
     "@types/vscode": "^1.95.0",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.7"
   }
 }

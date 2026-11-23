@@ -30,8 +30,11 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 
 ### Arranque
 
+Para instalar las dependencias, comprobar el código y compilar la extensión:
+
 ```bash
-npm install
+npm ci
+npm run check
 npm run compile
 ```
 

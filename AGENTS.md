@@ -14,7 +14,7 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 ```bash
 # Instalar dependencias
-npm install
+npm ci
 
 # Compilar la extensión en out/
 npm run compile
@@ -22,6 +22,7 @@ npm run compile
 # Verificar (tipos y tests)
 npm run typecheck
 npm test
+npm run check
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.
@@ -56,8 +57,8 @@ Todo código de producción se escribe con Test-Driven Development, comportamien
 
 ### Integración
 
-- Nunca hagas push directo a `develop` ni a `main`.
-- Cada tarea se desarrolla en su propia rama, que sale de `develop`, y se integra por pull request.
+- Nunca hagas push directo a `main`. A `develop` solo se hace push directo en los [cambios menores](CONTRIBUTING.md#cambios-menores) (erratas, comentarios o ajustes mínimos de formato o documentación), tras un `pull` previo y sin conflictos de fusión; cualquier otro cambio va por rama y pull request.
+- Cada tarea se desarrolla en su propia rama, que sale de `develop`, y se integra por pull request contra `develop`. Nunca abras una pull request de una rama de trabajo contra `main`: `main` solo recibe versiones finales desde `develop`.
 - Antes de integrar, actualiza la rama con `develop` y vuelve a pasar la CI. Solo se integra con la CI en verde y la aprobación del revisor asignado, que siempre es una persona distinta del autor.
 
 ### Definition of Done

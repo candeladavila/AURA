@@ -13,6 +13,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Referencias visuales de inicio, chat y seguridad, con criterios de identidad y adaptación a los temas de VS Code.
 
 - Documento General de Requisitos con los requisitos funcionales (RF-01 a RF-15) y no funcionales (RNF-01 a RNF-12).
+- Catálogo de patrones de detección de secretos (RF-11) con ejemplos sintéticos de coincidencia y de descarte, y documentación de sus límites conocidos. Cubre claves de proveedores de IA (Anthropic, OpenAI y compatibles, OpenRouter, Google, Groq, xAI) y de herramientas de desarrollo (GitHub, GitLab, Docker Hub, Hugging Face, npm, PyPI, Stripe, Slack, AWS).
+- Proyecto TypeScript con Vitest y los comandos `npm run typecheck`, `npm test` y `npm run check`.
 - Documentación del proyecto: README, arquitectura, guía de contribución, instrucciones para agentes, plantilla de ADR y plantillas de issues y pull requests.
 - Proyecto de la extensión en TypeScript (ADR-001) y módulo de persistencia local de chats sobre SQLite en WASM (ADR-003, RNF-07).
 - Diseño de la UI de gestión de proveedores de IA (HU09-T02): lista, alta, edición, eliminación y prueba de conexión, con sus estados, mensajes, reglas de enmascarado y entornos verificados.
@@ -21,12 +23,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Changed
 
 - Instrucciones para agentes: proceso de desarrollo (TDD obligatorio, integración por `develop`, Definition of Done, trazabilidad con ClickUp y reglas de diseño) y reglas sobre el tratamiento local de secretos y el mapeo en memoria.
-- Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `main` solo recibe cambios desde `develop`.
+- Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `develop` contiene solo cambios que funcionan y `main` solo versiones finales, que llegan desde `develop` siguiendo el proceso de publicación de versiones.
+- Los cambios menores (erratas, comentarios o ajustes mínimos de formato o documentación) se suben por push directo a `develop`, sin rama ni pull request, tras un `pull` previo y sin conflictos de fusión.
 - Las pull requests las aprueba el revisor asignado a cada tarea, no solo Carlos o Ignacio.
 - Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
+- ADR-001 (TypeScript sobre Node.js) y ADR-005 (detección local por patrones) pasan a `Aceptado`.
 
 ### Removed
 
 - `CODEOWNERS`, que obligaba a pedir revisión siempre a Carlos e Ignacio.
 
-[Unreleased]: https://github.com/candeladavila/AURA/commits/main
+[Unreleased]: https://github.com/candeladavila/AURA/commits/develop
