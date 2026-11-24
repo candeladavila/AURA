@@ -81,4 +81,6 @@ En una herramienta de seguridad se prefieren los falsos positivos: enmascarar de
 
 ### Solapes entre patrones
 
-Un mismo tramo puede coincidir con varios patrones. Por ejemplo, `api_key = "<clave de OpenAI>"` coincide con `openai-api-key` y con `generic-quoted-assignment`. Cada patrón se evalúa por separado: el módulo de detección ([#8](https://github.com/candeladavila/AURA/issues/8)) decide cómo combinar los resultados y qué tipo se informa.
+Un mismo tramo puede coincidir con varios patrones. Por ejemplo, una clave de OpenAI entre comillas asignada a `api_key` puede coincidir con `openai-api-key` y con `generic-quoted-assignment`. [`maskSecrets(text)`](../src/masking/mask-secrets.ts) aplica el catálogo al texto original, combina los tramos que se solapan y sustituye cada tramo resultante por un marcador.
+
+Los marcadores siguen el formato `<SECRET_1>`, `<SECRET_2>`, etc., en orden de aparición. La función omite los números de marcadores ya presentes en el texto y conserva íntegro el contenido fuera de las coincidencias. Devuelve únicamente el texto procesado y se ejecuta en local.
