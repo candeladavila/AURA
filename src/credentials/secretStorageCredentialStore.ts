@@ -35,10 +35,7 @@ export class SecretStorageCredentialStore implements CredentialStore {
     }
     await this.inSeries(async () => {
       await this.safely(() => this.secrets.store(keyFor(providerId), trimmedKey));
-      const index = await this.readIndex();
-      if (!index.includes(providerId)) {
-        await this.writeIndex([...index, providerId]);
-      }
+      await this.updateIndex((index) => (index.includes(providerId) ? index : [...index, providerId]));
     });
   }
 
@@ -51,10 +48,7 @@ export class SecretStorageCredentialStore implements CredentialStore {
     assertValidProviderId(providerId);
     await this.inSeries(async () => {
       await this.safely(() => this.secrets.delete(keyFor(providerId)));
-      const index = await this.readIndex();
-      if (index.includes(providerId)) {
-        await this.writeIndex(index.filter((id) => id !== providerId));
-      }
+      await this.updateIndex((index) => index.filter((id) => id !== providerId));
     });
   }
 
@@ -76,8 +70,13 @@ export class SecretStorageCredentialStore implements CredentialStore {
     return raw === undefined ? [] : (JSON.parse(raw) as string[]);
   }
 
-  private async writeIndex(index: string[]): Promise<void> {
-    await this.safely(() => this.secrets.store(INDEX_KEY, JSON.stringify(index)));
+  /** Aplica el cambio al índice y solo lo escribe si ha cambiado. */
+  private async updateIndex(change: (index: string[]) => string[]): Promise<void> {
+    const index = await this.readIndex();
+    const updated = change(index);
+    if (updated.length !== index.length) {
+      await this.safely(() => this.secrets.store(INDEX_KEY, JSON.stringify(updated)));
+    }
   }
 
   /** Traduce cualquier fallo del almacén a un error con mensaje fijo, sin el error original. */
