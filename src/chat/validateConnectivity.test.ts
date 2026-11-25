@@ -11,3 +11,23 @@ it("informa del éxito al validar una clave guardada", async () => {
     vi.restoreAllMocks();
   }
 });
+
+it.each([401, 403])("distingue una clave rechazada con HTTP %i sin revelar la clave", async (status) => {
+  const key = "clave-inventada-secreta";
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(key, { status }));
+  try {
+    const result = await provider.validateConnectivity({ id: "test", modelsUrl: "https://proveedor.invalid/v1/models" }, { getApiKey: async () => key });
+    expect(result).toBe("invalid");
+    expect(JSON.stringify(result)).not.toContain(key);
+  } finally { vi.restoreAllMocks(); }
+});
+
+it("distingue un fallo de red sin revelar el error original", async () => {
+  const key = "clave-inventada-secreta";
+  vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error(key));
+  try {
+    const result = await provider.validateConnectivity({ id: "test", modelsUrl: "https://proveedor.invalid/v1/models" }, { getApiKey: async () => key });
+    expect(result).toBe("network_error");
+    expect(JSON.stringify(result)).not.toContain(key);
+  } finally { vi.restoreAllMocks(); }
+});
