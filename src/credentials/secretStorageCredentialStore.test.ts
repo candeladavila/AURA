@@ -98,3 +98,16 @@ describe("listar proveedores con clave (CP-05)", () => {
     await expect(store.listProvidersWithKey()).resolves.toEqual(["openai"]);
   });
 });
+
+describe("borrar (CP-03)", () => {
+  it("la clave borrada ya no existe y el proveedor sale del listado", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+    await store.saveApiKey("anthropic", ANTHROPIC_KEY);
+
+    await store.deleteApiKey("openai");
+
+    await expect(store.getApiKey("openai")).resolves.toBeUndefined();
+    await expect(store.hasApiKey("openai")).resolves.toBe(false);
+    await expect(store.listProvidersWithKey()).resolves.toEqual(["anthropic"]);
+  });
+});
