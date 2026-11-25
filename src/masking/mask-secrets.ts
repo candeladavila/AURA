@@ -23,22 +23,13 @@ export function maskSecrets(text: string): MaskedText {
 }
 
 export function maskRequest(text: string, knownValues: Iterable<string> = []) {
-  const knownRanges: Range[] = [];
-  for (const value of new Set(knownValues)) {
-    if (value.length === 0) continue;
-    let start = text.indexOf(value);
-    while (start !== -1) {
-      knownRanges.push({ start, end: start + value.length });
-      start = text.indexOf(value, start + 1);
-    }
-  }
   const requestId = randomUUID();
   const mapping = new Map<string, string>();
   const content = maskRanges(text, {
     pattern: requestMarker,
     format: (number) => `<SECRET_${requestId}_${number}>`,
     remember: (marker, value) => mapping.set(marker, value),
-    known: { ranges: knownRanges, markersByValue: new Map() },
+    known: { ranges: findKnownRanges(text, knownValues), markersByValue: new Map() },
   });
   return { requestId, content, mapping };
 }
@@ -49,20 +40,27 @@ export function unmaskRequest(text: string, mapping: ReadonlyMap<string, string>
 
 export function maskReply(text: string, mapping: ReadonlyMap<string, string>): MaskedText {
   const markersByValue = new Map<string, string>();
-  const knownRanges: Range[] = [];
   for (const [marker, value] of mapping) {
     if (value.length === 0 || markersByValue.has(value)) continue;
     markersByValue.set(value, marker);
-    let start = text.indexOf(value);
-    while (start !== -1) {
-      knownRanges.push({ start, end: start + value.length });
-      start = text.indexOf(value, start + 1);
-    }
   }
   return maskRanges(text, {
     ...sequentialMarkers,
-    known: { ranges: knownRanges, markersByValue },
+    known: { ranges: findKnownRanges(text, markersByValue.keys()), markersByValue },
   });
+}
+
+function findKnownRanges(text: string, values: Iterable<string>): Range[] {
+  const ranges: Range[] = [];
+  for (const value of new Set(values)) {
+    if (value.length === 0) continue;
+    let start = text.indexOf(value);
+    while (start !== -1) {
+      ranges.push({ start, end: start + value.length });
+      start = text.indexOf(value, start + 1);
+    }
+  }
+  return ranges;
 }
 
 function maskRanges(text: string, { pattern, format, remember, known }: Markers): MaskedText {
