@@ -282,3 +282,29 @@ it("descarta una respuesta pendiente tras borrar el mapeo aunque haya nuevas pet
     .toEqual([pending.content, next.content, "Respuesta sin secretos"]);
   expect((await readFile(join(directory, "aura.sqlite"))).includes(fakeSecret)).toBe(false);
 });
+
+
+it.each(["antes de guardar", "durante la lectura"])(
+  "descarta una respuesta pendiente si el mapeo caduca %s", async (when) => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(0);
+    const history = await activate(context);
+    const chat = await history.createChat("Respuesta caducada");
+    const prompt = await history.savePrompt(chat.id, fakeSecret);
+    vi.setSystemTime(when === "antes de guardar" ? 30 * day : 30 * day - 1);
+    if (when === "durante la lectura") {
+      vi.spyOn(context.secrets, "get").mockImplementationOnce(async (key) => {
+        vi.setSystemTime(30 * day);
+        return storedSecrets.get(key);
+      });
+    }
+
+    await expect(history.saveReply(chat.id, prompt.requestId, `x${fakeSecret}x`))
+      .rejects.toThrow("El mapeo de la petición ya no está disponible.");
+    expect(history.getMaskedMessages(chat.id)).toEqual([prompt]);
+    expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content))
+      .toEqual([prompt.content]);
+    expect((await readFile(join(directory, "aura.sqlite"))).includes(fakeSecret)).toBe(false);
+    expect(storedSecrets.size).toBe(0);
+  },
+);
