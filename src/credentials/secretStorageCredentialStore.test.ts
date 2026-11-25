@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { CredentialStore } from "./credentialStore";
+import { SecretStorageCredentialStore, type SecretStorageLike } from "./secretStorageCredentialStore";
+
+/** Doble en memoria del SecretStorage de VS Code. */
+class FakeSecretStorage implements SecretStorageLike {
+  readonly entries = new Map<string, string>();
+
+  async get(key: string): Promise<string | undefined> {
+    return this.entries.get(key);
+  }
+
+  async store(key: string, value: string): Promise<void> {
+    this.entries.set(key, value);
+  }
+
+  async delete(key: string): Promise<void> {
+    this.entries.delete(key);
+  }
+}
+
+// Claves inventadas: nunca uses claves reales en las pruebas.
+const OPENAI_KEY = "sk-test-FAKE-" + "000000000000a1b2";
+
+let secrets: FakeSecretStorage;
+let store: CredentialStore;
+
+beforeEach(() => {
+  secrets = new FakeSecretStorage();
+  store = new SecretStorageCredentialStore(secrets);
+});
+
+describe("guardar y recuperar (CP-01)", () => {
+  it("recupera la misma clave que se guardó", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+
+    await expect(store.getApiKey("openai")).resolves.toBe(OPENAI_KEY);
+  });
+
+  it("quita los espacios y saltos de línea de alrededor de la clave", async () => {
+    await store.saveApiKey("openai", `  ${OPENAI_KEY}\r\n`);
+
+    await expect(store.getApiKey("openai")).resolves.toBe(OPENAI_KEY);
+  });
+});
