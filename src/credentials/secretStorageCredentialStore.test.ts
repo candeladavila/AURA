@@ -43,3 +43,15 @@ describe("guardar y recuperar (CP-01)", () => {
     await expect(store.getApiKey("openai")).resolves.toBe(OPENAI_KEY);
   });
 });
+
+const OTHER_OPENAI_KEY = "sk-test-FAKE-" + "999999999999c3d4";
+
+describe("sustituir (CP-02)", () => {
+  it("al guardar otra clave para el mismo proveedor, solo queda la nueva", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+    await store.saveApiKey("openai", OTHER_OPENAI_KEY);
+
+    await expect(store.getApiKey("openai")).resolves.toBe(OTHER_OPENAI_KEY);
+    expect([...secrets.entries.values()].some((value) => value.includes(OPENAI_KEY))).toBe(false);
+  });
+});
