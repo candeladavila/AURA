@@ -26,6 +26,10 @@ export class SecretStorageCredentialStore implements CredentialStore {
 
   async deleteApiKey(providerId: string): Promise<void> {
     await this.secrets.delete(keyFor(providerId));
+    const index = await this.readIndex();
+    if (index.includes(providerId)) {
+      await this.secrets.store(INDEX_KEY, JSON.stringify(index.filter((id) => id !== providerId)));
+    }
   }
 
   async hasApiKey(providerId: string): Promise<boolean> {
