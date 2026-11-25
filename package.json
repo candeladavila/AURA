@@ -19,7 +19,7 @@
   "contributes": {
     "commands": [
       {
-        "command": "aura.providers.testConnection",
+        "command": "aura.testOpenAIConnectivity",
         "title": "AURA: Probar conexión con OpenAI"
       }
     ]

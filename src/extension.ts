@@ -7,7 +7,7 @@ let chatStore: ChatStore | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   chatStore = await ChatStore.open(join(context.globalStorageUri.fsPath, "aura.sqlite"));
-  context.subscriptions.push(vscode.commands.registerCommand("aura.providers.testConnection", async () => {
+  context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
     await runConnectivityCheck({
       secrets: context.secrets,
       prompt: () => vscode.window.showInputBox({
