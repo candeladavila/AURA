@@ -10,6 +10,8 @@ const origin = "https://proveedor.invalid";
 const endpoint = "/v1/chat/completions";
 const fakeSecret = "AKIA" + "EXAMPLE000000000";
 const originalDispatcher = getGlobalDispatcher();
+const hour = 60 * 60 * 1000;
+const day = 24 * hour;
 
 let directory: string;
 let context: Parameters<typeof activate>[0];
@@ -36,6 +38,7 @@ afterEach(async () => {
   try {
     await deactivate();
   } finally {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     setGlobalDispatcher(originalDispatcher);
     await provider.close();
@@ -96,4 +99,58 @@ it("solo restaura marcadores de la petición correspondiente, incluso con petici
     otherSecret,
     `${fakeSecret} / ${second.content} / ${unknown} / x${fakeSecret}x`,
   ]);
+});
+
+it("renueva el plazo con actividad y descarta los mapeos vencidos antes de guardar un nuevo prompt", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(0);
+  const history = await activate(context);
+  const chat = await history.createChat("Retención");
+  const first = await history.savePrompt(chat.id, fakeSecret);
+
+  vi.setSystemTime(29 * day);
+  await history.savePrompt(chat.id, "Continúa");
+  vi.setSystemTime(30 * day);
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content))
+    .toEqual([fakeSecret, "Continúa"]);
+
+  vi.setSystemTime(59 * day);
+  await history.savePrompt(chat.id, fakeSecret);
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content))
+    .toEqual([first.content, "Continúa", fakeSecret]);
+});
+
+it("elimina el mapeo caducado al arrancar y deja visible el marcador", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(0);
+  const history = await activate(context);
+  const chat = await history.createChat("Reapertura");
+  const prompt = await history.savePrompt(chat.id, fakeSecret);
+  await deactivate();
+
+  vi.setSystemTime(30 * day);
+  const reopened = await activate(context);
+  expect(storedSecrets.size).toBe(0);
+  expect((await reopened.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([prompt.content]);
+});
+
+it("borra los mapeos vencidos en segundo plano y permite eliminar un chat con su mapeo", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(0);
+  const history = await activate(context);
+  const old = await history.createChat("Caducado");
+  await history.savePrompt(old.id, fakeSecret);
+  await deactivate();
+
+  vi.setSystemTime(30 * day - hour);
+  const reopened = await activate(context);
+  const recent = await reopened.createChat("Vigente");
+  await reopened.savePrompt(recent.id, fakeSecret);
+  expect(storedSecrets.size).toBe(2);
+  await vi.advanceTimersByTimeAsync(hour);
+  expect(storedSecrets.size).toBe(1);
+
+  await reopened.deleteChat(recent.id);
+  expect(storedSecrets.size).toBe(0);
+  expect(reopened.getMaskedMessages(recent.id)).toEqual([]);
 });
