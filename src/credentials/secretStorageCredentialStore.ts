@@ -22,6 +22,9 @@ function assertValidProviderId(providerId: string): void {
 
 /** Implementación de `CredentialStore` sobre el `SecretStorage` de VS Code (ADR-004, ADR-007). */
 export class SecretStorageCredentialStore implements CredentialStore {
+  /** Cola de escrituras: guardar y borrar se hacen en serie para no perder entradas del índice. */
+  private writes: Promise<unknown> = Promise.resolve();
+
   constructor(private readonly secrets: SecretStorageLike) {}
 
   async saveApiKey(providerId: string, apiKey: string): Promise<void> {
@@ -30,11 +33,13 @@ export class SecretStorageCredentialStore implements CredentialStore {
     if (trimmedKey === "") {
       throw new InvalidApiKeyError();
     }
-    await this.safely(() => this.secrets.store(keyFor(providerId), trimmedKey));
-    const index = await this.readIndex();
-    if (!index.includes(providerId)) {
-      await this.writeIndex([...index, providerId]);
-    }
+    await this.inSeries(async () => {
+      await this.safely(() => this.secrets.store(keyFor(providerId), trimmedKey));
+      const index = await this.readIndex();
+      if (!index.includes(providerId)) {
+        await this.writeIndex([...index, providerId]);
+      }
+    });
   }
 
   async getApiKey(providerId: string): Promise<string | undefined> {
@@ -44,11 +49,13 @@ export class SecretStorageCredentialStore implements CredentialStore {
 
   async deleteApiKey(providerId: string): Promise<void> {
     assertValidProviderId(providerId);
-    await this.safely(() => this.secrets.delete(keyFor(providerId)));
-    const index = await this.readIndex();
-    if (index.includes(providerId)) {
-      await this.writeIndex(index.filter((id) => id !== providerId));
-    }
+    await this.inSeries(async () => {
+      await this.safely(() => this.secrets.delete(keyFor(providerId)));
+      const index = await this.readIndex();
+      if (index.includes(providerId)) {
+        await this.writeIndex(index.filter((id) => id !== providerId));
+      }
+    });
   }
 
   async hasApiKey(providerId: string): Promise<boolean> {
@@ -80,5 +87,12 @@ export class SecretStorageCredentialStore implements CredentialStore {
     } catch {
       throw new CredentialStoreUnavailableError();
     }
+  }
+
+  /** Ejecuta la escritura cuando han terminado las anteriores, aunque alguna haya fallado. */
+  private inSeries<T>(write: () => Promise<T>): Promise<T> {
+    const result = this.writes.then(write, write);
+    this.writes = result.catch(() => undefined);
+    return result;
   }
 }
