@@ -25,6 +25,7 @@ export interface Message {
 }
 
 type NewMessage = Pick<Message, "role" | "content" | "requestId">;
+type ChatRow = [id: string, title: MaskedText, createdAt: number, lastActivityAt: number];
 
 export interface ChatStoreOptions {
   /** Reloj en milisegundos; por defecto, `Date.now`. */
@@ -48,6 +49,10 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS messages_by_chat ON messages(chat_id, id);
 `;
+
+function toChat([id, title, createdAt, lastActivityAt]: ChatRow): Chat {
+  return { id, title, createdAt: new Date(createdAt), lastActivityAt: new Date(lastActivityAt) };
+}
 
 /**
  * `secure_delete` sobrescribe con ceros el contenido borrado, para que un chat
@@ -137,14 +142,17 @@ export class ChatStore {
   }
 
   listChats(): Chat[] {
-    return this.query<[string, MaskedText, number, number]>(
+    return this.query<ChatRow>(
       "SELECT id, title, created_at, last_activity_at FROM chats ORDER BY last_activity_at DESC, created_at DESC, rowid DESC",
-    ).map(([id, title, createdAt, lastActivityAt]) => ({
-      id,
-      title,
-      createdAt: new Date(createdAt),
-      lastActivityAt: new Date(lastActivityAt),
-    }));
+    ).map(toChat);
+  }
+
+  getChat(chatId: string): Chat | undefined {
+    const [row] = this.query<ChatRow>(
+      "SELECT id, title, created_at, last_activity_at FROM chats WHERE id = ?",
+      [chatId],
+    );
+    return row === undefined ? undefined : toChat(row);
   }
 
   getMessages(chatId: string): Message[] {

@@ -19,7 +19,7 @@ export class ChatHistory {
 
   savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
     return this.run(async () => {
-      const chat = this.findChat(chatId);
+      const chat = this.database.getChat(chatId);
       if (!chat) throw new Error("El chat no existe.");
       await this.discardExpiredMapping(chat);
       const { requestId, content } = await this.secretMaps.maskPrompt(chatId, text);
@@ -30,7 +30,7 @@ export class ChatHistory {
 
   saveReply(chatId: string, requestId: string, text: string): Promise<Message> {
     return this.run(async () => {
-      const chat = this.findChat(chatId);
+      const chat = this.database.getChat(chatId);
       const belongsToChat = this.database.getMessages(chatId).some(
         (message) => message.role === "user" && message.requestId === requestId,
       );
@@ -50,7 +50,7 @@ export class ChatHistory {
   getMessagesForDisplay(chatId: string): Promise<DisplayMessage[]> {
     return this.run(async () => {
       const messages = this.database.getMessages(chatId);
-      const chat = this.findChat(chatId);
+      const chat = this.database.getChat(chatId);
       if (!chat || messages.length === 0) return messages;
       if (this.isExpired(chat)) {
         await this.secretMaps.delete(chatId).catch(() => undefined);
@@ -77,10 +77,6 @@ export class ChatHistory {
 
   close(): Promise<void> {
     return this.run(() => this.database.close());
-  }
-
-  private findChat(chatId: string): Chat | undefined {
-    return this.database.listChats().find(({ id }) => id === chatId);
   }
 
   private isExpired(chat: Chat): boolean {
