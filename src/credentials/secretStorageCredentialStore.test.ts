@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CredentialStoreUnavailableError,
   InvalidApiKeyError,
@@ -201,5 +201,51 @@ describe("escrituras simultáneas (CP-11)", () => {
     await Promise.all([store.deleteApiKey("openai"), store.saveApiKey("anthropic", ANTHROPIC_KEY)]);
 
     await expect(store.listProvidersWithKey()).resolves.toEqual(["anthropic"]);
+  });
+});
+
+describe("ninguna operación filtra la clave (CP-08)", () => {
+  const consoleMethods = ["log", "info", "warn", "error", "debug", "trace"] as const;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("no escribe la clave en la consola en ninguna operación, ni cuando falla", async () => {
+    const spies = consoleMethods.map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+    const settle = (operation: Promise<unknown>) => operation.catch(() => undefined);
+
+    await store.saveApiKey("openai", OPENAI_KEY);
+    await store.getApiKey("openai");
+    await store.hasApiKey("openai");
+    await store.getMaskedApiKey("openai");
+    await store.listProvidersWithKey();
+    await settle(store.saveApiKey("Not Valid", OPENAI_KEY));
+    secrets.failure = new Error(`keychain locked while storing ${OPENAI_KEY}`);
+    await settle(store.saveApiKey("openai", OPENAI_KEY));
+    await settle(store.getApiKey("openai"));
+    secrets.failure = undefined;
+    await store.deleteApiKey("openai");
+
+    const loggedText = spies.flatMap((spy) => spy.mock.calls.flat()).map(String).join("\n");
+    expect(loggedText).not.toContain(OPENAI_KEY);
+  });
+
+  it("solo guarda la clave en su propia entrada de SecretStorage", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+    await store.saveApiKey("anthropic", ANTHROPIC_KEY);
+
+    for (const [name, value] of secrets.entries) {
+      expect(name.startsWith("aura.apiKey")).toBe(true);
+      if (name !== "aura.apiKey.openai") expect(value).not.toContain(OPENAI_KEY);
+      if (name !== "aura.apiKey.anthropic") expect(value).not.toContain(ANTHROPIC_KEY);
+    }
+  });
+
+  it("el error por identificador no válido no incluye la clave", async () => {
+    const error = await store.saveApiKey("Not Valid", OPENAI_KEY).catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(InvalidProviderIdError);
+    expect(JSON.stringify(error, Object.getOwnPropertyNames(error))).not.toContain(OPENAI_KEY);
   });
 });
