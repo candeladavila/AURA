@@ -3,7 +3,7 @@ import { maskReply, maskRequest, unmaskRequest, type MaskedText } from "./mask-s
 
 type SecretEntry = [marker: string, value: string];
 type RequestMapping = [requestId: string, entries: SecretEntry[]];
-type ChatMappings = Map<string, SecretEntry[]>;
+type ChatMappings = Map<string, ReadonlyMap<string, string>>;
 
 const keyForChat = (chatId: string) => `aura.secretMap.${chatId}`;
 
@@ -24,7 +24,7 @@ export class SecretMapStore {
     const { requestId, content, mapping } = maskRequest(text);
     if (mapping.size > 0) {
       const mappings = await this.read(chatId);
-      mappings.set(requestId, [...mapping]);
+      mappings.set(requestId, mapping);
       await this.write(chatId, mappings);
     }
     return { requestId, content };
@@ -32,16 +32,15 @@ export class SecretMapStore {
 
   async loadRestorer(chatId: string): Promise<(requestId: string | undefined, content: string) => string> {
     const mappings = await this.read(chatId);
-    const byRequest = new Map([...mappings].map(([id, entries]) => [id, new Map(entries)]));
     return (requestId, content) => {
-      const mapping = requestId === undefined ? undefined : byRequest.get(requestId);
+      const mapping = requestId === undefined ? undefined : mappings.get(requestId);
       return mapping === undefined ? content : unmaskRequest(content, mapping);
     };
   }
 
   async maskReply(chatId: string, requestId: string, text: string): Promise<MaskedText> {
     const mappings = await this.read(chatId);
-    return maskReply(text, new Map(mappings.get(requestId)));
+    return maskReply(text, mappings.get(requestId) ?? new Map());
   }
 
   async delete(chatId: string): Promise<void> {
@@ -60,7 +59,7 @@ export class SecretMapStore {
       if (!Array.isArray(mappings) || !mappings.every(isRequestMapping)) {
         throw new Error("Formato de mapeo inválido.");
       }
-      return new Map(mappings);
+      return new Map(mappings.map(([requestId, entries]) => [requestId, new Map(entries)]));
     } catch {
       throw new Error("No se pudo leer el mapeo del chat.");
     }
@@ -68,7 +67,8 @@ export class SecretMapStore {
 
   private async write(chatId: string, mappings: ChatMappings): Promise<void> {
     try {
-      await this.storage.store(keyForChat(chatId), JSON.stringify([...mappings]));
+      const serialized: RequestMapping[] = Array.from(mappings, ([requestId, entries]) => [requestId, [...entries]]);
+      await this.storage.store(keyForChat(chatId), JSON.stringify(serialized));
     } catch {
       throw new Error("No se pudo guardar el mapeo del chat.");
     }
