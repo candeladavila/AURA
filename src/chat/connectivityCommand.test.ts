@@ -24,3 +24,19 @@ it("permite comprobar una clave temporal si todavía no hay una guardada", async
     expect(show).toHaveBeenCalledWith("valid");
   } finally { vi.restoreAllMocks(); }
 });
+
+it("cancela sin realizar una petición ni mostrar un error", async () => {
+  const show = vi.fn();
+  const fetchMock = vi.spyOn(globalThis, "fetch");
+  try {
+    await command.runConnectivityCheck({ secrets: { get: async () => undefined }, show, prompt: async () => undefined });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(show).not.toHaveBeenCalled();
+  } finally { vi.restoreAllMocks(); }
+});
+
+it("informa de un fallo del almacén sin revelar su contenido", async () => {
+  const show = vi.fn();
+  await command.runConnectivityCheck({ secrets: { get: async () => { throw new Error("clave-ficticia"); } }, show });
+  expect(show).toHaveBeenCalledExactlyOnceWith("credential_error");
+});
