@@ -10,7 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
-- HU09-T05 (#16): comprobación de conectividad de proveedores compatibles con Bearer, con claves guardadas o temporales y resultados seguros (RF-06, RNF-01 y RNF-03).
+- HU09-T05 (#16): comprobación de conectividad de proveedores compatibles con Bearer, con claves guardadas o temporales y resultados seguros; comando provisional de VS Code para OpenAI (RF-06, RNF-01 y RNF-03).
 
 - ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
 - HU03-T02 (#8). Detección local de credenciales en prompts y sustitución por marcadores, con conservación del texto fuera de las coincidencias (RF-11).

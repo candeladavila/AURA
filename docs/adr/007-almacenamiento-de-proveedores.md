@@ -71,6 +71,10 @@ Las claves no se pasan a ningún otro proceso. Cuando un módulo de la extensió
 
 La validación HU09-T05 recibe un identificador y una URL HTTPS de listado de modelos procedentes de un catálogo de confianza, y utiliza autenticación Bearer. Acepta un lector `getApiKey` para claves guardadas o una clave temporal para comprobarla antes de guardarla. Devuelve `valid`, `invalid`, `network_error` o `provider_error`; un destino inválido o un almacén inaccesible producen errores seguros de código fijo. El catálogo y la integración de la interfaz corresponden a HU09-T03 y HU09-T07; los proveedores con otros mecanismos de autenticación necesitan un adaptador propio.
 
+### Integración provisional de HU09-T05
+
+Hasta que HU09-T03, HU09-T04 y HU09-T07 estén disponibles, el comando nativo `aura.testOpenAIConnectivity` comprueba exclusivamente `https://api.openai.com/v1/models`. Consulta `aura.apiKey.openai` en `SecretStorage` conforme al contrato de HU09-T04; si no hay clave, permite introducir una temporal en un campo oculto y no la guarda. La cancelación no hace ninguna petición. El comando muestra resultados mediante mensajes fijos y no registra credenciales ni respuestas. No sustituye al catálogo, al CRUD ni a la vista de proveedores; esas tareas deberán conectar la función genérica y retirar este punto de entrada provisional cuando corresponda.
+
 ### 2. Interfaz de HU09-T04 para HU09-T03
 
 El módulo vive en `src/credentials/`. Todas las operaciones son asíncronas.
