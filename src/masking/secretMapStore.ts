@@ -22,11 +22,10 @@ export class SecretMapStore {
 
   async maskPrompt(chatId: string, text: string) {
     const { requestId, content, mapping } = maskRequest(text);
-    if (mapping.size > 0) {
-      const mappings = await this.read(chatId);
-      mappings.set(requestId, mapping);
-      await this.write(chatId, mappings);
-    }
+    // Conserva también las peticiones sin secretos para distinguirlas de un mapeo borrado.
+    const mappings = await this.read(chatId);
+    mappings.set(requestId, mapping);
+    await this.write(chatId, mappings);
     return { requestId, content };
   }
 
@@ -40,6 +39,9 @@ export class SecretMapStore {
 
   async maskReply(chatId: string, requestId: string, text: string): Promise<MaskedText> {
     const mappings = await this.read(chatId);
+    if (!mappings.has(requestId)) {
+      throw new Error("El mapeo de la petición ya no está disponible.");
+    }
     // Da prioridad al marcador propio si varias peticiones comparten un valor.
     const known = new Map(mappings.get(requestId));
     for (const mapping of mappings.values()) {
