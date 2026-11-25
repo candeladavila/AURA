@@ -47,6 +47,11 @@ export class ChatHistory {
       }
       await this.discardExpiredMapping(chat);
       const content = await this.secretMaps.maskReply(chatId, requestId, text);
+      // No renueva un chat cuyo mapeo haya caducado durante la lectura segura.
+      if (isMappingExpired(chat)) {
+        await this.secretMaps.delete(chatId);
+        throw new Error("El mapeo de la petición ya no está disponible.");
+      }
       return this.database.appendMessage(chatId, { role: "assistant", content, requestId });
     });
   }
