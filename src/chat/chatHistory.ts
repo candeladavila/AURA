@@ -17,6 +17,10 @@ export class ChatHistory {
     return this.database.createChat({ title: maskSecrets(title) });
   }
 
+  listChats(): Chat[] {
+    return this.database.listChats();
+  }
+
   savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
     return this.run(async () => {
       const chat = this.database.getChat(chatId);
@@ -52,11 +56,13 @@ export class ChatHistory {
       const messages = this.database.getMessages(chatId);
       const chat = this.database.getChat(chatId);
       if (!chat || messages.length === 0) return messages;
+      const restore = this.isExpired(chat)
+        ? undefined
+        : await this.secretMaps.loadRestorer(chatId).catch(() => undefined);
       if (this.isExpired(chat)) {
         await this.secretMaps.delete(chatId).catch(() => undefined);
         return messages;
       }
-      const restore = await this.secretMaps.loadRestorer(chatId).catch(() => undefined);
       if (!restore) return messages;
       return messages.map((message) => ({ ...message, content: restore(message.requestId, message.content) }));
     });
