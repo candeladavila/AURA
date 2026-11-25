@@ -1,14 +1,33 @@
 import type { SecretStorage } from "vscode";
+import { maskRequest, unmaskRequest } from "./mask-secrets";
 
-type Mapping = readonly (readonly [string, string])[];
-export type ChatMappings = Map<string, Mapping>;
+type ChatMappings = Map<string, [string, string][]>;
 
 const keyForChat = (chatId: string) => `aura.secretMap.${chatId}`;
 
 export class SecretMapStore {
   constructor(private readonly storage: Pick<SecretStorage, "get" | "store" | "delete">) {}
 
-  async read(chatId: string): Promise<ChatMappings> {
+  async maskPrompt(chatId: string, text: string) {
+    const { requestId, content, mapping } = maskRequest(text);
+    if (mapping.size > 0) {
+      const mappings = await this.read(chatId);
+      mappings.set(requestId, [...mapping]);
+      await this.write(chatId, mappings);
+    }
+    return { requestId, content };
+  }
+
+  async loadRestorer(chatId: string): Promise<(requestId: string | undefined, content: string) => string> {
+    const mappings = await this.read(chatId);
+    const byRequest = new Map([...mappings].map(([id, entries]) => [id, new Map(entries)]));
+    return (requestId, content) => {
+      const mapping = requestId === undefined ? undefined : byRequest.get(requestId);
+      return mapping === undefined ? content : unmaskRequest(content, mapping);
+    };
+  }
+
+  private async read(chatId: string): Promise<ChatMappings> {
     try {
       const serialized = await this.storage.get(keyForChat(chatId));
       return serialized === undefined ? new Map() : new Map(JSON.parse(serialized));
@@ -17,7 +36,7 @@ export class SecretMapStore {
     }
   }
 
-  async write(chatId: string, mappings: ChatMappings): Promise<void> {
+  private async write(chatId: string, mappings: ChatMappings): Promise<void> {
     try {
       await this.storage.store(keyForChat(chatId), JSON.stringify([...mappings]));
     } catch {
