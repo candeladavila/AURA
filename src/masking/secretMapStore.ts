@@ -1,9 +1,21 @@
 import type { SecretStorage } from "vscode";
 import { maskReply, maskRequest, unmaskRequest, type MaskedText } from "./mask-secrets";
 
-type ChatMappings = Map<string, [string, string][]>;
+type SecretEntry = [marker: string, value: string];
+type RequestMapping = [requestId: string, entries: SecretEntry[]];
+type ChatMappings = Map<string, SecretEntry[]>;
 
 const keyForChat = (chatId: string) => `aura.secretMap.${chatId}`;
+
+function isSecretEntry(entry: unknown): entry is SecretEntry {
+  return Array.isArray(entry) && entry.length === 2
+    && typeof entry[0] === "string" && typeof entry[1] === "string";
+}
+
+function isRequestMapping(mapping: unknown): mapping is RequestMapping {
+  return Array.isArray(mapping) && mapping.length === 2 && typeof mapping[0] === "string"
+    && Array.isArray(mapping[1]) && mapping[1].every(isSecretEntry);
+}
 
 export class SecretMapStore {
   constructor(private readonly storage: Pick<SecretStorage, "get" | "store" | "delete">) {}
@@ -43,7 +55,12 @@ export class SecretMapStore {
   private async read(chatId: string): Promise<ChatMappings> {
     try {
       const serialized = await this.storage.get(keyForChat(chatId));
-      return serialized === undefined ? new Map() : new Map(JSON.parse(serialized));
+      if (serialized === undefined) return new Map();
+      const mappings: unknown = JSON.parse(serialized);
+      if (!Array.isArray(mappings) || !mappings.every(isRequestMapping)) {
+        throw new Error("Formato de mapeo inválido.");
+      }
+      return new Map(mappings);
     } catch {
       throw new Error("No se pudo leer el mapeo del chat.");
     }

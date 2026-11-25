@@ -56,7 +56,8 @@ export class ChatHistory {
         await this.secretMaps.delete(chatId).catch(() => undefined);
         return messages;
       }
-      const restore = await this.secretMaps.loadRestorer(chatId);
+      const restore = await this.secretMaps.loadRestorer(chatId).catch(() => undefined);
+      if (!restore) return messages;
       return messages.map((message) => ({ ...message, content: restore(message.requestId, message.content) }));
     });
   }
@@ -73,6 +74,10 @@ export class ChatHistory {
       await this.secretMaps.delete(chatId);
       await this.database.deleteChat(chatId);
     });
+  }
+
+  clearMapping(chatId: string): Promise<void> {
+    return this.run(() => this.secretMaps.delete(chatId));
   }
 
   close(): Promise<void> {
