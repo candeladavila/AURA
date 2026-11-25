@@ -1,21 +1,37 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { InvalidApiKeyError, InvalidProviderIdError, type CredentialStore } from "./credentialStore";
+import {
+  CredentialStoreUnavailableError,
+  InvalidApiKeyError,
+  InvalidProviderIdError,
+  type CredentialStore,
+} from "./credentialStore";
 import { SecretStorageCredentialStore, type SecretStorageLike } from "./secretStorageCredentialStore";
 
 /** Doble en memoria del SecretStorage de VS Code. */
 class FakeSecretStorage implements SecretStorageLike {
   readonly entries = new Map<string, string>();
+  /** Si tiene valor, todas las operaciones fallan con este error, como un llavero no disponible. */
+  failure: Error | undefined;
 
   async get(key: string): Promise<string | undefined> {
+    this.throwIfFailing();
     return this.entries.get(key);
   }
 
   async store(key: string, value: string): Promise<void> {
+    this.throwIfFailing();
     this.entries.set(key, value);
   }
 
   async delete(key: string): Promise<void> {
+    this.throwIfFailing();
     this.entries.delete(key);
+  }
+
+  private throwIfFailing(): void {
+    if (this.failure) {
+      throw this.failure;
+    }
   }
 }
 
@@ -142,5 +158,32 @@ describe("datos de entrada no válidos (CP-09)", () => {
     await store.saveApiKey(providerId, OPENAI_KEY);
 
     await expect(store.getApiKey(providerId)).resolves.toBe(OPENAI_KEY);
+  });
+});
+
+describe("almacén no disponible (CP-10)", () => {
+  // El error original repite la clave para comprobar que el almacén no la deja pasar.
+  const keychainError = () => new Error(`keychain locked while storing ${OPENAI_KEY}`);
+
+  const operations: Array<[string, () => Promise<unknown>]> = [
+    ["saveApiKey", () => store.saveApiKey("openai", OPENAI_KEY)],
+    ["getApiKey", () => store.getApiKey("openai")],
+    ["deleteApiKey", () => store.deleteApiKey("openai")],
+    ["hasApiKey", () => store.hasApiKey("openai")],
+    ["listProvidersWithKey", () => store.listProvidersWithKey()],
+    ["getMaskedApiKey", () => store.getMaskedApiKey("openai")],
+  ];
+
+  it.each(operations)("%s lanza CredentialStoreUnavailableError sin la clave", async (_name, operation) => {
+    secrets.failure = keychainError();
+
+    const error = await operation().then(
+      () => undefined,
+      (reason: unknown) => reason,
+    );
+
+    expect(error).toBeInstanceOf(CredentialStoreUnavailableError);
+    expect(JSON.stringify(error, Object.getOwnPropertyNames(error))).not.toContain(OPENAI_KEY);
+    expect((error as Error).cause).toBeUndefined();
   });
 });
