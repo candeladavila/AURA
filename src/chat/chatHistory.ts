@@ -5,6 +5,8 @@ import type { ChatStore, Chat, Message } from "../persistence/chatStore";
 type DisplayMessage = Omit<Message, "content"> & { content: string };
 
 export class ChatHistory {
+  private pending: Promise<unknown> = Promise.resolve();
+
   constructor(
     private readonly database: ChatStore,
     private readonly secretMaps: SecretMapStore,
@@ -14,14 +16,42 @@ export class ChatHistory {
     return this.database.createChat({ title: maskSecrets(title) });
   }
 
-  async savePrompt(chatId: string, text: string): Promise<Message> {
-    const { requestId, content } = await this.secretMaps.maskPrompt(chatId, text);
-    return this.database.appendMessage(chatId, { role: "user", content, requestId });
+  savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
+    return this.run(async () => {
+      if (!this.database.listChats().some((chat) => chat.id === chatId)) {
+        throw new Error("El chat no existe.");
+      }
+      const { requestId, content } = await this.secretMaps.maskPrompt(chatId, text);
+      const message = await this.database.appendMessage(chatId, { role: "user", content, requestId });
+      return { ...message, requestId };
+    });
   }
 
-  async getMessagesForDisplay(chatId: string): Promise<DisplayMessage[]> {
-    const messages = this.database.getMessages(chatId);
-    const restore = await this.secretMaps.loadRestorer(chatId);
-    return messages.map((message) => ({ ...message, content: restore(message.requestId, message.content) }));
+  saveReply(chatId: string, requestId: string, text: string): Promise<Message> {
+    return this.run(async () => {
+      if (!this.database.getMessages(chatId).some((message) => message.role === "user" && message.requestId === requestId)) {
+        throw new Error("La petición no pertenece al chat.");
+      }
+      const content = await this.secretMaps.maskReply(chatId, requestId, text);
+      return this.database.appendMessage(chatId, { role: "assistant", content, requestId });
+    });
+  }
+
+  getMaskedMessages(chatId: string): Message[] {
+    return this.database.getMessages(chatId);
+  }
+
+  getMessagesForDisplay(chatId: string): Promise<DisplayMessage[]> {
+    return this.run(async () => {
+      const messages = this.database.getMessages(chatId);
+      const restore = await this.secretMaps.loadRestorer(chatId);
+      return messages.map((message) => ({ ...message, content: restore(message.requestId, message.content) }));
+    });
+  }
+
+  private run<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.pending.then(operation, operation);
+    this.pending = result;
+    return result;
   }
 }

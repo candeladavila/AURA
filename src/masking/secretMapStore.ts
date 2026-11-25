@@ -1,5 +1,5 @@
 import type { SecretStorage } from "vscode";
-import { maskRequest, unmaskRequest } from "./mask-secrets";
+import { maskReply, maskRequest, unmaskRequest, type MaskedText } from "./mask-secrets";
 
 type ChatMappings = Map<string, [string, string][]>;
 
@@ -25,6 +25,11 @@ export class SecretMapStore {
       const mapping = requestId === undefined ? undefined : byRequest.get(requestId);
       return mapping === undefined ? content : unmaskRequest(content, mapping);
     };
+  }
+
+  async maskReply(chatId: string, requestId: string, text: string): Promise<MaskedText> {
+    const mappings = await this.read(chatId);
+    return maskReply(text, new Map(mappings.get(requestId)));
   }
 
   private async read(chatId: string): Promise<ChatMappings> {

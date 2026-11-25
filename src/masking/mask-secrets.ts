@@ -5,9 +5,11 @@ import { matchSecrets, SECRET_PATTERNS } from "./secret-patterns";
 export type MaskedText = string & { readonly __brand: "MaskedText" };
 
 const requestMarker = /<SECRET_[0-9a-f-]{36}_[1-9][0-9]*>/g;
+const sequentialMarker = /<SECRET_[1-9][0-9]*>/g;
+type Range = { start: number; end: number };
 
 export function maskSecrets(text: string): MaskedText {
-  return maskRanges(text, (number) => `<SECRET_${number}>`, /<SECRET_[1-9][0-9]*>/g);
+  return maskRanges(text, (number) => `<SECRET_${number}>`, sequentialMarker);
 }
 
 export function maskRequest(text: string) {
@@ -26,17 +28,39 @@ export function unmaskRequest(text: string, mapping: ReadonlyMap<string, string>
   return text.replace(requestMarker, (marker) => mapping.get(marker) ?? marker);
 }
 
+export function maskReply(text: string, mapping: ReadonlyMap<string, string>): MaskedText {
+  const markersByValue = new Map<string, string>();
+  const knownRanges: Range[] = [];
+  for (const [marker, value] of mapping) {
+    if (value.length === 0 || markersByValue.has(value)) continue;
+    markersByValue.set(value, marker);
+    let start = text.indexOf(value);
+    while (start !== -1) {
+      knownRanges.push({ start, end: start + value.length });
+      start = text.indexOf(value, start + 1);
+    }
+  }
+  return maskRanges(text, (number) => `<SECRET_${number}>`, sequentialMarker, undefined, {
+    ranges: knownRanges,
+    markersByValue,
+  });
+}
+
 function maskRanges(
   text: string,
   createMarker: (number: number) => string,
   markerPattern: RegExp,
   remember?: (marker: string, value: string) => void,
+  known?: { ranges: Range[]; markersByValue: ReadonlyMap<string, string> },
 ): MaskedText {
-  const matches = SECRET_PATTERNS.flatMap((pattern) => matchSecrets(pattern, text));
+  const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) => matchSecrets(pattern, text));
+  if (known) {
+    for (const range of known.ranges) matches.push(range);
+  }
   if (matches.length === 0) return text as MaskedText;
 
   matches.sort((left, right) => left.start - right.start);
-  const ranges: { start: number; end: number }[] = [];
+  const ranges: Range[] = [];
   // La unión de tramos evita dejar visible parte de una coincidencia solapada.
   for (const { start, end } of matches) {
     const previous = ranges.at(-1);
@@ -52,11 +76,14 @@ function maskRanges(
   let cursor = 0;
   let nextNumber = 1;
   for (const { start, end } of ranges) {
-    let marker: string;
-    do {
-      marker = createMarker(nextNumber++);
-    } while (existingMarkers.has(marker));
-    remember?.(marker, text.slice(start, end));
+    const value = text.slice(start, end);
+    let marker = known?.markersByValue.get(value);
+    if (marker === undefined) {
+      do {
+        marker = createMarker(nextNumber++);
+      } while (existingMarkers.has(marker));
+    }
+    remember?.(marker, value);
     parts.push(text.slice(cursor, start), marker);
     cursor = end;
   }
