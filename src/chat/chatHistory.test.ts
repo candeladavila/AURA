@@ -217,3 +217,29 @@ it("conserva mensajes anteriores a la incorporación del identificador de petici
     fakeSecret,
   ]);
 });
+
+it("permite encontrar un chat guardado tras reactivar la extensión", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Reabrir desde la lista");
+  await history.savePrompt(chat.id, fakeSecret);
+  await deactivate();
+
+  const reopened = await activate(context);
+  expect(reopened.listChats()).toMatchObject([{ id: chat.id, title: "Reabrir desde la lista" }]);
+});
+
+it("conserva el marcador si el plazo expira mientras se lee el mapeo", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(0);
+  const history = await activate(context);
+  const chat = await history.createChat("Caducidad durante la lectura");
+  const prompt = await history.savePrompt(chat.id, fakeSecret);
+
+  vi.setSystemTime(30 * day - 1);
+  vi.spyOn(context.secrets, "get").mockImplementationOnce(async (key) => {
+    vi.setSystemTime(30 * day);
+    return storedSecrets.get(key);
+  });
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([prompt.content]);
+  expect(storedSecrets.size).toBe(0);
+});
