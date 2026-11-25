@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ExtensionContext } from "vscode";
 import { activate, deactivate } from "../extension";
 import { sendPrompt } from "./sendPrompt";
 
@@ -13,7 +12,7 @@ const fakeSecret = "AKIA" + "EXAMPLE000000000";
 const originalDispatcher = getGlobalDispatcher();
 
 let directory: string;
-let context: ExtensionContext;
+let context: Parameters<typeof activate>[0];
 let storedSecrets: Map<string, string>;
 let provider: MockAgent;
 
@@ -27,7 +26,7 @@ beforeEach(async () => {
       store: async (key: string, value: string) => { storedSecrets.set(key, value); },
       delete: async (key: string) => { storedSecrets.delete(key); },
     },
-  } as ExtensionContext;
+  };
   provider = new MockAgent();
   provider.disableNetConnect();
   setGlobalDispatcher(provider);
