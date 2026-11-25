@@ -69,6 +69,8 @@ El cifrado lo hace el sistema operativo a través de `SecretStorage`; AURA no im
 
 Las claves no se pasan a ningún otro proceso. Cuando un módulo de la extensión tiene que llamar a un proveedor (la comprobación de conectividad de HU09-T05 o el chat), pide la clave con `getApiKey` justo antes de la petición HTTPS y la guarda solo en una variable local de esa llamada. Ningún módulo la conserva en memoria entre peticiones.
 
+La validación HU09-T05 recibe un identificador y una URL HTTPS de listado de modelos procedentes de un catálogo de confianza, y utiliza autenticación Bearer. Acepta un lector `getApiKey` para claves guardadas o una clave temporal para comprobarla antes de guardarla. Devuelve `valid`, `invalid`, `network_error` o `provider_error`; un destino inválido o un almacén inaccesible producen errores seguros de código fijo. El catálogo y la integración de la interfaz corresponden a HU09-T03 y HU09-T07; los proveedores con otros mecanismos de autenticación necesitan un adaptador propio.
+
 ### 2. Interfaz de HU09-T04 para HU09-T03
 
 El módulo vive en `src/credentials/`. Todas las operaciones son asíncronas.
