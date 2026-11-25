@@ -5,6 +5,10 @@ import type { ChatStore, Chat, Message } from "../persistence/chatStore";
 type DisplayMessage = Omit<Message, "content"> & { content: string };
 const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
+function isMappingExpired(chat: Chat): boolean {
+  return Date.now() - chat.lastActivityAt.getTime() >= retentionMs;
+}
+
 export class ChatHistory {
   private pending = Promise.resolve();
 
@@ -56,10 +60,11 @@ export class ChatHistory {
       const messages = this.database.getMessages(chatId);
       const chat = this.database.getChat(chatId);
       if (!chat || messages.length === 0) return messages;
-      const restore = this.isExpired(chat)
+      const restore = isMappingExpired(chat)
         ? undefined
         : await this.secretMaps.loadRestorer(chatId).catch(() => undefined);
-      if (this.isExpired(chat)) {
+      // La lectura del almacén seguro puede cruzar el límite de caducidad.
+      if (isMappingExpired(chat)) {
         await this.secretMaps.delete(chatId).catch(() => undefined);
         return messages;
       }
@@ -70,7 +75,7 @@ export class ChatHistory {
 
   clearExpiredMappings(): Promise<void> {
     return this.run(async () => {
-      const expired = this.database.listChats().filter((chat) => this.isExpired(chat));
+      const expired = this.database.listChats().filter(isMappingExpired);
       await Promise.allSettled(expired.map(({ id }) => this.secretMaps.delete(id)));
     });
   }
@@ -90,12 +95,8 @@ export class ChatHistory {
     return this.run(() => this.database.close());
   }
 
-  private isExpired(chat: Chat): boolean {
-    return Date.now() - chat.lastActivityAt.getTime() >= retentionMs;
-  }
-
   private async discardExpiredMapping(chat: Chat): Promise<void> {
-    if (this.isExpired(chat)) await this.secretMaps.delete(chat.id);
+    if (isMappingExpired(chat)) await this.secretMaps.delete(chat.id);
   }
 
   private run<T>(operation: () => Promise<T>): Promise<T> {
