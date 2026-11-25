@@ -187,3 +187,19 @@ describe("almacén no disponible (CP-10)", () => {
     expect((error as Error).cause).toBeUndefined();
   });
 });
+
+describe("escrituras simultáneas (CP-11)", () => {
+  it("al guardar dos proveedores a la vez, los dos aparecen en el listado", async () => {
+    await Promise.all([store.saveApiKey("openai", OPENAI_KEY), store.saveApiKey("anthropic", ANTHROPIC_KEY)]);
+
+    await expect(store.listProvidersWithKey()).resolves.toEqual(["anthropic", "openai"]);
+  });
+
+  it("al borrar uno y guardar otro a la vez, el listado refleja las dos operaciones", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+
+    await Promise.all([store.deleteApiKey("openai"), store.saveApiKey("anthropic", ANTHROPIC_KEY)]);
+
+    await expect(store.listProvidersWithKey()).resolves.toEqual(["anthropic"]);
+  });
+});
