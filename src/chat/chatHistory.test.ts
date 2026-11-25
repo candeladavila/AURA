@@ -74,3 +74,26 @@ it("envía el marcador y recupera el prompt original al reabrir el chat", async 
   expect((await reopened.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([original]);
   expect(JSON.stringify(logs.flatMap((log) => log.mock.calls))).not.toContain(fakeSecret);
 });
+
+it("solo restaura marcadores de la petición correspondiente, incluso con peticiones simultáneas", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Dos peticiones");
+  const otherSecret = "ASIA" + "EXAMPLE000000001";
+  const [first, second] = await Promise.all([
+    history.savePrompt(chat.id, fakeSecret),
+    history.savePrompt(chat.id, otherSecret),
+  ]);
+  expect(first.content).not.toBe(second.content);
+
+  const unknown = "<SECRET_1>";
+  const reply = `${first.content} / ${second.content} / ${unknown} / x${fakeSecret}x`;
+  const masked = await history.saveReply(chat.id, first.requestId, reply);
+  expect(masked.content).toBe(`${first.content} / ${second.content} / ${unknown} / x${first.content}x`);
+  expect(history.getMaskedMessages(chat.id).map((message) => message.content))
+    .toEqual([first.content, second.content, masked.content]);
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([
+    fakeSecret,
+    otherSecret,
+    `${fakeSecret} / ${second.content} / ${unknown} / x${fakeSecret}x`,
+  ]);
+});
