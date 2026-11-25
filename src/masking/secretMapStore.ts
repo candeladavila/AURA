@@ -40,7 +40,12 @@ export class SecretMapStore {
 
   async maskReply(chatId: string, requestId: string, text: string): Promise<MaskedText> {
     const mappings = await this.read(chatId);
-    return maskReply(text, mappings.get(requestId) ?? new Map());
+    // Da prioridad al marcador propio si varias peticiones comparten un valor.
+    const known = new Map(mappings.get(requestId));
+    for (const mapping of mappings.values()) {
+      for (const [marker, value] of mapping) known.set(marker, value);
+    }
+    return maskReply(text, known);
   }
 
   async delete(chatId: string): Promise<void> {
