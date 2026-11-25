@@ -36,6 +36,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - RNF-02: las API Keys se guardan cifradas en reposo en el almacén seguro del sistema operativo, no en la base de datos (ADR-004, ADR-007).
 - ADR-001 (TypeScript sobre Node.js) y ADR-005 (detección local por patrones) pasan a `Aceptado`.
 
+### Fixed
+
+- HU03-T03 (#9, PR #37): las respuestas se enmascaran con los secretos conocidos de todo el chat sin ampliar la restauración entre peticiones. Las respuestas pendientes se rechazan si su mapeo se borró o caducó, también durante la lectura del almacén seguro (RF-12, RNF-01 y RNF-13).
+
 ### Removed
 
 - `CODEOWNERS`, que obligaba a pedir revisión siempre a Carlos e Ignacio.

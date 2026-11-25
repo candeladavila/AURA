@@ -81,8 +81,8 @@ SQLite guarda los títulos, los prompts y las respuestas como `MaskedText`, junt
 
 La activación de la extensión entrega [`ChatHistory`](../src/chat/chatHistory.ts) al consumidor del chat.
 
-- `savePrompt(chatId, text)` guarda el mapeo antes de registrar el mensaje y devuelve el prompt enmascarado para el envío junto con su `requestId`.
-- `saveReply(chatId, requestId, text)` guarda la respuesta enmascarada asociada a la misma petición. Aplica el catálogo y cubre también los valores conocidos de esa petición que la respuesta repita literalmente.
+- `savePrompt(chatId, text)` guarda el mapeo (también si está vacío) antes de registrar el mensaje y devuelve el prompt enmascarado para el envío junto con su `requestId`.
+- `saveReply(chatId, requestId, text)` guarda la respuesta enmascarada asociada a la misma petición. Aplica el catálogo y cubre también los valores conocidos de todo el chat que la respuesta repita literalmente, incluso pegados a otras letras. Si un valor figura en varias peticiones, prioriza su marcador en la petición actual; los marcadores ajenos siguen sin restaurarse en ese mensaje. Rechaza las respuestas pendientes cuyo mapeo se haya borrado o caducado, incluso si el plazo vence durante la lectura del almacén seguro, antes de guardarlas o devolverlas para reutilización.
 - `getMaskedMessages(chatId)` devuelve el historial apto para el proveedor. `getMessagesForDisplay(chatId)` reconstruye el texto para la vista local y conserva los marcadores ajenos a la petición. El historial sigue mostrando marcadores si el mapeo falta, caducó o no puede leerse.
 - `deleteChat(chatId)` borra primero el mapeo y luego el chat. `clearMapping(chatId)` permite borrar solo el mapeo de inmediato.
 

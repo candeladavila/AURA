@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Aceptado para los mapeos de chat (RNF-13, ADR-005). El almacenamiento de las API Keys de proveedores se concreta en el ADR-007.
 
 ## Requisitos relacionados
 
@@ -13,12 +13,14 @@ Aceptado
 
 Las API Keys de los proveedores y las credenciales deben guardarse cifradas y mostrarse enmascaradas (RNF-02). Si las ciframos nosotros en SQLite, necesitamos una clave maestra y hay que guardarla en algún sitio: es el mismo problema que queremos resolver. VS Code ofrece `SecretStorage`, que delega en el llavero del sistema operativo.
 
-RNF-02 exige guardar las API Keys cifradas en reposo en el almacén seguro del sistema operativo. El ADR-005 aplica el mismo almacenamiento a los mapeos de secretos de los chats.
+La redacción original de RNF-02 exigía almacenar las credenciales y las API Keys «de forma cifrada en la base de datos». Este ADR propuso interpretar esa exigencia como cifrado en reposo mediante `SecretStorage`, fuera de SQLite; esa interpretación requería alinear el DGR antes de implementar las claves de proveedores.
+
+La [PR #30](https://github.com/candeladavila/AURA/pull/30) (HU09-T01, commit `a7d0bb0`) ya actualizó RNF-02 en el DGR: las API Keys deben guardarse cifradas en reposo en el almacén seguro del sistema operativo. El [ADR-007](007-almacenamiento-de-proveedores.md) concreta su almacenamiento. HU03-T03 utiliza `SecretStorage` para los mapeos del chat, cubiertos por RNF-13 y el [ADR-005](005-deteccion-y-enmascarado-de-secretos.md); no implementa el almacenamiento de las claves de proveedores.
 
 ## Opciones consideradas
 
 - **`SecretStorage` de VS Code**: el cifrado y la clave los gestiona el sistema operativo, sin clave maestra propia. Las claves quedan fuera de la base de datos y se enlazan por referencia. Depende del llavero de cada sistema.
-- **Cifrado propio en SQLite con clave maestra**: cumple RNF-02 al pie de la letra, pero hay que custodiar la clave maestra, que acaba en disco junto a los datos cifrados o pidiendo una contraseña al usuario en cada arranque.
+- **Cifrado propio en SQLite con clave maestra**: cumplía la redacción original de RNF-02 al pie de la letra, pero hay que custodiar la clave maestra, que acaba en disco junto a los datos cifrados o pidiendo una contraseña al usuario en cada arranque.
 - **Texto plano en la configuración de VS Code**: queda descartado por incumplir RNF-02.
 
 ## Decisión
