@@ -113,3 +113,20 @@ it("serializa altas simultáneas y las copias devueltas no modifican el catálog
   providers.find(({ id }) => id === "openai")!.models.length = 0;
   expect(await service.listProviders()).toMatchObject([{ id: "openai", models }, { id: "gemini" }]);
 });
+
+it("recupera la configuración si globalState cambia su caché antes de rechazar la escritura", async () => {
+  const { service, state, keys } = setup();
+  const update = vi.mocked(state.update);
+  const updateCache = update.getMockImplementation()!;
+  await service.addProvider("openai", models, fakeKey);
+  const before = await service.listProviders();
+  update.mockImplementationOnce(async (key, value) => {
+    await updateCache(key, value);
+    throw new Error("Fallo al persistir.");
+  });
+
+  await expect(service.updateApiKey("openai", replacement)).rejects.toThrow("No se pudo guardar la configuración.");
+  expect(await service.listProviders()).toEqual(before);
+  expect(update).toHaveBeenCalledTimes(3);
+  expect(keys.get("openai")).toBe(fakeKey);
+});
