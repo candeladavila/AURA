@@ -111,3 +111,11 @@ describe("borrar (CP-03)", () => {
     await expect(store.listProvidersWithKey()).resolves.toEqual(["anthropic"]);
   });
 });
+
+describe("consultar la clave enmascarada (CP-06)", () => {
+  it("devuelve 8 puntos y los 4 últimos caracteres de la clave guardada", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+
+    await expect(store.getMaskedApiKey("openai")).resolves.toBe("••••••••a1b2");
+  });
+});
