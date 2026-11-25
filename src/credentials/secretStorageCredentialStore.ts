@@ -1,5 +1,10 @@
 import type * as vscode from "vscode";
-import { InvalidApiKeyError, InvalidProviderIdError, type CredentialStore } from "./credentialStore";
+import {
+  CredentialStoreUnavailableError,
+  InvalidApiKeyError,
+  InvalidProviderIdError,
+  type CredentialStore,
+} from "./credentialStore";
 import { maskApiKey } from "./maskApiKey";
 
 /** Parte de `SecretStorage` que usa el almacén, para poder probarlo con un doble. */
@@ -25,7 +30,7 @@ export class SecretStorageCredentialStore implements CredentialStore {
     if (trimmedKey === "") {
       throw new InvalidApiKeyError();
     }
-    await this.secrets.store(keyFor(providerId), trimmedKey);
+    await this.safely(() => this.secrets.store(keyFor(providerId), trimmedKey));
     const index = await this.readIndex();
     if (!index.includes(providerId)) {
       await this.writeIndex([...index, providerId]);
@@ -34,12 +39,12 @@ export class SecretStorageCredentialStore implements CredentialStore {
 
   async getApiKey(providerId: string): Promise<string | undefined> {
     assertValidProviderId(providerId);
-    return this.secrets.get(keyFor(providerId));
+    return this.safely(() => this.secrets.get(keyFor(providerId)));
   }
 
   async deleteApiKey(providerId: string): Promise<void> {
     assertValidProviderId(providerId);
-    await this.secrets.delete(keyFor(providerId));
+    await this.safely(() => this.secrets.delete(keyFor(providerId)));
     const index = await this.readIndex();
     if (index.includes(providerId)) {
       await this.writeIndex(index.filter((id) => id !== providerId));
@@ -60,11 +65,20 @@ export class SecretStorageCredentialStore implements CredentialStore {
   }
 
   private async readIndex(): Promise<string[]> {
-    const raw = await this.secrets.get(INDEX_KEY);
+    const raw = await this.safely(() => this.secrets.get(INDEX_KEY));
     return raw === undefined ? [] : (JSON.parse(raw) as string[]);
   }
 
   private async writeIndex(index: string[]): Promise<void> {
-    await this.secrets.store(INDEX_KEY, JSON.stringify(index));
+    await this.safely(() => this.secrets.store(INDEX_KEY, JSON.stringify(index)));
+  }
+
+  /** Traduce cualquier fallo del almacén a un error con mensaje fijo, sin el error original. */
+  private async safely<T>(operation: () => Thenable<T>): Promise<T> {
+    try {
+      return await operation();
+    } catch {
+      throw new CredentialStoreUnavailableError();
+    }
   }
 }
