@@ -31,7 +31,7 @@ Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te i
 
 - Ningún secreto interceptado puede aparecer en texto plano en logs, informes, incidencias de secreto ni historial (RNF-01). Revisa cualquier cambio que toque esas salidas con esta regla en mente.
 - La detección, el enmascaramiento y la reidentificación de secretos se hacen solo en local, sin llamar a APIs ni modelos externos.
-- El mapeo entre cada valor enmascarado y su valor original solo existe en memoria durante la petición; nunca se persiste en texto plano. Lo que se guarda (por ejemplo, el historial de chats) se guarda ya enmascarado.
+- El historial guarda texto enmascarado. Para recuperar el texto original al mostrar un chat, conserva su mapeo por petición en el `SecretStorage` cifrado de VS Code y aplica el plazo y las reglas de borrado del [ADR-005](docs/adr/005-deteccion-y-enmascarado-de-secretos.md).
 - Las API Keys y credenciales se guardan cifradas y se muestran enmascaradas (RNF-02).
 - En pruebas y ejemplos usa secretos inventados, nunca reales.
 - Si un cambio añade o modifica un requisito, actualiza el DGR sin renumerar los existentes.
