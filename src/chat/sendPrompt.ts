@@ -113,3 +113,19 @@ export async function validateConnectivity(
   if (response.status === 401 || response.status === 403) return "invalid";
   return response.ok ? "valid" : "provider_error";
 }
+
+/** Integración provisional hasta que el catálogo y el almacén de proveedores estén disponibles. */
+export async function runConnectivityCheck(deps: {
+  secrets: { get(key: string): PromiseLike<string | undefined> };
+  show(result: "valid" | "invalid" | "network_error" | "provider_error" | "credential_error"): void;
+}): Promise<void> {
+  try {
+    const result = await validateConnectivity(
+      { id: "openai", modelsUrl: "https://api.openai.com/v1/models" },
+      { getApiKey: async (id) => deps.secrets.get(`aura.apiKey.${id}`) },
+    );
+    deps.show(result);
+  } catch {
+    deps.show("credential_error");
+  }
+}

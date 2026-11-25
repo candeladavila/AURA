@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto
+Aceptado
 
 ## Requisitos relacionados
 
@@ -40,4 +40,4 @@ Un webview solo se usa cuando el contenido no se puede representar con component
 - Las API Keys se escriben en un campo oculto y no entran en ningún HTML.
 - El alta y la edición se hacen en varios pasos, y cada paso necesita un botón **Atrás** y conservar lo ya elegido.
 - Las vistas de selector de modelos e historial (RNF-10) parten de este criterio. Si alguna necesita un webview, lo justifica en un ADR nuevo.
-- Siguiendo la regla de los ADR, la pull request de HU09-T07 pasa este ADR a `Aceptado`.
+- HU09-T05 acepta este ADR al incorporar un comando nativo provisional; HU09-T07 implementará la vista completa.
