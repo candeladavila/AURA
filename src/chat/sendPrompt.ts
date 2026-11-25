@@ -95,13 +95,19 @@ export async function sendPrompt(
 export async function validateConnectivity(
   provider: { readonly id: string; readonly modelsUrl: string },
   credentials: CredentialReader,
-): Promise<"valid"> {
+): Promise<"valid" | "invalid" | "network_error" | "provider_error"> {
   const endpoint = parseEndpoint(provider.modelsUrl);
   const key = await readApiKey(credentials, provider.id);
-  const response = await fetch(endpoint, {
-    redirect: "error",
-    headers: { Authorization: `Bearer ${key}` },
-  });
-  await response.body?.cancel();
-  return "valid";
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      redirect: "error",
+      headers: { Authorization: `Bearer ${key}` },
+    });
+  } catch {
+    return "network_error";
+  }
+  await response.body?.cancel().catch(() => {});
+  if (response.status === 401 || response.status === 403) return "invalid";
+  return response.ok ? "valid" : "provider_error";
 }
