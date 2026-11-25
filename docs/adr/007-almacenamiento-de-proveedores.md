@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto
+Aceptado para el catálogo, el CRUD y la validación de campos (HU09-T03). La implementación del almacén seguro corresponde a HU09-T04.
 
 ## Requisitos relacionados
 
@@ -175,4 +175,4 @@ Son las pruebas «Red» de la implementación. Se escriben contra la interfaz `C
 - Los datos de proveedor (`globalState`) y las claves (`SecretStorage`) están en sitios distintos y pueden desincronizarse si una operación falla a medias. El orden de operaciones del apartado 2 lo minimiza, y `hasApiKey` permite detectar un proveedor sin clave.
 - La baja de cuenta (RF-05, RNF-06) tendrá que borrar todas las claves usando `listProvidersWithKey` y `deleteApiKey`. Queda fuera de HU09.
 - Con este ADR, RNF-02 se reformula en el DGR para decir «cifradas en reposo en el almacén seguro del sistema operativo» en lugar de «cifradas en la base de datos», como pedía el ADR-004.
-- Siguiendo la regla de los ADR, la pull request de HU09-T04 pasa a `Aceptado` este ADR y el ADR-004.
+- HU09-T03 acepta y aplica la decisión sobre la configuración de proveedores y consume el contrato de credenciales. HU09-T04 completa su implementación sobre `SecretStorage`, según el ADR-004.

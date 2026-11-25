@@ -19,6 +19,7 @@ export type ConnectionResult =
   | { ok: true }
   | { ok: false; reason: "invalid-key" | "network" | "timeout" | "provider-error" };
 
+/** Operaciones del contrato de HU09-T04 que utiliza el CRUD. */
 export interface ProviderCredentials {
   saveApiKey(id: string, apiKey: string): Promise<void>;
   getApiKey(id: string): Promise<string | undefined>;
@@ -76,7 +77,7 @@ export class ProvidersService {
   }
 
   listProviders(): Promise<ProviderView[]> {
-    return this.run(async () => Promise.all(this.read().map(async (provider) => {
+    return this.run(() => Promise.all(this.read().map(async (provider) => {
       const maskedApiKey = await this.credentials.getMaskedApiKey(provider.id);
       return maskedApiKey === undefined ? provider : { ...provider, maskedApiKey };
     })));

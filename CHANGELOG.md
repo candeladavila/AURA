@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU09-T03 (#14). Catálogo y CRUD de proveedores con validación de campos, configuración no sensible en `globalState` y lectura de claves enmascaradas mediante el contrato del almacén (RF-06, RNF-02).
+
 - HU09-T05 (#16): comprobación de conectividad de proveedores compatibles con Bearer, con claves guardadas o temporales y resultados seguros; comando provisional de VS Code para OpenAI (RF-06, RNF-01 y RNF-03).
 - P9 (#41): plan de preparación Open Source con estrategia, revisión técnica, colaboración, gobernanza y lanzamiento en `docs/open-source/`.
 
