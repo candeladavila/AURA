@@ -308,3 +308,32 @@ it.each(["antes de guardar", "durante la lectura"])(
     expect(storedSecrets.size).toBe(0);
   },
 );
+
+
+it("enmascara un secreto conocido en un nuevo prompt con marcadores propios antes de guardar y enviar", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Secreto repetido en otro prompt");
+  const first = await history.savePrompt(chat.id, fakeSecret);
+  const original = `x${fakeSecret}x / ${first.content}`;
+  const second = await history.savePrompt(chat.id, original);
+
+  expect(second.content.includes(fakeSecret)).toBe(false);
+  expect(second.content).toBe(`x<SECRET_${second.requestId}_1>x / ${first.content}`);
+  expect(JSON.stringify(history.getMaskedMessages(chat.id)).includes(fakeSecret)).toBe(false);
+  const body = JSON.stringify({ model: "simulado", messages: [{ role: "user", content: second.content }] });
+  expect(body.includes(fakeSecret)).toBe(false);
+  provider.get(origin).intercept({ path: endpoint, method: "POST", body })
+    .reply(200, { choices: [{ message: { content: "Respuesta simulada" } }] });
+  await expect(sendPrompt({
+    provider: { id: "simulado", chatCompletionsUrl: origin + endpoint },
+    model: "simulado",
+    prompt: second.content,
+  }, { getApiKey: async () => "clave-inventada-del-proveedor" })).resolves.toBe("Respuesta simulada");
+  provider.assertNoPendingInterceptors();
+  expect((await readFile(join(directory, "aura.sqlite"))).includes(fakeSecret)).toBe(false);
+
+  await deactivate();
+  const reopened = await activate(context);
+  expect((await reopened.getMessagesForDisplay(chat.id)).map((message) => message.content))
+    .toEqual([fakeSecret, original]);
+});
