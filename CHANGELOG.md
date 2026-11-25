@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU03-T03 (#9). Mapeo de secretos cifrado por chat y aislado por petición. Al consultar el historial local se recupera el texto original durante 30 días desde la última actividad del chat (RF-12, RNF-01 y RNF-13).
 - ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
 - HU03-T02 (#8). Detección local de credenciales en prompts y sustitución por marcadores, con conservación del texto fuera de las coincidencias (RF-11).
 
@@ -34,6 +35,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
 - RNF-02: las API Keys se guardan cifradas en reposo en el almacén seguro del sistema operativo, no en la base de datos (ADR-004, ADR-007).
 - ADR-001 (TypeScript sobre Node.js) y ADR-005 (detección local por patrones) pasan a `Aceptado`.
+
+### Fixed
+
+- HU03-T03 (#9, PR #37): los nuevos prompts también se enmascaran con los secretos conocidos del chat, asignando marcadores de la nueva petición aunque el valor repetido vaya pegado a otras letras. Se comprueba su ausencia en SQLite y en el cuerpo HTTP y la restauración aislada tras reabrir el historial (RF-11, RF-12 y RNF-01).
+
+- HU03-T03 (#9, PR #37): las respuestas se enmascaran con los secretos conocidos de todo el chat sin ampliar la restauración entre peticiones. Las respuestas pendientes se rechazan si su mapeo se borró o caducó, también durante la lectura del almacén seguro (RF-12, RNF-01 y RNF-13).
 
 ### Removed
 
