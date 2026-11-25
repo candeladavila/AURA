@@ -264,3 +264,21 @@ it("oculta valores de otras peticiones del chat sin restaurar sus marcadores en 
   expect(db.includes(fakeSecret)).toBe(false);
   expect(db.includes(otherSecret)).toBe(false);
 });
+
+
+it("descarta una respuesta pendiente tras borrar el mapeo aunque haya nuevas peticiones", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Respuesta después del borrado");
+  const pending = await history.savePrompt(chat.id, fakeSecret);
+  await history.clearMapping(chat.id);
+  const next = await history.savePrompt(chat.id, "Continúa sin secretos");
+
+  await expect(history.saveReply(chat.id, pending.requestId, `x${fakeSecret}x`))
+    .rejects.toThrow("El mapeo de la petición ya no está disponible.");
+  await history.saveReply(chat.id, next.requestId, "Respuesta sin secretos");
+  expect(history.getMaskedMessages(chat.id).map((message) => message.content))
+    .toEqual([pending.content, next.content, "Respuesta sin secretos"]);
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content))
+    .toEqual([pending.content, next.content, "Respuesta sin secretos"]);
+  expect((await readFile(join(directory, "aura.sqlite"))).includes(fakeSecret)).toBe(false);
+});
