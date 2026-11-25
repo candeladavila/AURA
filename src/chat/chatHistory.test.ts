@@ -243,3 +243,24 @@ it("conserva el marcador si el plazo expira mientras se lee el mapeo", async () 
   expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([prompt.content]);
   expect(storedSecrets.size).toBe(0);
 });
+
+
+it("oculta valores de otras peticiones del chat sin restaurar sus marcadores en la respuesta", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Secretos de todo el chat");
+  const otherSecret = "ASIA" + "EXAMPLE000000001";
+  const first = await history.savePrompt(chat.id, fakeSecret);
+  const second = await history.savePrompt(chat.id, otherSecret);
+  const reply = await history.saveReply(chat.id, second.requestId,
+    `${first.content} / x${fakeSecret}x / x${otherSecret}x`);
+
+  expect(reply.content.includes(fakeSecret)).toBe(false);
+  expect(reply.content.includes(otherSecret)).toBe(false);
+  expect(JSON.stringify(history.getMaskedMessages(chat.id)).includes(fakeSecret)).toBe(false);
+  expect(JSON.stringify(history.getMaskedMessages(chat.id)).includes(otherSecret)).toBe(false);
+  const displayed = await history.getMessagesForDisplay(chat.id);
+  expect(displayed[2]?.content).toBe(`${first.content} / x${first.content}x / x${otherSecret}x`);
+  const db = await readFile(join(directory, "aura.sqlite"));
+  expect(db.includes(fakeSecret)).toBe(false);
+  expect(db.includes(otherSecret)).toBe(false);
+});
