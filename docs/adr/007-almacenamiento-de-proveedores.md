@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Propuesto
 
 ## Requisitos relacionados
 
@@ -68,12 +68,6 @@ interface ProviderConfig {
 El cifrado lo hace el sistema operativo a través de `SecretStorage`; AURA no implementa criptografía propia. Así se cumple RNF-02 («cifradas en reposo en el almacén seguro del sistema operativo») sin custodiar una clave maestra. El nombre de la tarea HU09-T04 habla de «cifrado»: lo que implementa es el uso correcto de ese almacén cifrado, no un algoritmo de cifrado.
 
 Las claves no se pasan a ningún otro proceso. Cuando un módulo de la extensión tiene que llamar a un proveedor (la comprobación de conectividad de HU09-T05 o el chat), pide la clave con `getApiKey` justo antes de la petición HTTPS y la guarda solo en una variable local de esa llamada. Ningún módulo la conserva en memoria entre peticiones.
-
-La validación HU09-T05 recibe un identificador y una URL HTTPS de listado de modelos procedentes de un catálogo de confianza, y utiliza autenticación Bearer. Acepta un lector `getApiKey` para claves guardadas o una clave temporal para comprobarla antes de guardarla. Devuelve `valid`, `invalid`, `network_error` o `provider_error`; un destino inválido o un almacén inaccesible producen errores seguros de código fijo. El catálogo y la integración de la interfaz corresponden a HU09-T03 y HU09-T07; los proveedores con otros mecanismos de autenticación necesitan un adaptador propio.
-
-### Integración provisional de HU09-T05
-
-Hasta que HU09-T03, HU09-T04 y HU09-T07 estén disponibles, el comando nativo `aura.testOpenAIConnectivity` comprueba exclusivamente `https://api.openai.com/v1/models`. Consulta `aura.apiKey.openai` en `SecretStorage` conforme al contrato de HU09-T04; si no hay clave, permite introducir una temporal en un campo oculto y no la guarda. La cancelación no hace ninguna petición. El comando muestra resultados mediante mensajes fijos y no registra credenciales ni respuestas. No sustituye al catálogo, al CRUD ni a la vista de proveedores; esas tareas deberán conectar la función genérica y retirar este punto de entrada provisional cuando corresponda.
 
 ### 2. Interfaz de HU09-T04 para HU09-T03
 
@@ -181,4 +175,4 @@ Son las pruebas «Red» de la implementación. Se escriben contra la interfaz `C
 - Los datos de proveedor (`globalState`) y las claves (`SecretStorage`) están en sitios distintos y pueden desincronizarse si una operación falla a medias. El orden de operaciones del apartado 2 lo minimiza, y `hasApiKey` permite detectar un proveedor sin clave.
 - La baja de cuenta (RF-05, RNF-06) tendrá que borrar todas las claves usando `listProvidersWithKey` y `deleteApiKey`. Queda fuera de HU09.
 - Con este ADR, RNF-02 se reformula en el DGR para decir «cifradas en reposo en el almacén seguro del sistema operativo» en lugar de «cifradas en la base de datos», como pedía el ADR-004.
-- Este ADR se acepta en HU09-T05; la implementación del almacén de credenciales corresponde a HU09-T04.
+- Siguiendo la regla de los ADR, la pull request de HU09-T04 pasa a `Aceptado` este ADR y el ADR-004.

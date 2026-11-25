@@ -41,6 +41,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             network_error: "No se pudo conectar con OpenAI. Comprueba tu conexión a internet.",
             provider_error: "OpenAI ha devuelto un error inesperado.",
             credential_error: "No se pudo acceder a la API Key de OpenAI.",
+            empty_key: "La API Key no puede estar vacía.",
           };
           if (result === "valid") void vscode.window.showInformationMessage(messages[result]);
           else void vscode.window.showErrorMessage(messages[result]);

@@ -56,3 +56,18 @@ it("no confunde un fallo del proveedor con una conexión válida", async () => {
     await expect(provider.validateConnectivity({ id: "test", modelsUrl: "https://proveedor.invalid/v1/models" }, { apiKey: "clave-inventada" })).resolves.toBe("provider_error");
   } finally { vi.restoreAllMocks(); }
 });
+
+it("limita el tiempo de conexión y lo comunica como fallo de red", async () => {
+  vi.useFakeTimers();
+  let signal: AbortSignal | undefined;
+  vi.spyOn(globalThis, "fetch").mockImplementation((_url, options) => new Promise((_resolve, reject) => {
+    signal = options?.signal ?? undefined;
+    signal?.addEventListener("abort", () => reject(new Error("tiempo agotado")));
+  }));
+  try {
+    const operation = provider.validateConnectivity({ id: "test", modelsUrl: "https://proveedor.invalid/v1/models" }, { apiKey: "clave-inventada" });
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(signal?.aborted).toBe(true);
+    await expect(operation).resolves.toBe("network_error");
+  } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+});
