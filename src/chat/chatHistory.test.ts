@@ -1,6 +1,7 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import initSqlJs from "sql.js";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
@@ -153,4 +154,66 @@ it("borra los mapeos vencidos en segundo plano y permite eliminar un chat con su
   await reopened.deleteChat(recent.id);
   expect(storedSecrets.size).toBe(0);
   expect(reopened.getMaskedMessages(recent.id)).toEqual([]);
+});
+
+it("deja el historial enmascarado si el mapeo está dañado", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Mapeo dañado");
+  const prompt = await history.savePrompt(chat.id, fakeSecret);
+  vi.spyOn(context.secrets, "get").mockResolvedValueOnce(JSON.stringify([[prompt.requestId, [fakeSecret]]]));
+
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([prompt.content]);
+});
+
+it("rechaza un guardado si falla el almacén seguro y permite reintentar", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Llavero inaccesible");
+  vi.spyOn(context.secrets, "store").mockRejectedValueOnce(new Error(fakeSecret));
+  const error: unknown = await history.savePrompt(chat.id, fakeSecret).catch((reason: unknown) => reason);
+
+  expect(error).toBeInstanceOf(Error);
+  expect(String(error)).toBe("Error: No se pudo guardar el mapeo del chat.");
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
+  await history.savePrompt(chat.id, fakeSecret);
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([fakeSecret]);
+});
+
+it("permite borrar el mapeo de inmediato y conservar el historial enmascarado", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Borrado del mapeo");
+  const prompt = await history.savePrompt(chat.id, fakeSecret);
+
+  await history.clearMapping(chat.id);
+  expect(storedSecrets.size).toBe(0);
+  expect(history.getMaskedMessages(chat.id)).toEqual([prompt]);
+  expect((await history.getMessagesForDisplay(chat.id)).map((message) => message.content)).toEqual([prompt.content]);
+});
+
+it("conserva mensajes anteriores a la incorporación del identificador de petición", async () => {
+  const SQL = await initSqlJs();
+  const legacyDatabase = new SQL.Database();
+  try {
+    legacyDatabase.run(`
+      CREATE TABLE chats (
+        id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at INTEGER NOT NULL, last_activity_at INTEGER NOT NULL
+      );
+      CREATE TABLE messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+        role TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL
+      );
+    `);
+    const now = Date.now();
+    legacyDatabase.run("INSERT INTO chats VALUES (?, ?, ?, ?)", ["legacy", "Anterior", now, now]);
+    legacyDatabase.run("INSERT INTO messages VALUES (?, ?, ?, ?, ?)", [1, "legacy", "user", "Valor <SECRET_1>", now]);
+    await writeFile(join(directory, "aura.sqlite"), legacyDatabase.export());
+  } finally {
+    legacyDatabase.close();
+  }
+
+  const history = await activate(context);
+  await history.savePrompt("legacy", fakeSecret);
+  expect((await history.getMessagesForDisplay("legacy")).map((message) => message.content)).toEqual([
+    "Valor <SECRET_1>",
+    fakeSecret,
+  ]);
 });
