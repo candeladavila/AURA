@@ -91,3 +91,17 @@ export async function sendPrompt(
   });
   return readReplyText(body);
 }
+
+export async function validateConnectivity(
+  provider: { readonly id: string; readonly modelsUrl: string },
+  credentials: CredentialReader,
+): Promise<"valid"> {
+  const endpoint = parseEndpoint(provider.modelsUrl);
+  const key = await readApiKey(credentials, provider.id);
+  const response = await fetch(endpoint, {
+    redirect: "error",
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  await response.body?.cancel();
+  return "valid";
+}
