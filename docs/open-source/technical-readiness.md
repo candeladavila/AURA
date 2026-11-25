@@ -1,24 +1,22 @@
 # P9 · Preparación técnica y seguridad
 
-Revisión: `develop`, commit `def2580`, 25/11/2026.
-
-## Estado comprobado
+## Situación actual
 
 - Código separado en `chat`, `masking` y `persistence`, con tests y contratos documentados.
-- `.gitignore` excluye claves, `.env` y bases locales. Sin esas rutas en la revisión de nombres actuales e históricos; **pendiente escanear contenido**.
-- `npm ci` instala correctamente y comunica **2 vulnerabilidades críticas y 1 moderada**; falta determinar alcance y correcciones.
-- El [lockfile](../../package-lock.json) declara licencias en sus 109 entradas. Dependencias directas: MIT, salvo TypeScript (Apache-2.0). Pendiente revisar obligaciones transitivas, WASM, imágenes y `skills/`.
+- `.gitignore` excluye claves, `.env` y bases locales. No encontramos archivos con esos nombres en el repositorio ni en su historial, pero aún debemos revisar el contenido para buscar secretos.
+- Las dependencias se instalan correctamente, aunque aparecen **2 vulnerabilidades críticas y 1 moderada**. Debemos comprobar cómo afectan al proyecto y resolverlas.
+- Las dependencias directas usan MIT, salvo TypeScript (Apache-2.0), según el [lockfile](../../package-lock.json). Falta revisar las licencias y atribuciones de las dependencias indirectas, WASM, imágenes y `skills/`.
 - La [CI](../../.github/workflows/verify.yml) comprueba tipos, tests y compilación en Node 20/24 para PRs a `develop`; no publica versiones.
 
 ## Configuración y automatización
 
-Mantener secretos en `SecretStorage`, según los ADR. Documentar llavero, catálogo HTTPS y caducidad de mapeos a 30 días (RNF-01, RNF-02 y RNF-13).
+Mantendremos los secretos en `SecretStorage`, como recogen los ADR. Documentaremos los requisitos del llavero, los proveedores HTTPS y el borrado de mapeos tras 30 días sin actividad (RNF-01, RNF-02 y RNF-13).
 
-Conservar TDD y contratos; añadir escaneo de secretos y dependencias a CI. Probar VS Code y llavero reales en Windows, macOS y Linux; hoy se usan dobles.
+Seguiremos usando TDD y pruebas de contrato. Añadiremos comprobaciones de secretos y dependencias a la CI y probaremos la extensión y el llavero en Windows, macOS y Linux; las pruebas actuales simulan el almacén seguro.
 
 ## Tres riesgos y acciones del equipo B
 
-| Riesgo | Condición de cierre |
+| Riesgo | Qué haremos antes de publicar |
 | --- | --- |
 | Secretos históricos | Escanear todas las referencias, revisar hallazgos y revocar cualquier clave real antes de sanear. |
 | Dependencias vulnerables o atribuciones incompletas | Resolver las críticas, evaluar la moderada y preparar inventario y avisos de terceros. |
