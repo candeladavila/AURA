@@ -1,5 +1,5 @@
 import type * as vscode from "vscode";
-import type { CredentialStore } from "./credentialStore";
+import { InvalidApiKeyError, InvalidProviderIdError, type CredentialStore } from "./credentialStore";
 import { maskApiKey } from "./maskApiKey";
 
 /** Parte de `SecretStorage` que usa el almacén, para poder probarlo con un doble. */
@@ -7,13 +7,25 @@ export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "de
 
 const keyFor = (providerId: string) => `aura.apiKey.${providerId}`;
 const INDEX_KEY = "aura.apiKeyIndex";
+const PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+function assertValidProviderId(providerId: string): void {
+  if (!PROVIDER_ID_PATTERN.test(providerId)) {
+    throw new InvalidProviderIdError();
+  }
+}
 
 /** Implementación de `CredentialStore` sobre el `SecretStorage` de VS Code (ADR-004, ADR-007). */
 export class SecretStorageCredentialStore implements CredentialStore {
   constructor(private readonly secrets: SecretStorageLike) {}
 
   async saveApiKey(providerId: string, apiKey: string): Promise<void> {
-    await this.secrets.store(keyFor(providerId), apiKey.trim());
+    assertValidProviderId(providerId);
+    const trimmedKey = apiKey.trim();
+    if (trimmedKey === "") {
+      throw new InvalidApiKeyError();
+    }
+    await this.secrets.store(keyFor(providerId), trimmedKey);
     const index = await this.readIndex();
     if (!index.includes(providerId)) {
       await this.writeIndex([...index, providerId]);
@@ -21,10 +33,12 @@ export class SecretStorageCredentialStore implements CredentialStore {
   }
 
   async getApiKey(providerId: string): Promise<string | undefined> {
+    assertValidProviderId(providerId);
     return this.secrets.get(keyFor(providerId));
   }
 
   async deleteApiKey(providerId: string): Promise<void> {
+    assertValidProviderId(providerId);
     await this.secrets.delete(keyFor(providerId));
     const index = await this.readIndex();
     if (index.includes(providerId)) {
