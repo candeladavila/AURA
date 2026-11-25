@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto
+Aceptado
 
 ## Requisitos relacionados
 
@@ -13,7 +13,7 @@ Propuesto
 
 Las API Keys de los proveedores y las credenciales deben guardarse cifradas y mostrarse enmascaradas (RNF-02). Si las ciframos nosotros en SQLite, necesitamos una clave maestra y hay que guardarla en algún sitio: es el mismo problema que queremos resolver. VS Code ofrece `SecretStorage`, que delega en el llavero del sistema operativo.
 
-RNF-02 dice «cifrada en la base de datos». Este ADR lo interpreta como «cifrada en reposo por un mecanismo seguro del sistema», no necesariamente dentro de SQLite.
+RNF-02 exige guardar las API Keys cifradas en reposo en el almacén seguro del sistema operativo. El ADR-005 aplica el mismo almacenamiento a los mapeos de secretos de los chats.
 
 ## Opciones consideradas
 
@@ -28,6 +28,5 @@ Las API Keys y cualquier otro secreto que AURA tenga que conservar (incluido el 
 ## Consecuencias
 
 - No hay que diseñar ni custodiar un esquema de cifrado propio.
-- Si el equipo prefiere cumplir RNF-02 al pie de la letra, hay que revisar este ADR antes de aceptarlo, o reformular el requisito.
 - Si el llavero del sistema no está disponible (algunos entornos remotos o Linux sin servicio de llavero), la extensión debe avisar al usuario y no guardar las claves en claro.
 - Borrar la cuenta o un chat debe borrar también las entradas correspondientes de `SecretStorage` (RF-05, RNF-06).
