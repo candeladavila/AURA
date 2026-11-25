@@ -161,9 +161,16 @@ export class ProvidersService {
   }
 
   private async write(providers: ProviderConfig[]): Promise<void> {
+    const previous = this.read();
     try {
       await this.state.update(stateKey, providers);
     } catch {
+      // Memento actualiza su caché antes de confirmar la persistencia.
+      try {
+        await this.state.update(stateKey, previous);
+      } catch {
+        throw new Error("No se pudo guardar ni restaurar la configuración anterior.");
+      }
       throw new Error("No se pudo guardar la configuración.");
     }
   }
