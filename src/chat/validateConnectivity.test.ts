@@ -31,3 +31,15 @@ it("distingue un fallo de red sin revelar el error original", async () => {
     expect(JSON.stringify(result)).not.toContain(key);
   } finally { vi.restoreAllMocks(); }
 });
+
+it("comprueba una clave temporal sin consultar el almacén", async () => {
+  const key = "clave-temporal-inventada";
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+  try {
+    const validate = Reflect.get(provider, "validateConnectivity");
+    expect(await validate({ id: "test", modelsUrl: "https://proveedor.invalid/v1/models" }, { apiKey: key })).toBe("valid");
+    expect(fetchMock).toHaveBeenCalledWith(new URL("https://proveedor.invalid/v1/models"), expect.objectContaining({
+      redirect: "error", headers: { Authorization: `Bearer ${key}` },
+    }));
+  } finally { vi.restoreAllMocks(); }
+});
