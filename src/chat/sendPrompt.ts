@@ -118,11 +118,17 @@ export async function validateConnectivity(
 export async function runConnectivityCheck(deps: {
   secrets: { get(key: string): PromiseLike<string | undefined> };
   show(result: "valid" | "invalid" | "network_error" | "provider_error" | "credential_error"): void;
+  prompt?: () => PromiseLike<string | undefined>;
 }): Promise<void> {
   try {
+    let key = await deps.secrets.get("aura.apiKey.openai");
+    if (!key && deps.prompt) {
+      key = await deps.prompt();
+      if (key === undefined) return;
+    }
     const result = await validateConnectivity(
       { id: "openai", modelsUrl: "https://api.openai.com/v1/models" },
-      { getApiKey: async (id) => deps.secrets.get(`aura.apiKey.${id}`) },
+      { apiKey: key ?? "" },
     );
     deps.show(result);
   } catch {

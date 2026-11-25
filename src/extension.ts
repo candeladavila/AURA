@@ -10,6 +10,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(vscode.commands.registerCommand("aura.providers.testConnection", async () => {
     await runConnectivityCheck({
       secrets: context.secrets,
+      prompt: () => vscode.window.showInputBox({
+        title: "Comprobar conexión con OpenAI",
+        prompt: "Introduce una API Key para comprobar la conexión. No se guardará.",
+        password: true,
+        ignoreFocusOut: true,
+      }),
       show: (result) => {
         const messages = {
           valid: "La conexión con OpenAI es correcta.",
