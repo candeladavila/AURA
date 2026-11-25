@@ -16,7 +16,7 @@ export class SecretStorageCredentialStore implements CredentialStore {
     await this.secrets.store(keyFor(providerId), apiKey.trim());
     const index = await this.readIndex();
     if (!index.includes(providerId)) {
-      await this.secrets.store(INDEX_KEY, JSON.stringify([...index, providerId]));
+      await this.writeIndex([...index, providerId]);
     }
   }
 
@@ -28,7 +28,7 @@ export class SecretStorageCredentialStore implements CredentialStore {
     await this.secrets.delete(keyFor(providerId));
     const index = await this.readIndex();
     if (index.includes(providerId)) {
-      await this.secrets.store(INDEX_KEY, JSON.stringify(index.filter((id) => id !== providerId)));
+      await this.writeIndex(index.filter((id) => id !== providerId));
     }
   }
 
@@ -48,5 +48,9 @@ export class SecretStorageCredentialStore implements CredentialStore {
   private async readIndex(): Promise<string[]> {
     const raw = await this.secrets.get(INDEX_KEY);
     return raw === undefined ? [] : (JSON.parse(raw) as string[]);
+  }
+
+  private async writeIndex(index: string[]): Promise<void> {
+    await this.secrets.store(INDEX_KEY, JSON.stringify(index));
   }
 }
