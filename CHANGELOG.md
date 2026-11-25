@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
 - HU03-T02 (#8). Detección local de credenciales en prompts y sustitución por marcadores, con conservación del texto fuera de las coincidencias (RF-11).
 
 - HU02-T01 (#4). Envío de prompts enmascarados al proveedor mediante HTTPS y devolución de la respuesta al chat. Los errores de red y autenticación conservan mensajes fijos sin credenciales (RF-09, RNF-01 y RNF-03).
@@ -31,6 +32,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Los cambios menores (erratas, comentarios o ajustes mínimos de formato o documentación) se suben por push directo a `develop`, sin rama ni pull request, tras un `pull` previo y sin conflictos de fusión.
 - Las pull requests las aprueba el revisor asignado a cada tarea, no solo Carlos o Ignacio.
 - Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
+- RNF-02: las API Keys se guardan cifradas en reposo en el almacén seguro del sistema operativo, no en la base de datos (ADR-004, ADR-007).
 - ADR-001 (TypeScript sobre Node.js) y ADR-005 (detección local por patrones) pasan a `Aceptado`.
 
 ### Removed

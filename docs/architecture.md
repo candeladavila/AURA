@@ -55,7 +55,7 @@ Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Val
 
 ### Proveedores y modelos
 
-CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-06), y selección manual del modelo (RF-07). Las API Keys se guardan cifradas y se muestran enmascaradas (RNF-02).
+CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-06), y selección manual del modelo (RF-07). Las API Keys se guardan cifradas en `SecretStorage` y se muestran enmascaradas (RNF-02). La configuración no sensible de cada proveedor se guarda en `globalState` ([ADR-004](adr/004-almacen-de-credenciales.md), [ADR-007](adr/007-almacenamiento-de-proveedores.md)).
 
 ### Enmascaramiento de secretos
 
