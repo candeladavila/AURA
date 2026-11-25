@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.persistence.json",
+  "exclude": [
+    "src/**/*.test.ts"
+  ],
+  "include": ["src"],
+  "compilerOptions": {
+    "rootDir": "src"
+  }
+}

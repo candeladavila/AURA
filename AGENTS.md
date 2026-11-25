@@ -6,16 +6,23 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 ## Stack
 
-- {{Lenguaje, framework y versión}} <!-- Pendiente de decidir; registrar la decisión en un ADR. -->
+- TypeScript sobre Node.js 20 o superior, como extensión de VS Code 1.95 o superior ([ADR-001](docs/adr/001-stack-extension.md)).
+- SQLite compilado a WASM (`sql.js`) para la base de datos local ([ADR-003](docs/adr/003-base-de-datos-local.md)).
+- Vitest para las pruebas unitarias.
 
 ## Comandos
 
 ```bash
-# Ejecutar
-{{comando}}
+# Instalar dependencias
+npm ci
 
-# Verificar (tests, linters, build)
-{{comando}}
+# Compilar la extensión en out/
+npm run compile
+
+# Verificar (tipos y tests)
+npm run typecheck
+npm test
+npm run check
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.
@@ -50,8 +57,8 @@ Todo código de producción se escribe con Test-Driven Development, comportamien
 
 ### Integración
 
-- Nunca hagas push directo a `develop` ni a `main`.
-- Cada tarea se desarrolla en su propia rama, que sale de `develop`, y se integra por pull request.
+- Nunca hagas push directo a `main`. A `develop` solo se hace push directo en los [cambios menores](CONTRIBUTING.md#cambios-menores) (erratas, comentarios o ajustes mínimos de formato o documentación), tras un `pull` previo y sin conflictos de fusión; cualquier otro cambio va por rama y pull request.
+- Cada tarea se desarrolla en su propia rama, que sale de `develop`, y se integra por pull request contra `develop`. Nunca abras una pull request de una rama de trabajo contra `main`: `main` solo recibe versiones finales desde `develop`.
 - Antes de integrar, actualiza la rama con `develop` y vuelve a pasar la CI. Solo se integra con la CI en verde y la aprobación del revisor asignado, que siempre es una persona distinta del autor.
 
 ### Definition of Done
@@ -77,6 +84,7 @@ La planificación del Sprint (historias, tareas, responsables, revisores y depen
 
 ### Diseño
 
+- Para decisiones de diseño o desarrollo del frontend, consulta [las referencias de interfaz](docs/ui-references/README.md) y aplica las skills pertinentes, incluida `skills/ui-from-image/SKILL.md`. Los ADR prevalecen sobre las imágenes; para proveedores, consulta también [su diseño](docs/ui/hu09-gestion-proveedores.md).
 - Implementa solo lo que piden los criterios de aceptación; nada de código especulativo para casos futuros.
 - No añadas dependencias sin justificarlo en la pull request.
 - Cuando dos módulos de tareas distintas intercambian datos, la interfaz (qué datos se pasan y si van enmascarados o no) se acuerda antes y se cubre con una prueba de contrato. No implementes código de otra tarea: avisa a su responsable.

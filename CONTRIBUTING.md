@@ -53,7 +53,10 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
 
 ### Cambios menores
 
-Los cambios muy pequeños, como erratas, comentarios o formato, no necesitan issue, pero sí una rama y una pull request aprobada por una persona del equipo distinta de quien la ha escrito.
+Para modificaciones muy puntuales, como correcciones ortográficas, actualización de comentarios o ajustes mínimos de formato o documentación, no es necesario crear una rama separada ni abrir una pull request. En estos casos, puedes hacer push directamente a la rama `develop`, siempre que se cumplan estrictamente estas dos condiciones:
+
+- Debes realizar un `pull` previo para asegurar que tu entorno local está sincronizado con los últimos cambios.
+- Los cambios no deben generar ningún conflicto de fusión (merge conflicts) con el código existente.
 
 ## Convención de commits
 
@@ -95,15 +98,31 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 
 | Rama | Propósito |
 | :--- | :--- |
-| `main` | Rama estable. Solo recibe cambios desde `develop` mediante pull request. |
-| `develop` | Rama de integración. Recibe las ramas de trabajo mediante pull requests aprobadas por el revisor asignado. |
+| `main` | Solo contiene versiones finales publicadas. Únicamente recibe cambios desde `develop`, mediante una pull request, al publicar una versión. Nunca se abre una pull request de una rama de trabajo contra `main`. |
+| `develop` | Rama de desarrollo. Contiene solo cambios que funcionan: recibe las ramas de trabajo mediante pull requests aprobadas por el revisor asignado y con la CI en verde, y los [cambios menores](#cambios-menores) por push directo. |
+
+### Publicar una versión
+
+1. Comprueba que `develop` tiene todo lo que entra en la versión y que la CI pasa.
+2. En una rama desde `develop`, renombra `Unreleased` en el [changelog](CHANGELOG.md) con la versión ([Semantic Versioning](https://semver.org/lang/es/)) y la fecha, e intégrala en `develop` como cualquier otro cambio.
+3. Abre una pull request de `develop` a `main` con el título `chore: release vX.Y.Z`. Tras la aprobación, haz merge sin borrar `develop`.
+4. Etiqueta el merge en `main` con la versión:
+
+   ```bash
+   git checkout main
+   git pull origin main
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
 
 ### Comandos de verificación
 
-<!-- Pendiente: completar cuando se decida el stack. -->
-
 ```bash
-{{comando que ejecuta los tests, linters o build}}
+npm ci              # instala las dependencias fijadas
+npm run typecheck   # comprueba los tipos del código y de las pruebas
+npm test            # ejecuta las pruebas unitarias con Vitest
+npm run check       # comprueba tipos y pruebas
+npm run compile     # compila la extensión en out/
 ```
 
-{{Qué comprueba cada comando y qué necesita estar en marcha antes.}}
+Solo hace falta Node.js 20 o superior. Las pruebas unitarias no arrancan VS Code.

@@ -2,7 +2,7 @@
 
 Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reglas que no se ven leyendo el código. Solo cubre lo que cambia poco y se revisa de vez en cuando, no en cada cambio.
 
-> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). Las secciones marcadas como pendientes se completan cuando se decida el stack y exista código.
+> **Estado:** borrador derivado del [Documento General de Requisitos](Documento%20General%20de%20Requisitos.md). El stack de la extensión está fijado en [ADR-001](adr/001-stack-extension.md); las secciones marcadas como pendientes se completan a medida que exista código.
 
 ## Visión general
 
@@ -22,19 +22,28 @@ Las decisiones y su estado están en los [ADRs](adr/).
 
 ## Mapa del código
 
-<!-- Pendiente: completar cuando exista código. -->
-
 ```text
 AURA/
 ├── README.md               # Visión general del proyecto
 ├── CONTRIBUTING.md         # Flujo de trabajo y convención de commits
 ├── AGENTS.md               # Instrucciones para agentes de IA
+├── GLOSSARY.md             # Vocabulario del dominio
+├── package.json            # Scripts y dependencias (TypeScript, Vitest)
 ├── docs/
 │   ├── Documento General de Requisitos.md
 │   ├── architecture.md     # Este documento
+│   ├── patrones-de-secretos.md  # Catálogo de patrones y sus límites
+│   ├── investigacion/      # Notas de investigación con sus fuentes
+│   ├── ui/                 # Diseño de las vistas de la extensión
 │   └── adr/                # Decisiones de arquitectura
-└── {{carpeta}}/            # {{Qué contiene}}
+└── src/
+    ├── chat/               # Comunicación HTTPS con el proveedor de IA
+    ├── extension.ts        # Activación de la extensión
+    ├── persistence/        # Acceso a la base de datos local (único módulo que la toca)
+    └── masking/            # Catálogo de patrones de detección
 ```
+
+Los tests viven junto al código que prueban, con el sufijo `.test.ts`.
 
 ## Módulos
 
@@ -50,7 +59,7 @@ CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-
 
 ### Enmascaramiento de secretos
 
-Detecta credenciales y datos sensibles mediante patrones y los sustituye antes del envío (RF-11). Mantiene un mapeo temporal para revertir el enmascarado en la respuesta local (RF-12) y genera el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
+El flujo de envío debe pasar el prompt por [`maskSecrets`](../src/masking/mask-secrets.ts) antes de entregarlo al proveedor (RF-11). Esta función devuelve el tipo `MaskedText` que aceptan el transporte y la persistencia. El catálogo y sus límites están en [patrones-de-secretos.md](patrones-de-secretos.md). El módulo de enmascaramiento también contempla el mapeo para la reversión local (RF-12) y el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
 
 ### Optimización de prompts
 
@@ -64,13 +73,36 @@ Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-
 
 Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
 
+La persistencia vive en `src/persistence/chatStore.ts` (`ChatStore`), el único módulo que accede a la base de datos (ADR-003). Guarda los chats en un fichero SQLite dentro del almacenamiento global de la extensión y lo vuelca a disco tras cada escritura, mediante un fichero temporal que se renombra, para no perder ni corromper datos si VS Code se cierra de golpe.
+
+Los prompts y las respuestas se guardan **enmascarados, no cifrados**: `ChatStore` solo acepta el tipo `MaskedText`, que produce el módulo de enmascaramiento, así que el valor real de un secreto nunca llega al fichero (RNF-01). Los títulos de los chats también son `MaskedText`. El mapeo para desenmascarar queda fuera de SQLite; su almacenamiento está propuesto en ADR-004 y ADR-005, aún sin implementar. Al borrar un chat se borran sus mensajes y SQLite sobrescribe con ceros el contenido eliminado (`secure_delete`); borrar también su mapeo queda pendiente de ese trabajo.
+
+#### Contrato de envío al proveedor (HU02-T01)
+
+El llamador usa `sendPrompt({ provider, model, prompt }, credentials)`, de [src/chat/sendPrompt.ts](../src/chat/sendPrompt.ts). Entrega el modelo seleccionado y un `MaskedText` producido por el enmascarado local. El tipo conserva la marca del prompt durante la compilación. Es responsabilidad del llamador obtenerlo del módulo de enmascarado antes de invocar el envío.
+
+El adaptador de catálogo de confianza entrega juntos el identificador del proveedor y su `chatCompletionsUrl`. La URL pertenece al proveedor identificado y procede del catálogo del equipo. El texto del chat y las entradas libres del usuario no son fuentes válidas de esa URL. El lector de credenciales ofrece `getApiKey(providerId)` y devuelve la clave de ese proveedor para una sola petición. La firma coincide con la propuesta de HU09-T04 en la [PR #30](https://github.com/candeladavila/AURA/pull/30).
+
+El transporte utiliza el formato Chat Completions. Envía un POST por HTTPS con el modelo y un mensaje de usuario, y devuelve el texto de `choices[0].message.content`. Rechaza redirecciones para que el prompt y la autorización solo se envíen al destino seleccionado. La respuesta llega al llamador como texto pendiente del tratamiento local que corresponda. [Referencia del formato](https://platform.openai.com/docs/api-reference/chat/create)
+
+Ante un fallo, la promesa se rechaza con un `ProviderError` de mensaje fijo. El código permite al llamador distinguir el motivo.
+
+| Código | Motivo |
+| --- | --- |
+| `ENDPOINT` | La URL es inválida, contiene credenciales o carece de HTTPS. |
+| `AUTHENTICATION` | La clave falta, el almacén no puede entregarla o el proveedor responde 401 o 403. |
+| `NETWORK` | Falla la conexión, se rechaza una redirección o se interrumpe la lectura. |
+| `PROVIDER` | El proveedor devuelve otro estado de error o una respuesta sin el texto esperado. |
+
+La [prueba de contrato](../src/chat/sendPrompt.test.ts) verifica la petición y la respuesta a través de `fetch` con un proveedor simulado. HU02-T03 puede usar la misma entrada para probar el flujo del chat. La implementación de HU02-T01 no escribe logs ni guarda prompts, respuestas o claves.
+
 ### Auditoría e historial
 
 Registra los secretos interceptados (RF-14) y cada petición procesada con fecha, modelo, tokens y resumen de detecciones, con filtros (RF-15).
 
 ### Interfaz de la extensión
 
-Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11).
+Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11). Las vistas de gestión usan componentes nativos dentro de un contenedor AURA en la barra de actividad ([ADR-008](adr/008-componentes-nativos-para-vistas.md)). El diseño de la vista de proveedores está en [`ui/hu09-gestion-proveedores.md`](ui/hu09-gestion-proveedores.md).
 
 ## Flujos de datos
 
