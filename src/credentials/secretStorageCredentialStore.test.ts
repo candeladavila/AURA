@@ -70,3 +70,31 @@ describe("proveedor sin clave (CP-04)", () => {
     await expect(store.deleteApiKey("openai")).resolves.toBeUndefined();
   });
 });
+
+const ANTHROPIC_KEY = "sk-ant-test-FAKE-" + "00000000000e5f6";
+
+describe("listar proveedores con clave (CP-05)", () => {
+  it("devuelve una lista vacía si no hay ninguna clave", async () => {
+    await expect(store.listProvidersWithKey()).resolves.toEqual([]);
+  });
+
+  it("devuelve solo los identificadores, ordenados, sin ninguna clave", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+    await store.saveApiKey("anthropic", ANTHROPIC_KEY);
+
+    const providers = await store.listProvidersWithKey();
+
+    expect(providers).toEqual(["anthropic", "openai"]);
+    for (const id of providers) {
+      expect(id).not.toContain(OPENAI_KEY);
+      expect(id).not.toContain(ANTHROPIC_KEY);
+    }
+  });
+
+  it("no repite un proveedor al sustituir su clave", async () => {
+    await store.saveApiKey("openai", OPENAI_KEY);
+    await store.saveApiKey("openai", OTHER_OPENAI_KEY);
+
+    await expect(store.listProvidersWithKey()).resolves.toEqual(["openai"]);
+  });
+});
