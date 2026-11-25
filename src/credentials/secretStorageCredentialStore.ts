@@ -1,5 +1,6 @@
 import type * as vscode from "vscode";
 import type { CredentialStore } from "./credentialStore";
+import { maskApiKey } from "./maskApiKey";
 
 /** Parte de `SecretStorage` que usa el almacén, para poder probarlo con un doble. */
 export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "delete">;
@@ -18,19 +19,20 @@ export class SecretStorageCredentialStore implements CredentialStore {
     return this.secrets.get(keyFor(providerId));
   }
 
-  async deleteApiKey(_providerId: string): Promise<void> {
-    throw new Error("No implementado");
+  async deleteApiKey(providerId: string): Promise<void> {
+    await this.secrets.delete(keyFor(providerId));
   }
 
-  async hasApiKey(_providerId: string): Promise<boolean> {
-    throw new Error("No implementado");
+  async hasApiKey(providerId: string): Promise<boolean> {
+    return (await this.getApiKey(providerId)) !== undefined;
   }
 
   async listProvidersWithKey(): Promise<string[]> {
     throw new Error("No implementado");
   }
 
-  async getMaskedApiKey(_providerId: string): Promise<string | undefined> {
-    throw new Error("No implementado");
+  async getMaskedApiKey(providerId: string): Promise<string | undefined> {
+    const apiKey = await this.getApiKey(providerId);
+    return apiKey === undefined ? undefined : maskApiKey(apiKey);
   }
 }
