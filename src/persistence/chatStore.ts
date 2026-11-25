@@ -127,7 +127,8 @@ export class ChatStore {
       throw error;
     }
     await this.flush();
-    return { ...input, id, chatId, createdAt: new Date(now) };
+    const { role, content, requestId } = input;
+    return { id, chatId, role, content, createdAt: new Date(now), ...(requestId === undefined ? {} : { requestId }) };
   }
 
   async deleteChat(chatId: string): Promise<void> {

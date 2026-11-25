@@ -5,22 +5,31 @@ import { matchSecrets, SECRET_PATTERNS } from "./secret-patterns";
 export type MaskedText = string & { readonly __brand: "MaskedText" };
 
 const requestMarker = /<SECRET_[0-9a-f-]{36}_[1-9][0-9]*>/g;
-const sequentialMarker = /<SECRET_[1-9][0-9]*>/g;
 type Range = { start: number; end: number };
+type Markers = {
+  pattern: RegExp;
+  format: (number: number) => string;
+  remember?: (marker: string, value: string) => void;
+  known?: { ranges: Range[]; markersByValue: ReadonlyMap<string, string> };
+};
+
+const sequentialMarkers: Markers = {
+  pattern: /<SECRET_[1-9][0-9]*>/g,
+  format: (number) => `<SECRET_${number}>`,
+};
 
 export function maskSecrets(text: string): MaskedText {
-  return maskRanges(text, (number) => `<SECRET_${number}>`, sequentialMarker);
+  return maskRanges(text, sequentialMarkers);
 }
 
 export function maskRequest(text: string) {
   const requestId = randomUUID();
   const mapping = new Map<string, string>();
-  const content = maskRanges(
-    text,
-    (number) => `<SECRET_${requestId}_${number}>`,
-    requestMarker,
-    (marker, value) => mapping.set(marker, value),
-  );
+  const content = maskRanges(text, {
+    pattern: requestMarker,
+    format: (number) => `<SECRET_${requestId}_${number}>`,
+    remember: (marker, value) => mapping.set(marker, value),
+  });
   return { requestId, content, mapping };
 }
 
@@ -40,19 +49,13 @@ export function maskReply(text: string, mapping: ReadonlyMap<string, string>): M
       start = text.indexOf(value, start + 1);
     }
   }
-  return maskRanges(text, (number) => `<SECRET_${number}>`, sequentialMarker, undefined, {
-    ranges: knownRanges,
-    markersByValue,
+  return maskRanges(text, {
+    ...sequentialMarkers,
+    known: { ranges: knownRanges, markersByValue },
   });
 }
 
-function maskRanges(
-  text: string,
-  createMarker: (number: number) => string,
-  markerPattern: RegExp,
-  remember?: (marker: string, value: string) => void,
-  known?: { ranges: Range[]; markersByValue: ReadonlyMap<string, string> },
-): MaskedText {
+function maskRanges(text: string, { pattern, format, remember, known }: Markers): MaskedText {
   const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) => matchSecrets(pattern, text));
   if (known) {
     for (const range of known.ranges) matches.push(range);
@@ -71,7 +74,7 @@ function maskRanges(
     }
   }
 
-  const existingMarkers = new Set(text.match(markerPattern));
+  const existingMarkers = new Set(text.match(pattern));
   const parts: string[] = [];
   let cursor = 0;
   let nextNumber = 1;
@@ -80,7 +83,7 @@ function maskRanges(
     let marker = known?.markersByValue.get(value);
     if (marker === undefined) {
       do {
-        marker = createMarker(nextNumber++);
+        marker = format(nextNumber++);
       } while (existingMarkers.has(marker));
     }
     remember?.(marker, value);

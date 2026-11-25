@@ -5,7 +5,7 @@ import type { ChatStore, Chat, Message } from "../persistence/chatStore";
 type DisplayMessage = Omit<Message, "content"> & { content: string };
 
 export class ChatHistory {
-  private pending: Promise<unknown> = Promise.resolve();
+  private pending = Promise.resolve();
 
   constructor(
     private readonly database: ChatStore,
@@ -50,8 +50,8 @@ export class ChatHistory {
   }
 
   private run<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.pending.then(operation, operation);
-    this.pending = result;
+    const result = this.pending.then(operation);
+    this.pending = result.then(() => undefined, () => undefined);
     return result;
   }
 }
