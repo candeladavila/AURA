@@ -21,7 +21,11 @@ export interface Message {
   role: MessageRole;
   content: MaskedText;
   createdAt: Date;
+  requestId?: string;
 }
+
+type NewMessage = Pick<Message, "role" | "content" | "requestId">;
+type ChatRow = [id: string, title: MaskedText, createdAt: number, lastActivityAt: number];
 
 export interface ChatStoreOptions {
   /** Reloj en milisegundos; por defecto, `Date.now`. */
@@ -40,10 +44,15 @@ const SCHEMA = `
     chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
     role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
     content TEXT NOT NULL,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    request_id TEXT
   );
   CREATE INDEX IF NOT EXISTS messages_by_chat ON messages(chat_id, id);
 `;
+
+function toChat([id, title, createdAt, lastActivityAt]: ChatRow): Chat {
+  return { id, title, createdAt: new Date(createdAt), lastActivityAt: new Date(lastActivityAt) };
+}
 
 /**
  * `secure_delete` sobrescribe con ceros el contenido borrado, para que un chat
@@ -76,6 +85,10 @@ export class ChatStore {
     const db = new SQL.Database(existing);
     applyPragmas(db);
     db.exec(SCHEMA);
+    const columns = db.exec("PRAGMA table_info(messages)")[0]?.values ?? [];
+    if (!columns.some(([, name]) => name === "request_id")) {
+      db.run("ALTER TABLE messages ADD COLUMN request_id TEXT");
+    }
     return new ChatStore(db, filePath, options.now ?? Date.now);
   }
 
@@ -97,18 +110,21 @@ export class ChatStore {
     return chat;
   }
 
-  async appendMessage(chatId: string, input: { role: MessageRole; content: MaskedText }): Promise<Message> {
+  async appendMessage(chatId: string, input: NewMessage): Promise<Message> {
     const now = this.now();
     let id: number;
     this.db.run("BEGIN");
     try {
-      this.db.run("INSERT INTO messages (chat_id, role, content, created_at) VALUES (?, ?, ?, ?)", [
+      this.db.run("INSERT INTO messages (chat_id, role, content, created_at, request_id) VALUES (?, ?, ?, ?, ?)", [
         chatId,
         input.role,
         input.content,
         now,
+        input.requestId ?? null,
       ]);
-      id = this.db.exec("SELECT last_insert_rowid()")[0].values[0][0] as number;
+      const inserted = this.db.exec("SELECT last_insert_rowid()")[0]?.values[0]?.[0];
+      if (typeof inserted !== "number") throw new Error("No se pudo obtener el mensaje guardado.");
+      id = inserted;
       this.db.run("UPDATE chats SET last_activity_at = ? WHERE id = ?", [now, chatId]);
       this.db.run("COMMIT");
     } catch (error) {
@@ -116,7 +132,8 @@ export class ChatStore {
       throw error;
     }
     await this.flush();
-    return { id, chatId, role: input.role, content: input.content, createdAt: new Date(now) };
+    const { role, content, requestId } = input;
+    return { id, chatId, role, content, createdAt: new Date(now), ...(requestId === undefined ? {} : { requestId }) };
   }
 
   async deleteChat(chatId: string): Promise<void> {
@@ -125,26 +142,30 @@ export class ChatStore {
   }
 
   listChats(): Chat[] {
-    return this.query<[string, MaskedText, number, number]>(
+    return this.query<ChatRow>(
       "SELECT id, title, created_at, last_activity_at FROM chats ORDER BY last_activity_at DESC, created_at DESC, rowid DESC",
-    ).map(([id, title, createdAt, lastActivityAt]) => ({
-      id,
-      title,
-      createdAt: new Date(createdAt),
-      lastActivityAt: new Date(lastActivityAt),
-    }));
+    ).map(toChat);
+  }
+
+  getChat(chatId: string): Chat | undefined {
+    const [row] = this.query<ChatRow>(
+      "SELECT id, title, created_at, last_activity_at FROM chats WHERE id = ?",
+      [chatId],
+    );
+    return row === undefined ? undefined : toChat(row);
   }
 
   getMessages(chatId: string): Message[] {
-    return this.query<[number, string, MessageRole, string, number]>(
-      "SELECT id, chat_id, role, content, created_at FROM messages WHERE chat_id = ? ORDER BY id",
+    return this.query<[number, string, MessageRole, string, number, string | null]>(
+      "SELECT id, chat_id, role, content, created_at, request_id FROM messages WHERE chat_id = ? ORDER BY id",
       [chatId],
-    ).map(([id, messageChatId, role, content, createdAt]) => ({
+    ).map(([id, messageChatId, role, content, createdAt, requestId]) => ({
       id,
       chatId: messageChatId,
       role,
       content: content as MaskedText,
       createdAt: new Date(createdAt),
+      ...(requestId === null ? {} : { requestId }),
     }));
   }
 

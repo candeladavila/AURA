@@ -37,11 +37,11 @@ AURA/
 │   ├── ui/                 # Diseño de las vistas de la extensión
 │   └── adr/                # Decisiones de arquitectura
 └── src/
-    ├── chat/               # Comunicación HTTPS con el proveedor de IA
+    ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
     ├── credentials/        # Almacén cifrado de API Keys sobre SecretStorage y su enmascarado (ADR-007)
     ├── persistence/        # Acceso a la base de datos local (único módulo que la toca)
-    └── masking/            # Catálogo de patrones de detección
+    └── masking/            # Enmascarado local y almacenamiento seguro de mapeos
 ```
 
 Los tests viven junto al código que prueban, con el sufijo `.test.ts`.
@@ -60,7 +60,7 @@ CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-
 
 ### Enmascaramiento de secretos
 
-El flujo de envío debe pasar el prompt por [`maskSecrets`](../src/masking/mask-secrets.ts) antes de entregarlo al proveedor (RF-11). Esta función devuelve el tipo `MaskedText` que aceptan el transporte y la persistencia. El catálogo y sus límites están en [patrones-de-secretos.md](patrones-de-secretos.md). El módulo de enmascaramiento también contempla el mapeo para la reversión local (RF-12) y el informe de vulnerabilidades que acompaña a la respuesta (RF-13).
+El envío y la persistencia reciben `MaskedText` después del enmascarado local (RF-11). El flujo de chat obtiene ese texto mediante `ChatHistory.savePrompt`, que conserva el mapeo por petición para el desenmascarado local (RF-12). [`maskSecrets`](../src/masking/mask-secrets.ts) permite enmascarar texto sin crear un mapeo. El catálogo y sus límites están en [patrones-de-secretos.md](patrones-de-secretos.md).
 
 ### Optimización de prompts
 
@@ -76,7 +76,18 @@ Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conv
 
 La persistencia vive en `src/persistence/chatStore.ts` (`ChatStore`), el único módulo que accede a la base de datos (ADR-003). Guarda los chats en un fichero SQLite dentro del almacenamiento global de la extensión y lo vuelca a disco tras cada escritura, mediante un fichero temporal que se renombra, para no perder ni corromper datos si VS Code se cierra de golpe.
 
-Los prompts y las respuestas se guardan **enmascarados, no cifrados**: `ChatStore` solo acepta el tipo `MaskedText`, que produce el módulo de enmascaramiento, así que el valor real de un secreto nunca llega al fichero (RNF-01). Los títulos de los chats también son `MaskedText`. El mapeo para desenmascarar queda fuera de SQLite; su almacenamiento está propuesto en ADR-004 y ADR-005, aún sin implementar. Al borrar un chat se borran sus mensajes y SQLite sobrescribe con ceros el contenido eliminado (`secure_delete`); borrar también su mapeo queda pendiente de ese trabajo.
+SQLite guarda los títulos, los prompts y las respuestas como `MaskedText`, junto con el identificador de petición de cada mensaje que lo tenga. Al borrar un chat, SQLite borra sus mensajes y sobrescribe con ceros el contenido eliminado (`secure_delete`). El [almacén de mapeos](../src/masking/secretMapStore.ts) guarda los valores originales en `SecretStorage`, agrupados por chat y petición ([ADR-004](adr/004-almacen-de-credenciales.md), [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md)).
+
+#### Contrato del historial con enmascarado (HU03-T03)
+
+La activación de la extensión entrega [`ChatHistory`](../src/chat/chatHistory.ts) al consumidor del chat.
+
+- `savePrompt(chatId, text)` lee primero el mapeo del chat y enmascara con el catálogo y los valores conocidos, incluso pegados a otras letras. Los valores repetidos reciben marcadores de la nueva petición, sin reutilizar los anteriores. Guarda el mapeo (también si está vacío) antes de registrar el mensaje y devuelve el prompt enmascarado para el envío junto con su `requestId`.
+- `saveReply(chatId, requestId, text)` guarda la respuesta enmascarada asociada a la misma petición. Aplica el catálogo y cubre también los valores conocidos de todo el chat que la respuesta repita literalmente, incluso pegados a otras letras. Si un valor figura en varias peticiones, prioriza su marcador en la petición actual; los marcadores ajenos siguen sin restaurarse en ese mensaje. Rechaza las respuestas pendientes cuyo mapeo se haya borrado o caducado, incluso si el plazo vence durante la lectura del almacén seguro, antes de guardarlas o devolverlas para reutilización.
+- `getMaskedMessages(chatId)` devuelve el historial apto para el proveedor. `getMessagesForDisplay(chatId)` reconstruye el texto para la vista local y conserva los marcadores ajenos a la petición. El historial sigue mostrando marcadores si el mapeo falta, caducó o no puede leerse.
+- `deleteChat(chatId)` borra primero el mapeo y luego el chat. `clearMapping(chatId)` permite borrar solo el mapeo de inmediato.
+
+La última escritura de un mensaje determina la actividad del chat. Los mapeos caducados se eliminan al arrancar, cada hora con la extensión activa y antes de que el chat vuelva a registrar actividad o a recuperar su texto original. La vista, los avisos de RNF-13 y el borrado asociado a la cuenta requieren sus flujos de integración. La [prueba de contrato](../src/chat/chatHistory.test.ts) comprueba el envío con un proveedor simulado y el historial al reabrir SQLite.
 
 #### Contrato de envío al proveedor (HU02-T01)
 
@@ -110,12 +121,12 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 ### Envío de un prompt
 
 1. El desarrollador escribe un prompt en la extensión.
-2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo temporal.
+2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo cifrado por petición, asociado al chat.
 3. El optimizador transforma el prompt y conserva el original.
 4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
-6. La respuesta vuelve a la extensión, se revierte el enmascarado donde haga falta y se adjunta el informe de secretos y vulnerabilidades.
-7. Se registran la petición en el historial y los secretos interceptados en la auditoría, sin valores en claro (RNF-01).
+6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades.
+7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.
 
 ## Interfaces externas
 

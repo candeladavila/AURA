@@ -16,7 +16,14 @@
   "activationEvents": [
     "onStartupFinished"
   ],
-  "contributes": {},
+  "contributes": {
+    "commands": [
+      {
+        "command": "aura.testOpenAIConnectivity",
+        "title": "AURA: Probar conexión con OpenAI"
+      }
+    ]
+  },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",

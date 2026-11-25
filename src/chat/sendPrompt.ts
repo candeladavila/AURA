@@ -91,3 +91,56 @@ export async function sendPrompt(
   });
   return readReplyText(body);
 }
+
+export async function validateConnectivity(
+  provider: { readonly id: string; readonly modelsUrl: string },
+  credentials: CredentialReader | { readonly apiKey: string },
+): Promise<"valid" | "invalid" | "network_error" | "provider_error"> {
+  const endpoint = parseEndpoint(provider.modelsUrl);
+  const key = "apiKey" in credentials
+    ? await readApiKey({ getApiKey: async () => credentials.apiKey }, provider.id)
+    : await readApiKey(credentials, provider.id);
+  let response: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
+  try {
+    response = await fetch(endpoint, {
+      redirect: "error",
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${key}` },
+    });
+  } catch {
+    return "network_error";
+  } finally {
+    clearTimeout(timeout);
+  }
+  void response.body?.cancel().catch(() => {});
+  if (response.status === 401 || response.status === 403) return "invalid";
+  return response.ok ? "valid" : "provider_error";
+}
+
+/** Integración provisional hasta que el catálogo y el almacén de proveedores estén disponibles. */
+export async function runConnectivityCheck(deps: {
+  secrets: { get(key: string): PromiseLike<string | undefined> };
+  show(result: "valid" | "invalid" | "network_error" | "provider_error" | "credential_error" | "empty_key"): void;
+  prompt?: () => PromiseLike<string | undefined>;
+}): Promise<void> {
+  try {
+    let key = await deps.secrets.get("aura.apiKey.openai");
+    if (!key && deps.prompt) {
+      key = await deps.prompt();
+      if (key === undefined) return;
+      if (!key.trim()) {
+        deps.show("empty_key");
+        return;
+      }
+    }
+    const result = await validateConnectivity(
+      { id: "openai", modelsUrl: "https://api.openai.com/v1/models" },
+      { apiKey: key ?? "" },
+    );
+    deps.show(result);
+  } catch {
+    deps.show("credential_error");
+  }
+}

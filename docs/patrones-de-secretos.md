@@ -84,3 +84,5 @@ En una herramienta de seguridad se prefieren los falsos positivos: enmascarar de
 Un mismo tramo puede coincidir con varios patrones. Por ejemplo, una clave de OpenAI entre comillas asignada a `api_key` puede coincidir con `openai-api-key` y con `generic-quoted-assignment`. [`maskSecrets(text)`](../src/masking/mask-secrets.ts) aplica el catálogo al texto original, combina los tramos que se solapan y sustituye cada tramo resultante por un marcador.
 
 Los marcadores siguen el formato `<SECRET_1>`, `<SECRET_2>`, etc., en orden de aparición. La función omite los números de marcadores ya presentes en el texto y conserva íntegro el contenido fuera de las coincidencias. Devuelve únicamente el texto procesado y se ejecuta en local.
+
+El flujo reversible de chat usa `<SECRET_{idPetición}_{n}>`, con un identificador aleatorio por petición y un ordinal por tramo. El desenmascarado resuelve coincidencias exactas dentro de la petición del mensaje. El [contrato del historial](architecture.md#contrato-del-historial-con-enmascarado-hu03-t03) describe dónde se conserva el mapeo y cómo se aplica al mostrar el chat.
