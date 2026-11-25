@@ -55,3 +55,18 @@ describe("sustituir (CP-02)", () => {
     expect([...secrets.entries.values()].some((value) => value.includes(OPENAI_KEY))).toBe(false);
   });
 });
+
+describe("proveedor sin clave (CP-04)", () => {
+  it("getApiKey y getMaskedApiKey devuelven undefined", async () => {
+    await expect(store.getApiKey("openai")).resolves.toBeUndefined();
+    await expect(store.getMaskedApiKey("openai")).resolves.toBeUndefined();
+  });
+
+  it("hasApiKey devuelve false", async () => {
+    await expect(store.hasApiKey("openai")).resolves.toBe(false);
+  });
+
+  it("deleteApiKey no falla", async () => {
+    await expect(store.deleteApiKey("openai")).resolves.toBeUndefined();
+  });
+});
