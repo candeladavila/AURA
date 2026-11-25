@@ -32,6 +32,14 @@ export class SecretMapStore {
     return maskReply(text, new Map(mappings.get(requestId)));
   }
 
+  async delete(chatId: string): Promise<void> {
+    try {
+      await this.storage.delete(keyForChat(chatId));
+    } catch {
+      throw new Error("No se pudo borrar el mapeo del chat.");
+    }
+  }
+
   private async read(chatId: string): Promise<ChatMappings> {
     try {
       const serialized = await this.storage.get(keyForChat(chatId));

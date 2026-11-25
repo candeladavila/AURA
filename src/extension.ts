@@ -4,7 +4,9 @@ import { ChatHistory } from "./chat/chatHistory";
 import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
 
-let chatStore: ChatStore | undefined;
+const cleanupIntervalMs = 60 * 60 * 1000;
+let chatHistory: ChatHistory | undefined;
+let cleanupTimer: NodeJS.Timeout | undefined;
 
 type ActivationContext = {
   globalStorageUri: Pick<vscode.Uri, "fsPath">;
@@ -12,11 +14,20 @@ type ActivationContext = {
 };
 
 export async function activate(context: ActivationContext): Promise<ChatHistory> {
-  chatStore = await ChatStore.open(join(context.globalStorageUri.fsPath, "aura.sqlite"));
-  return new ChatHistory(chatStore, new SecretMapStore(context.secrets));
+  const chatStore = await ChatStore.open(join(context.globalStorageUri.fsPath, "aura.sqlite"));
+  const history = new ChatHistory(chatStore, new SecretMapStore(context.secrets));
+  await history.clearExpiredMappings();
+  chatHistory = history;
+  cleanupTimer = setInterval(() => {
+    void history.clearExpiredMappings().catch(() => undefined);
+  }, cleanupIntervalMs).unref();
+  return history;
 }
 
 export async function deactivate(): Promise<void> {
-  await chatStore?.close();
-  chatStore = undefined;
+  clearInterval(cleanupTimer);
+  cleanupTimer = undefined;
+  const history = chatHistory;
+  chatHistory = undefined;
+  await history?.close();
 }

@@ -3,6 +3,7 @@ import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message } from "../persistence/chatStore";
 
 type DisplayMessage = Omit<Message, "content"> & { content: string };
+const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
 export class ChatHistory {
   private pending = Promise.resolve();
@@ -18,9 +19,9 @@ export class ChatHistory {
 
   savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
     return this.run(async () => {
-      if (!this.database.listChats().some((chat) => chat.id === chatId)) {
-        throw new Error("El chat no existe.");
-      }
+      const chat = this.findChat(chatId);
+      if (!chat) throw new Error("El chat no existe.");
+      await this.discardExpiredMapping(chat);
       const { requestId, content } = await this.secretMaps.maskPrompt(chatId, text);
       const message = await this.database.appendMessage(chatId, { role: "user", content, requestId });
       return { ...message, requestId };
@@ -29,9 +30,14 @@ export class ChatHistory {
 
   saveReply(chatId: string, requestId: string, text: string): Promise<Message> {
     return this.run(async () => {
-      if (!this.database.getMessages(chatId).some((message) => message.role === "user" && message.requestId === requestId)) {
+      const chat = this.findChat(chatId);
+      const belongsToChat = this.database.getMessages(chatId).some(
+        (message) => message.role === "user" && message.requestId === requestId,
+      );
+      if (!chat || !belongsToChat) {
         throw new Error("La petición no pertenece al chat.");
       }
+      await this.discardExpiredMapping(chat);
       const content = await this.secretMaps.maskReply(chatId, requestId, text);
       return this.database.appendMessage(chatId, { role: "assistant", content, requestId });
     });
@@ -44,9 +50,45 @@ export class ChatHistory {
   getMessagesForDisplay(chatId: string): Promise<DisplayMessage[]> {
     return this.run(async () => {
       const messages = this.database.getMessages(chatId);
+      const chat = this.findChat(chatId);
+      if (!chat || messages.length === 0) return messages;
+      if (this.isExpired(chat)) {
+        await this.secretMaps.delete(chatId).catch(() => undefined);
+        return messages;
+      }
       const restore = await this.secretMaps.loadRestorer(chatId);
       return messages.map((message) => ({ ...message, content: restore(message.requestId, message.content) }));
     });
+  }
+
+  clearExpiredMappings(): Promise<void> {
+    return this.run(async () => {
+      const expired = this.database.listChats().filter((chat) => this.isExpired(chat));
+      await Promise.allSettled(expired.map(({ id }) => this.secretMaps.delete(id)));
+    });
+  }
+
+  deleteChat(chatId: string): Promise<void> {
+    return this.run(async () => {
+      await this.secretMaps.delete(chatId);
+      await this.database.deleteChat(chatId);
+    });
+  }
+
+  close(): Promise<void> {
+    return this.run(() => this.database.close());
+  }
+
+  private findChat(chatId: string): Chat | undefined {
+    return this.database.listChats().find(({ id }) => id === chatId);
+  }
+
+  private isExpired(chat: Chat): boolean {
+    return Date.now() - chat.lastActivityAt.getTime() >= retentionMs;
+  }
+
+  private async discardExpiredMapping(chat: Chat): Promise<void> {
+    if (this.isExpired(chat)) await this.secretMaps.delete(chat.id);
   }
 
   private run<T>(operation: () => Promise<T>): Promise<T> {
