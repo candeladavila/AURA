@@ -22,13 +22,23 @@ export function maskSecrets(text: string): MaskedText {
   return maskRanges(text, sequentialMarkers);
 }
 
-export function maskRequest(text: string) {
+export function maskRequest(text: string, knownValues: Iterable<string> = []) {
+  const knownRanges: Range[] = [];
+  for (const value of new Set(knownValues)) {
+    if (value.length === 0) continue;
+    let start = text.indexOf(value);
+    while (start !== -1) {
+      knownRanges.push({ start, end: start + value.length });
+      start = text.indexOf(value, start + 1);
+    }
+  }
   const requestId = randomUUID();
   const mapping = new Map<string, string>();
   const content = maskRanges(text, {
     pattern: requestMarker,
     format: (number) => `<SECRET_${requestId}_${number}>`,
     remember: (marker, value) => mapping.set(marker, value),
+    known: { ranges: knownRanges, markersByValue: new Map() },
   });
   return { requestId, content, mapping };
 }
