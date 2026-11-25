@@ -23,6 +23,7 @@
   },
   "include": [
     "src/chat",
-    "src/masking"
+    "src/masking",
+    "src/providers"
   ]
 }
