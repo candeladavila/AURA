@@ -94,10 +94,12 @@ export async function sendPrompt(
 
 export async function validateConnectivity(
   provider: { readonly id: string; readonly modelsUrl: string },
-  credentials: CredentialReader,
+  credentials: CredentialReader | { readonly apiKey: string },
 ): Promise<"valid" | "invalid" | "network_error" | "provider_error"> {
   const endpoint = parseEndpoint(provider.modelsUrl);
-  const key = await readApiKey(credentials, provider.id);
+  const key = "apiKey" in credentials
+    ? await readApiKey({ getApiKey: async () => credentials.apiKey }, provider.id)
+    : await readApiKey(credentials, provider.id);
   let response: Response;
   try {
     response = await fetch(endpoint, {
