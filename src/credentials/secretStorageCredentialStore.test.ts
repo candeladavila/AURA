@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { CredentialStore } from "./credentialStore";
+import { InvalidApiKeyError, InvalidProviderIdError, type CredentialStore } from "./credentialStore";
 import { SecretStorageCredentialStore, type SecretStorageLike } from "./secretStorageCredentialStore";
 
 /** Doble en memoria del SecretStorage de VS Code. */
@@ -117,5 +117,30 @@ describe("consultar la clave enmascarada (CP-06)", () => {
     await store.saveApiKey("openai", OPENAI_KEY);
 
     await expect(store.getMaskedApiKey("openai")).resolves.toBe("••••••••a1b2");
+  });
+});
+
+describe("datos de entrada no válidos (CP-09)", () => {
+  it.each(["", "   ", "\r\n\t"])("rechaza una clave vacía o de solo espacios (%j) sin guardar nada", async (apiKey) => {
+    await expect(store.saveApiKey("openai", apiKey)).rejects.toBeInstanceOf(InvalidApiKeyError);
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it.each(["", "OpenAI", "open ai", "../openai", "-openai", "a".repeat(65)])(
+    "rechaza el identificador %j en todas las operaciones sin guardar nada",
+    async (providerId) => {
+      await expect(store.saveApiKey(providerId, OPENAI_KEY)).rejects.toBeInstanceOf(InvalidProviderIdError);
+      await expect(store.getApiKey(providerId)).rejects.toBeInstanceOf(InvalidProviderIdError);
+      await expect(store.deleteApiKey(providerId)).rejects.toBeInstanceOf(InvalidProviderIdError);
+      await expect(store.hasApiKey(providerId)).rejects.toBeInstanceOf(InvalidProviderIdError);
+      await expect(store.getMaskedApiKey(providerId)).rejects.toBeInstanceOf(InvalidProviderIdError);
+      expect(secrets.entries.size).toBe(0);
+    },
+  );
+
+  it.each(["openai", "google-gemini", "a", "a".repeat(64)])("acepta el identificador %j", async (providerId) => {
+    await store.saveApiKey(providerId, OPENAI_KEY);
+
+    await expect(store.getApiKey(providerId)).resolves.toBe(OPENAI_KEY);
   });
 });

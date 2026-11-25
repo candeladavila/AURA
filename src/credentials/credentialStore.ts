@@ -18,3 +18,30 @@ export interface CredentialStore {
   /** Devuelve la API Key enmascarada, o undefined si el proveedor no tiene clave. */
   getMaskedApiKey(providerId: string): Promise<string | undefined>;
 }
+
+/** El identificador del proveedor está vacío o no cumple el formato del ADR-007. */
+export class InvalidProviderIdError extends Error {
+  override readonly name = "InvalidProviderIdError";
+
+  constructor() {
+    super("El identificador del proveedor no es válido.");
+  }
+}
+
+/** La API Key está vacía o solo tiene espacios. El mensaje nunca incluye la clave. */
+export class InvalidApiKeyError extends Error {
+  override readonly name = "InvalidApiKeyError";
+
+  constructor() {
+    super("La API Key no puede estar vacía.");
+  }
+}
+
+/** El almacén seguro del sistema no está disponible. El mensaje nunca incluye la clave. */
+export class CredentialStoreUnavailableError extends Error {
+  override readonly name = "CredentialStoreUnavailableError";
+
+  constructor() {
+    super("No se puede acceder al almacén seguro del sistema.");
+  }
+}
