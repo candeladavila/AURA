@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- P9 (#41): plan de preparación Open Source con estrategia, revisión técnica, colaboración, gobernanza y lanzamiento en `docs/open-source/`.
+
 - HU03-T03 (#9). Mapeo de secretos cifrado por chat y aislado por petición. Al consultar el historial local se recupera el texto original durante 30 días desde la última actividad del chat (RF-12, RNF-01 y RNF-13).
 - ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
 - HU03-T02 (#8). Detección local de credenciales en prompts y sustitución por marcadores, con conservación del texto fuera de las coincidencias (RF-11).
