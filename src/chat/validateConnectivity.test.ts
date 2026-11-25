@@ -43,3 +43,16 @@ it("comprueba una clave temporal sin consultar el almacén", async () => {
     }));
   } finally { vi.restoreAllMocks(); }
 });
+
+it.each(["http://proveedor.invalid/v1/models", "https://usuario@proveedor.invalid/v1/models"])("rechaza destinos inseguros antes de consultar la clave: %s", async (modelsUrl) => {
+  const getApiKey = vi.fn(async () => "clave-inventada");
+  await expect(provider.validateConnectivity({ id: "test", modelsUrl }, { getApiKey })).rejects.toMatchObject({ code: "ENDPOINT" });
+  expect(getApiKey).not.toHaveBeenCalled();
+});
+
+it("no confunde un fallo del proveedor con una conexión válida", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 503 }));
+  try {
+    await expect(provider.validateConnectivity({ id: "test", modelsUrl: "https://proveedor.invalid/v1/models" }, { apiKey: "clave-inventada" })).resolves.toBe("provider_error");
+  } finally { vi.restoreAllMocks(); }
+});
