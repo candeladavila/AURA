@@ -304,3 +304,33 @@ describe("alta de proveedor", () => {
     expect(shown.every((input) => input.disposed)).toBe(true);
   });
 });
+
+describe("errores del servicio en el alta", () => {
+  it("si falla la carga del catálogo, informa con un mensaje genérico y no muestra ningún paso", async () => {
+    const { deps, service, ui, shown } = setup();
+    service.listCatalog.mockRejectedValueOnce(new Error(fakeKey));
+
+    await expect(runAddProvider(deps)).resolves.toBeUndefined();
+
+    expect(shown).toHaveLength(0);
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith("Se ha producido un error inesperado. Inténtalo de nuevo.");
+  });
+
+  it("si el almacén seguro falla al guardar, informa y termina sin refrescar la lista", async () => {
+    const { deps, service, ui, onChanged, next } = setup();
+    const unavailable = new Error("No se puede acceder al almacén seguro del sistema.");
+    unavailable.name = "CredentialStoreUnavailableError";
+    service.addProvider.mockRejectedValueOnce(unavailable);
+    const done = runAddProvider(deps);
+
+    (await next()).choose("OpenAI");
+    (await next()).accept();
+    (await next()).type(fakeKey);
+
+    await expect(done).resolves.toBeUndefined();
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      "No se puede acceder al almacén seguro del sistema. La API Key no se ha guardado.",
+    );
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+});

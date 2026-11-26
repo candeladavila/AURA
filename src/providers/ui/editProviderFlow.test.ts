@@ -334,3 +334,28 @@ describe("edición de proveedor", () => {
     expect(shown.every((input) => input.disposed)).toBe(true);
   });
 });
+
+describe("errores del servicio en la edición", () => {
+  it("si falla la carga del proveedor, informa con un mensaje genérico y no muestra ningún paso", async () => {
+    const { deps, service, ui, shown } = setup();
+    service.listProviders.mockRejectedValueOnce(new Error("fallo al leer"));
+
+    await expect(runEditProvider(deps, "openai")).resolves.toBeUndefined();
+
+    expect(shown).toHaveLength(0);
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith("Se ha producido un error inesperado. Inténtalo de nuevo.");
+  });
+
+  it("si falla el guardado de los modelos, informa sin el detalle del error y no refresca la lista", async () => {
+    const { deps, service, ui, onChanged, next } = setup();
+    service.updateModels.mockRejectedValueOnce(new Error(`fallo con ${fakeKey}`));
+    const done = runEditProvider(deps, "openai");
+
+    (await next()).choose("Cambiar los modelos");
+    (await next()).accept();
+
+    await expect(done).resolves.toBeUndefined();
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith("Se ha producido un error inesperado. Inténtalo de nuevo.");
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+});
