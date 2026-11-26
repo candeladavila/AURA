@@ -19,6 +19,11 @@ const statusDisplay = {
 
 const maskPrefix = "••••••••";
 
+/** Caracteres visibles de una clave enmascarada (ADR-007), o cadena vacía si no muestra ninguno. */
+export function visibleKeyEnd(maskedApiKey: string): string {
+  return maskedApiKey.slice(maskPrefix.length);
+}
+
 export function toProviderItem(provider: ProviderView): ProviderItem {
   const lastChecked = provider.lastCheckedAt === undefined
     ? "nunca"
@@ -37,7 +42,7 @@ export function toProviderItem(provider: ProviderView): ProviderItem {
   }
 
   const status = statusDisplay[provider.status];
-  const visible = provider.maskedApiKey.slice(maskPrefix.length);
+  const visible = visibleKeyEnd(provider.maskedApiKey);
   const keyLabel = visible ? `clave terminada en ${visible}` : "clave guardada";
   return {
     ...base,
