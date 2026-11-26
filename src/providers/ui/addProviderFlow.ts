@@ -31,16 +31,16 @@ export interface AddProviderDeps {
   onChanged(): void;
 }
 
-const back = Symbol("back");
-const cancelled = Symbol("cancelled");
-type StepResult<T> = T | typeof back | typeof cancelled;
+export const back = Symbol("back");
+export const cancelled = Symbol("cancelled");
+export type StepResult<T> = T | typeof back | typeof cancelled;
 
 interface ProviderPick extends QuickPickItem { provider: CatalogEntry }
 
-const reenterKey = "Volver a introducir la API Key";
+export const reenterKey = "Volver a introducir la API Key";
 const retry = "Reintentar";
 
-function failureMessage(name: string, reason: Extract<ConnectionResult, { ok: false }>["reason"]): [string, string] {
+export function failureMessage(name: string, reason: Extract<ConnectionResult, { ok: false }>["reason"]): [string, string] {
   switch (reason) {
     case "invalid-key":
       return [`${name} ha rechazado la API Key. Comprueba que es correcta y que sigue activa.`, reenterKey];
@@ -100,7 +100,7 @@ export async function runAddProvider(deps: AddProviderDeps): Promise<void> {
 }
 
 /** Muestra un componente y espera a que el usuario acepte, vuelva atrás o cancele. */
-function prompt<T>(
+export function prompt<T>(
   input: Pick<InputBoxLike, "onDidAccept" | "onDidTriggerButton" | "onDidHide" | "show" | "hide" | "dispose">,
   backButton: QuickInputButton,
   onAccept: () => T | undefined,
