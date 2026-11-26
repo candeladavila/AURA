@@ -128,6 +128,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "npm run compile && node out/test/integration/runTest.js",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
@@ -137,6 +138,7 @@
     "@types/node": "^20.19.43",
     "@types/sql.js": "^1.4.11",
     "@types/vscode": "^1.95.0",
+    "@vscode/test-electron": "^2.5.2",
     "typescript": "^5.9.3",
     "undici": "^6.29.1",
     "vitest": "^3.2.7"
