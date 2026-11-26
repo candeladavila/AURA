@@ -3,6 +3,7 @@ import { runAddProvider, type AddProviderDeps } from "./addProviderFlow";
 import { runDeleteProvider, type DeleteProviderDeps } from "./deleteProviderFlow";
 import { runEditProvider, type EditProviderDeps } from "./editProviderFlow";
 import type { ProviderItem } from "./providerItem";
+import { ProvidersList } from "./providersList";
 import type { ProviderFlowUi } from "./providerSteps";
 
 interface Disposable { dispose(): unknown }
@@ -28,8 +29,47 @@ export interface ProvidersViewDeps {
   };
 }
 
-export const defaultFlows = { add: runAddProvider, edit: runEditProvider, delete: runDeleteProvider };
+export const providersViewId = "aura.providers";
 
-export function registerProvidersView(_host: ProvidersViewHost, _deps: ProvidersViewDeps): Disposable[] {
-  return [];
+const defaultFlows = { add: runAddProvider, edit: runEditProvider, delete: runDeleteProvider };
+
+function isProviderItem(value: unknown): value is ProviderItem {
+  return typeof value === "object" && value !== null && typeof (value as ProviderItem).id === "string";
+}
+
+/** Registra la vista de proveedores y sus comandos. Devuelve lo que hay que liberar al desactivar. */
+export function registerProvidersView(host: ProvidersViewHost, deps: ProvidersViewDeps): Disposable[] {
+  const flows = deps.flows ?? defaultFlows;
+  const list = new ProvidersList({
+    service: deps.service,
+    setContext: (key, value) => host.setContext(key, value),
+    withProgress: (task) => host.withViewProgress(task),
+  });
+
+  let listeners: Array<() => void> = [];
+  const refresh = () => { for (const listener of [...listeners]) listener(); };
+  const treeDataProvider = {
+    onDidChangeTreeData: (listener: () => void) => {
+      listeners.push(listener);
+      return { dispose: () => { listeners = listeners.filter((entry) => entry !== listener); } };
+    },
+    getChildren: (element?: ProviderItem) => element ? [] : list.load(),
+    getTreeItem: (element: ProviderItem) => host.toTreeItem(element),
+  };
+
+  const { flowUi } = host;
+  return [
+    host.createTreeView(providersViewId, { treeDataProvider }),
+    host.registerCommand("aura.providers.refresh", refresh),
+    host.registerCommand("aura.providers.add", () =>
+      flows.add({ service: deps.service, ui: flowUi, checkableProviders: deps.checkableProviders, onChanged: refresh })),
+    host.registerCommand("aura.providers.edit", async (item?: unknown) => {
+      if (isProviderItem(item)) await flows.edit({ service: deps.service, ui: flowUi, onChanged: refresh }, item.id);
+    }),
+    host.registerCommand("aura.providers.delete", async (item?: unknown) => {
+      if (!isProviderItem(item)) return;
+      const ui = { ...flowUi, withProgress: <T>(_title: string, task: () => Promise<T>) => host.withViewProgress(task) };
+      await flows.delete({ service: deps.service, ui, onChanged: refresh }, item.id);
+    }),
+  ];
 }
