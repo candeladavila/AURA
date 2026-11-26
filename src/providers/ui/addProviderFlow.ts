@@ -1,6 +1,6 @@
 import type { QuickPickItem } from "vscode";
 import type { CatalogEntry, ProvidersService } from "../providersService";
-import { askApiKey, back, cancelled, checkAndSave, pickModels, prompt, type ProviderFlowUi } from "./providerSteps";
+import { askApiKey, back, cancelled, checkAndSave, pickModels, prompt, reportingErrors, type ProviderFlowUi } from "./providerSteps";
 
 export interface AddProviderDeps {
   service: Pick<ProvidersService, "listCatalog" | "listProviders" | "addProvider">;
@@ -22,7 +22,11 @@ interface AddState {
 const totalSteps = 3;
 
 /** Alta de un proveedor en tres pasos: proveedor, modelos y API Key. */
-export async function runAddProvider(deps: AddProviderDeps): Promise<void> {
+export function runAddProvider(deps: AddProviderDeps): Promise<void> {
+  return reportingErrors(deps.ui, () => addProvider(deps));
+}
+
+async function addProvider(deps: AddProviderDeps): Promise<void> {
   const configured = new Set((await deps.service.listProviders()).map((provider) => provider.id));
   const available = (await deps.service.listCatalog())
     .filter((entry) => deps.checkableProviders.includes(entry.id) && !configured.has(entry.id));

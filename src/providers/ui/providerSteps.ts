@@ -1,5 +1,5 @@
 import type { InputBox, QuickInputButton, QuickPick, QuickPickItem } from "vscode";
-import type { ConnectionResult } from "../providersService";
+import { ProviderValidationError, type ConnectionResult } from "../providersService";
 
 type QuickInputCommon = "title" | "step" | "totalSteps" | "placeholder" | "buttons" | "ignoreFocusOut"
   | "onDidAccept" | "onDidHide" | "onDidTriggerButton" | "show" | "hide" | "dispose";
@@ -37,13 +37,42 @@ type FailureReason = Extract<ConnectionResult, { ok: false }>["reason"];
 function failureMessage(name: string, reason: FailureReason): [message: string, action: string] {
   switch (reason) {
     case "invalid-key":
-      return [`${name} ha rechazado la API Key. Comprueba que es correcta y que sigue activa.`, "Volver a introducir la API Key"];
+      return [`${name} ha rechazado la API Key. Comprueba que es correcta y que sigue activa.`, reenterKey];
     case "network":
       return [`No se pudo conectar con ${name}. Comprueba tu conexión a internet.`, "Reintentar"];
     case "timeout":
       return [`${name} no ha respondido a tiempo. Inténtalo de nuevo más tarde.`, "Reintentar"];
     case "provider-error":
       return [`${name} ha devuelto un error inesperado. Inténtalo de nuevo más tarde.`, "Reintentar"];
+  }
+}
+
+const reenterKey = "Volver a introducir la API Key";
+const unexpectedError = "Se ha producido un error inesperado. Inténtalo de nuevo.";
+
+/**
+ * Mensaje que ve el usuario ante un error lanzado por el servicio. Nunca incluye el texto de un
+ * error desconocido, que podría contener la clave (RNF-01). Los errores del almacén se reconocen
+ * por el nombre que fija su contrato (ADR-007).
+ */
+function describeError(error: unknown): { message: string; action?: string } {
+  if (error instanceof ProviderValidationError) return { message: error.message };
+  const name = error instanceof Error ? error.name : undefined;
+  if (name === "InvalidApiKeyError") {
+    return { message: "La API Key no es válida. Revísala e inténtalo de nuevo.", action: reenterKey };
+  }
+  if (name === "CredentialStoreUnavailableError") {
+    return { message: "No se puede acceder al almacén seguro del sistema. La API Key no se ha guardado." };
+  }
+  return { message: unexpectedError };
+}
+
+/** Ejecuta un flujo e informa al usuario si el servicio lanza un error, sin registrarlo. */
+export async function reportingErrors(ui: Pick<ProviderFlowUi, "showErrorMessage">, flow: () => Promise<void>): Promise<void> {
+  try {
+    await flow();
+  } catch (error) {
+    void ui.showErrorMessage(describeError(error).message);
   }
 }
 
@@ -134,7 +163,17 @@ export async function checkAndSave(
   save: () => Promise<ConnectionResult>,
   onSaved: () => void,
 ): Promise<"saved" | "retry" | "stop"> {
-  const result = await ui.withProgress(`Comprobando la conexión con ${name}…`, save);
+  let result: ConnectionResult;
+  try {
+    result = await ui.withProgress(`Comprobando la conexión con ${name}…`, save);
+  } catch (error) {
+    const { message, action } = describeError(error);
+    if (action === undefined) {
+      void ui.showErrorMessage(message);
+      return "stop";
+    }
+    return await ui.showErrorMessage(message, action) === action ? "retry" : "stop";
+  }
   if (result.ok) {
     onSaved();
     return "saved";

@@ -1,7 +1,7 @@
 import type { QuickPickItem } from "vscode";
 import type { ProviderView, ProvidersService } from "../providersService";
 import { visibleKeyEnd } from "./providerItem";
-import { askApiKey, back, cancelled, checkAndSave, pickModels, prompt, type ProviderFlowUi } from "./providerSteps";
+import { askApiKey, back, cancelled, checkAndSave, pickModels, prompt, reportingErrors, type ProviderFlowUi } from "./providerSteps";
 
 export interface EditProviderDeps {
   service: Pick<ProvidersService, "listCatalog" | "listProviders" | "updateApiKey" | "updateModels">;
@@ -15,7 +15,11 @@ const changeModels = "Cambiar los modelos";
 const totalSteps = 2;
 
 /** Edición de un proveedor: cambiar su API Key o sus modelos. */
-export async function runEditProvider(deps: EditProviderDeps, providerId: string): Promise<void> {
+export function runEditProvider(deps: EditProviderDeps, providerId: string): Promise<void> {
+  return reportingErrors(deps.ui, () => editProvider(deps, providerId));
+}
+
+async function editProvider(deps: EditProviderDeps, providerId: string): Promise<void> {
   const provider = (await deps.service.listProviders()).find((entry) => entry.id === providerId);
   if (!provider) return;
 
