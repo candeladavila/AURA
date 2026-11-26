@@ -12,4 +12,27 @@ export interface DeleteProviderDeps {
   onChanged(): void;
 }
 
-export async function runDeleteProvider(_deps: DeleteProviderDeps, _providerId: string): Promise<void> {}
+const confirmLabel = "Eliminar";
+
+/** Eliminación de un proveedor tras confirmarla en un diálogo modal (ADR-007). */
+export async function runDeleteProvider(deps: DeleteProviderDeps, providerId: string): Promise<void> {
+  const provider = (await deps.service.listProviders()).find((entry) => entry.id === providerId);
+  if (!provider) return;
+
+  const answer = await deps.ui.showWarningMessage(
+    `¿Eliminar ${provider.name}?`,
+    { modal: true, detail: "Se borrará su configuración y su API Key de este equipo. Esta acción no se puede deshacer." },
+    confirmLabel,
+  );
+  if (answer !== confirmLabel) return;
+
+  try {
+    await deps.ui.withProgress(`Eliminando ${provider.name}…`, () => deps.service.deleteProvider(provider.id));
+  } catch {
+    // El error no se muestra ni se registra: podría contener datos sensibles (RNF-01).
+    void deps.ui.showErrorMessage(`No se pudo eliminar ${provider.name}. Inténtalo de nuevo.`);
+    return;
+  }
+  deps.onChanged();
+  void deps.ui.showInformationMessage(`Se ha eliminado ${provider.name}.`);
+}
