@@ -21,8 +21,107 @@
       {
         "command": "aura.testOpenAIConnectivity",
         "title": "AURA: Probar conexión con OpenAI"
+      },
+      {
+        "command": "aura.providers.add",
+        "title": "Añadir proveedor",
+        "category": "AURA",
+        "icon": "$(add)"
+      },
+      {
+        "command": "aura.providers.refresh",
+        "title": "Actualizar",
+        "category": "AURA",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aura.providers.edit",
+        "title": "Editar",
+        "category": "AURA",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "aura.providers.delete",
+        "title": "Eliminar",
+        "category": "AURA",
+        "icon": "$(trash)"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aura",
+          "title": "AURA",
+          "icon": "resources/aura.svg"
+        }
+      ]
+    },
+    "views": {
+      "aura": [
+        {
+          "id": "aura.providers",
+          "name": "Proveedores de IA"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "aura.providers",
+        "contents": "Todavía no has configurado ningún proveedor de IA. Añade uno para empezar a usar AURA.\n[Añadir proveedor](command:aura.providers.add)",
+        "when": "aura.providers.empty"
+      },
+      {
+        "view": "aura.providers",
+        "contents": "No se pudieron cargar los proveedores.\n[Reintentar](command:aura.providers.refresh)",
+        "when": "aura.providers.loadError"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "aura.providers.add",
+          "when": "view == aura.providers",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aura.providers.refresh",
+          "when": "view == aura.providers",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "aura.providers.edit",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "inline@1"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "inline@2"
+        },
+        {
+          "command": "aura.providers.edit",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "provider@1"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "provider@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "aura.providers.edit",
+          "when": "false"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "false"
+        }
+      ]
+    }
   },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
