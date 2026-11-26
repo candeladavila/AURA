@@ -1,11 +1,50 @@
-import { validateConnectivity } from "../chat/sendPrompt";
+import { ProviderError, validateConnectivity } from "../chat/sendPrompt";
 import type { ConnectionResult } from "./providersService";
 
-/** Proveedores cuya conexión se puede comprobar. */
-export const checkableProviders: readonly string[] = [];
+/**
+ * Direcciones del listado de modelos con las que se comprueba cada proveedor. La comprobación de
+ * HU09-T05 solo admite claves enviadas como `Bearer`, así que de momento solo está OpenAI.
+ */
+const defaultEndpoints: Readonly<Record<string, string>> = {
+  openai: "https://api.openai.com/v1/models",
+};
 
+/** Proveedores cuya conexión se puede comprobar; la interfaz solo ofrece estos en el alta. */
+export const checkableProviders: readonly string[] = Object.keys(defaultEndpoints);
+
+type Failure = Extract<ConnectionResult, { ok: false }>;
+
+const results: Record<Awaited<ReturnType<typeof validateConnectivity>>, ConnectionResult> = {
+  valid: { ok: true },
+  invalid: { ok: false, reason: "invalid-key" },
+  network_error: { ok: false, reason: "network" },
+  provider_error: { ok: false, reason: "provider-error" },
+};
+
+const thrownReasons: Record<ProviderError["code"], Failure["reason"]> = {
+  AUTHENTICATION: "invalid-key",
+  NETWORK: "network",
+  PROVIDER: "provider-error",
+  ENDPOINT: "provider-error",
+};
+
+/**
+ * Adapta la comprobación de conectividad de HU09-T05 al contrato `checkConnection` del servicio
+ * de proveedores de HU09-T03. Nunca lanza: cualquier error se convierte en un resultado de fallo
+ * sin su texto, que podría contener la clave (RNF-01).
+ */
 export function createConnectionChecker(
-  _options: { endpoints?: Readonly<Record<string, string>>; validate?: typeof validateConnectivity } = {},
+  options: { endpoints?: Readonly<Record<string, string>>; validate?: typeof validateConnectivity } = {},
 ): (providerId: string, apiKey: string) => Promise<ConnectionResult> {
-  return async () => { throw new Error("Sin implementar"); };
+  const endpoints = options.endpoints ?? defaultEndpoints;
+  const validate = options.validate ?? validateConnectivity;
+  return async (providerId, apiKey) => {
+    const modelsUrl = endpoints[providerId];
+    if (modelsUrl === undefined) return { ok: false, reason: "provider-error" };
+    try {
+      return results[await validate({ id: providerId, modelsUrl }, { apiKey })];
+    } catch (error) {
+      return { ok: false, reason: error instanceof ProviderError ? thrownReasons[error.code] : "provider-error" };
+    }
+  };
 }
