@@ -1,26 +1,40 @@
-import type { Memento } from "vscode";
-import { expect, it, vi } from "vitest";
-import { ProviderValidationError, ProvidersService, type ConnectionResult } from "./providersService";
+import type { Memento, SecretStorage } from "vscode";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { inspect } from "node:util";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import { validateConnectivity } from "../chat/sendPrompt";
+import { ProviderValidationError, ProvidersService, type ConnectionResult, type ProviderCredentials } from "./providersService";
 
 const models = ["gpt-4.1", "gpt-4.1-mini"];
 const fakeKey = "clave-ficticia-de-pruebas-a1b2";
 const replacement = "otra-clave-totalmente-ficticia-c3d4";
 
-function setup() {
-  const keys = new Map<string, string>();
+function memoryState() {
   const values = new Map<string, unknown>();
-  const state = {
+  return {
     get<T>(key: string, fallback?: T): T | undefined {
       return (values.get(key) as T | undefined) ?? fallback;
     },
     update: vi.fn(async (key: string, value: unknown) => { values.set(key, structuredClone(value)); }),
   } as Pick<Memento, "get" | "update">;
+}
+
+function memoryCredentials() {
+  const keys = new Map<string, string>();
   const credentials = {
     getApiKey: vi.fn(async (id: string) => keys.get(id)),
     getMaskedApiKey: vi.fn(async (id: string) => keys.has(id) ? "••••••••" + keys.get(id)!.slice(-4) : undefined),
     saveApiKey: vi.fn(async (id: string, key: string) => { keys.set(id, key); }),
     deleteApiKey: vi.fn(async (id: string) => { keys.delete(id); }),
   };
+  return { credentials, keys };
+}
+
+function setup() {
+  const state = memoryState();
+  const { credentials, keys } = memoryCredentials();
   const check = vi.fn(async (_id: string, _key: string): Promise<ConnectionResult> => ({ ok: true }));
   return { state, credentials, check, keys, service: new ProvidersService(state, credentials, check) };
 }
@@ -130,3 +144,153 @@ it("recupera la configuración si globalState cambia su caché antes de rechazar
   expect(update).toHaveBeenCalledTimes(3);
   expect(keys.get("openai")).toBe(fakeKey);
 });
+
+// Conecta los contratos públicos de HU09-T03 y HU09-T05 en el montaje de prueba.
+const endpoint = { id: "openai", modelsUrl: "https://proveedor.invalid/v1/models" };
+type ConnectionChecker = ConstructorParameters<typeof ProvidersService>[2];
+
+// HU09-T07 publica el adaptador de producción. Cuando está presente, se le inyecta
+// solo la URL del proveedor simulado y se ejerce la misma traducción que en la UI.
+async function createTestChecker(): Promise<ConnectionChecker> {
+  if (!existsSync(join(__dirname, "connectivityAdapter.ts"))) return checkSimulatedProvider;
+  const { createConnectionChecker } = await vi.importActual<{
+    createConnectionChecker(options: { endpoints: Record<string, string> }): ConnectionChecker;
+  }>("./connectivityAdapter");
+  return createConnectionChecker({ endpoints: { [endpoint.id]: endpoint.modelsUrl } });
+}
+
+async function checkSimulatedProvider(id: string, apiKey: string): Promise<ConnectionResult> {
+  if (id !== endpoint.id) return { ok: false, reason: "provider-error" };
+  const status = await validateConnectivity({ ...endpoint, id }, { apiKey });
+  switch (status) {
+    case "valid": return { ok: true };
+    case "invalid": return { ok: false, reason: "invalid-key" };
+    case "network_error": return { ok: false, reason: "network" };
+    case "provider_error": return { ok: false, reason: "provider-error" };
+  }
+}
+
+type TestSecretStorage = Pick<SecretStorage, "get" | "store" | "delete">;
+async function createSecureCredentials(): Promise<ProviderCredentials> {
+  const { SecretStorageCredentialStore } = await vi.importActual<{
+    SecretStorageCredentialStore: new (storage: TestSecretStorage) => ProviderCredentials;
+  }>("../credentials/secretStorageCredentialStore");
+  const entries = new Map<string, string>();
+  return new SecretStorageCredentialStore({
+    get: async (id) => entries.get(id),
+    store: async (id, value) => { entries.set(id, value); },
+    delete: async (id) => { entries.delete(id); },
+  });
+}
+
+function providerIntegrationCases(createCredentials: () => Promise<ProviderCredentials>) {
+  const previousDispatcher = getGlobalDispatcher();
+  let agent: MockAgent;
+  let credentials: ProviderCredentials;
+  let state: ReturnType<typeof memoryState>;
+  let check: ConnectionChecker;
+  let service: ProvidersService;
+  const logMethods = ["debug", "error", "info", "log", "warn"] as const;
+
+  beforeEach(async () => {
+    agent = new MockAgent();
+    agent.disableNetConnect();
+    setGlobalDispatcher(agent);
+    for (const method of logMethods) vi.spyOn(console, method).mockImplementation(() => {});
+    state = memoryState();
+    credentials = await createCredentials();
+    check = await createTestChecker();
+    service = new ProvidersService(state, credentials, check);
+  });
+
+  afterEach(async () => {
+    const logs = logMethods.flatMap((method) => vi.mocked(console[method]).mock.calls);
+    const publicWrites = vi.mocked(state.update).mock.calls;
+    const diagnostics = inspect([logs, publicWrites], { depth: null });
+    vi.restoreAllMocks();
+    setGlobalDispatcher(previousDispatcher);
+    await agent.close();
+    expect(diagnostics.includes(fakeKey) || diagnostics.includes(replacement)).toBe(false);
+  });
+
+  function modelsRequest(key: string) {
+    return agent.get("https://proveedor.invalid").intercept({
+      path: "/v1/models", method: "GET", headers: { authorization: `Bearer ${key}` },
+    });
+  }
+
+  it("da de alta con la clave validada, recupera la vista enmascarada y elimina la credencial", async () => {
+    modelsRequest(fakeKey).reply(200, {});
+    await expect(service.addProvider("openai", models, fakeKey)).resolves.toEqual({ ok: true });
+    await service.updateModels("openai", models.slice(1));
+    const reopened = new ProvidersService(state, credentials, check);
+    const view = await reopened.listProviders();
+    expect(view).toMatchObject([{ id: "openai", status: "valid", models: [models[1]], maskedApiKey: "••••••••a1b2" }]);
+    expect(JSON.stringify(view).includes(fakeKey)).toBe(false);
+    expect(JSON.stringify(state.get("aura.providers")).includes(fakeKey)).toBe(false);
+    modelsRequest(fakeKey).reply(200, {});
+    await expect(validateConnectivity(endpoint, credentials)).resolves.toBe("valid");
+    await reopened.deleteProvider("openai");
+    expect(await service.listProviders()).toEqual([]);
+    expect((await credentials.getApiKey("openai")) === undefined).toBe(true);
+    expect(agent.pendingInterceptors().length).toBe(0);
+  });
+
+  it("usa la nueva clave tras una rotación aceptada y muestra su valor enmascarado", async () => {
+    modelsRequest(fakeKey).reply(200, {});
+    await service.addProvider("openai", models, fakeKey);
+    modelsRequest(replacement).reply(200, {});
+    await expect(service.updateApiKey("openai", replacement)).resolves.toEqual({ ok: true });
+    modelsRequest(replacement).reply(200, {});
+    await expect(validateConnectivity(endpoint, credentials)).resolves.toBe("valid");
+    expect(await service.listProviders()).toMatchObject([{ maskedApiKey: "••••••••c3d4" }]);
+    expect(agent.pendingInterceptors().length).toBe(0);
+  });
+
+  it.each([401, 403])("conserva la clave anterior si el proveedor rechaza la nueva con HTTP %i", async (status) => {
+    modelsRequest(fakeKey).reply(200, {});
+    await service.addProvider("openai", models, fakeKey);
+    const previous = await service.listProviders();
+    modelsRequest(replacement).reply(status, { error: replacement });
+
+    const result = await service.updateApiKey("openai", replacement);
+    expect(JSON.stringify(result).includes(replacement)).toBe(false);
+    expect(result).toEqual({ ok: false, reason: "invalid-key" });
+    expect(await service.listProviders()).toEqual(previous);
+    modelsRequest(fakeKey).reply(200, {});
+    await expect(validateConnectivity(endpoint, credentials)).resolves.toBe("valid");
+    expect(agent.pendingInterceptors().length).toBe(0);
+  });
+
+  it("un fallo de red durante el alta no deja configuración ni credenciales", async () => {
+    modelsRequest(fakeKey).replyWithError(new Error("fallo simulado " + fakeKey));
+    const result = await service.addProvider("openai", models, fakeKey);
+    expect(JSON.stringify(result).includes(fakeKey)).toBe(false);
+    expect(result).toEqual({ ok: false, reason: "network" });
+    expect(await service.listProviders()).toEqual([]);
+    expect((await credentials.getApiKey("openai")) === undefined).toBe(true);
+    expect(agent.pendingInterceptors().length).toBe(0);
+  });
+
+  it("una edición inválida conserva la configuración y no genera tráfico", async () => {
+    modelsRequest(fakeKey).reply(200, {});
+    await service.addProvider("openai", models, fakeKey);
+    const before = await service.listProviders();
+    const transport = vi.spyOn(globalThis, "fetch");
+    await expect(service.updateModels("openai", ["modelo-inexistente"])).rejects.toBeInstanceOf(ProviderValidationError);
+    expect(await service.listProviders()).toEqual(before);
+    expect(transport.mock.calls.length).toBe(0);
+    expect(agent.pendingInterceptors().length).toBe(0);
+  });
+}
+
+describe("Gestión y conectividad con proveedor simulado", () => {
+  providerIntegrationCases(async () => memoryCredentials().credentials);
+});
+
+// HU09-T04 (#40) aporta esta implementación. Vitest muestra la suite pendiente
+// hasta que el archivo exista en la rama que se esté verificando.
+describe.skipIf(!existsSync(join(__dirname, "../credentials/secretStorageCredentialStore.ts")))(
+  "Gestión y conectividad con SecretStorageCredentialStore de HU09-T04",
+  () => providerIntegrationCases(createSecureCredentials),
+);
