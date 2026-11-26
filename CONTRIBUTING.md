@@ -123,6 +123,9 @@ npm run typecheck   # comprueba los tipos del código y de las pruebas
 npm test            # ejecuta las pruebas unitarias con Vitest
 npm run check       # comprueba tipos y pruebas
 npm run compile     # compila la extensión en out/
+npm run test:integration  # compila y prueba la extensión dentro de VS Code real
 ```
 
 Solo hace falta Node.js 20 o superior. Las pruebas unitarias no arrancan VS Code.
+
+`npm run test:integration` descarga VS Code (la versión mínima que admite la extensión) en `.vscode-test/`, que no se versiona, y ejecuta las pruebas de `src/test/integration/` con la extensión cargada. Necesita conexión para la primera descarga y una pantalla: en Linux sin entorno gráfico, ejecútalo con xvfb (`xvfb-run -a npm run test:integration`).
