@@ -58,6 +58,10 @@ Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Val
 
 CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-06), y selección manual del modelo (RF-07). Las API Keys se guardan cifradas en `SecretStorage` y se muestran enmascaradas (RNF-02). La configuración no sensible de cada proveedor se guarda en `globalState` ([ADR-004](adr/004-almacen-de-credenciales.md), [ADR-007](adr/007-almacenamiento-de-proveedores.md)).
 
+[`ProvidersService`](../src/providers/providersService.ts) implementa el CRUD de HU09-T03 sobre `globalState` (`aura.providers`). El catálogo incluye OpenAI, Anthropic y Gemini. El alta y el cambio de clave delegan la comprobación de conectividad antes de escribir, y la edición de modelos comprueba que la selección pertenezca al catálogo sin repetir la comprobación de la clave. El listado solo consulta `getMaskedApiKey`. Si una escritura de configuración falla tras cambiar una clave, el servicio intenta restaurar ambos almacenes y comunica cualquier fallo de restauración con mensajes fijos.
+
+El servicio recibe el almacén de credenciales y la comprobación de conectividad como dependencias. La [prueba de contrato](../src/providers/providersService.test.ts) usa dobles de ambos y de `globalState`. El ensamblaje con el almacén de HU09-T04 y la interfaz de HU09-T07 queda para la integración.
+
 ### Enmascaramiento de secretos
 
 El envío y la persistencia reciben `MaskedText` después del enmascarado local (RF-11). El flujo de chat obtiene ese texto mediante `ChatHistory.savePrompt`, que conserva el mapeo por petición para el desenmascarado local (RF-12). [`maskSecrets`](../src/masking/mask-secrets.ts) permite enmascarar texto sin crear un mapeo. El catálogo y sus límites están en [patrones-de-secretos.md](patrones-de-secretos.md).
