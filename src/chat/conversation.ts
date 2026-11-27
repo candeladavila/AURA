@@ -8,8 +8,11 @@ export async function sendConversation(options: {
   model: string;
   provider: PromptRequest["provider"];
   credentials: CredentialReader;
+  preparedPrompt?: { content: PromptRequest["prompt"]; requestId: string };
+  onPrepared?: (prompt: { content: PromptRequest["prompt"]; requestId: string }) => void;
 }): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
-  const prompt = await options.history.savePrompt(options.chatId, options.text);
+  const prompt = options.preparedPrompt ?? await options.history.savePrompt(options.chatId, options.text);
+  options.onPrepared?.(prompt);
   let reply: string;
   try {
     reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: prompt.content }, options.credentials);

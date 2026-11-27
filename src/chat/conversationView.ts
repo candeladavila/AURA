@@ -5,16 +5,19 @@ type Options = Omit<Parameters<typeof sendConversation>[0], "text"> & {
   postMessage(message: unknown): PromiseLike<boolean>;
 };
 
-export async function handleConversationMessage(message: unknown, options: Options): Promise<void> {
-  if (typeof message !== "object" || message === null || !('type' in message) || message.type !== "send"
-    || !('text' in message) || typeof message.text !== "string" || !message.text.trim()) return;
+export async function handleConversationMessage(message: unknown, options: Options): Promise<"success" | "error" | undefined> {
+  if (typeof message !== "object" || message === null || !("type" in message)) return;
+  const isRetry = message.type === "retry" && options.preparedPrompt !== undefined;
+  const text = "text" in message && typeof message.text === "string" ? message.text : "";
+  if (!isRetry && (message.type !== "send" || !text.trim())) return;
 
-  const result = await sendConversation({ ...options, text: message.text });
+  const result = await sendConversation({ ...options, text });
   if (!result.ok) {
     await options.postMessage({ type: "error", message: result.message });
-    return;
+    return "error";
   }
   await options.postMessage({ type: "reply", text: result.reply });
+  return "success";
 }
 
 export function registerConversationView(
@@ -35,13 +38,18 @@ export async function openConversation(options: Omit<Options, "chatId" | "postMe
   const nonce = randomUUID();
   options.webview.html = conversationHtml(nonce);
   let sending = false;
+  let pending: Options["preparedPrompt"];
   return options.webview.onDidReceiveMessage(async (message) => {
     if (sending) return;
     sending = true;
     try {
-      await handleConversationMessage(message, {
+      const retrying = typeof message === "object" && message !== null && "type" in message && message.type === "retry";
+      if (!retrying) pending = undefined;
+      const result = await handleConversationMessage(message, {
         ...options, chatId: chat.id, postMessage: (value) => options.webview.postMessage(value),
+        ...(pending ? { preparedPrompt: pending } : {}), onPrepared: (prompt) => { pending = prompt; },
       });
+      if (result === "success") pending = undefined;
     } catch {
       await options.webview.postMessage({ type: "error", message: "No se pudo completar la petición." });
     } finally {
@@ -99,11 +107,10 @@ const error = document.getElementById('error');
 const retry = document.getElementById('retry');
 const prompt = document.getElementById('prompt');
 const send = document.getElementById('send');
-let lastPrompt = '';
 function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; messages.appendChild(item); }
-function submit(text, isRetry) { if (!text.trim()) return; lastPrompt = text; if (!isRetry) add(text, 'user'); error.hidden = true; retry.hidden = true; send.disabled = true; vscode.postMessage({ type: 'send', text }); }
-document.getElementById('form').addEventListener('submit', event => { event.preventDefault(); const text = prompt.value; if (!text.trim()) return; prompt.value = ''; submit(text, false); });
-retry.addEventListener('click', () => submit(lastPrompt, true));
+function busy() { error.hidden = true; retry.hidden = true; send.disabled = true; }
+document.getElementById('form').addEventListener('submit', event => { event.preventDefault(); const text = prompt.value; if (!text.trim()) return; prompt.value = ''; add(text, 'user'); busy(); vscode.postMessage({ type: 'send', text }); });
+retry.addEventListener('click', () => { busy(); vscode.postMessage({ type: 'retry' }); });
 window.addEventListener('message', event => { const data = event.data; if (data.type === 'error') { error.textContent = data.message; error.hidden = false; retry.hidden = false; send.disabled = false; } else if (data.type === 'reply') { add(data.text, 'assistant'); send.disabled = false; } });
 </script></body></html>`;
 }
