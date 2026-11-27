@@ -34,18 +34,21 @@ export interface StepPosition {
 
 type FailureReason = Extract<ConnectionResult, { ok: false }>["reason"];
 
-function failureMessage(name: string, reason: FailureReason): [message: string, action: string] {
+/** Mensaje que ve el usuario cuando falla la comprobación de conexión. */
+export function connectionFailureMessage(name: string, reason: FailureReason): string {
   switch (reason) {
     case "invalid-key":
-      return [`${name} ha rechazado la API Key. Comprueba que es correcta y que sigue activa.`, reenterKey];
+      return `${name} ha rechazado la API Key. Comprueba que es correcta y que sigue activa.`;
     case "network":
-      return [`No se pudo conectar con ${name}. Comprueba tu conexión a internet.`, "Reintentar"];
+      return `No se pudo conectar con ${name}. Comprueba tu conexión a internet.`;
     case "timeout":
-      return [`${name} no ha respondido a tiempo. Inténtalo de nuevo más tarde.`, "Reintentar"];
+      return `${name} no ha respondido a tiempo. Inténtalo de nuevo más tarde.`;
     case "provider-error":
-      return [`${name} ha devuelto un error inesperado. Inténtalo de nuevo más tarde.`, "Reintentar"];
+      return `${name} ha devuelto un error inesperado. Inténtalo de nuevo más tarde.`;
   }
 }
+
+export const retry = "Reintentar";
 
 const reenterKey = "Volver a introducir la API Key";
 const unexpectedError = "Se ha producido un error inesperado. Inténtalo de nuevo.";
@@ -178,6 +181,7 @@ export async function checkAndSave(
     onSaved();
     return "saved";
   }
-  const [message, action] = failureMessage(name, result.reason);
-  return await ui.showErrorMessage(message, action) === action ? "retry" : "stop";
+  let action = retry;
+  if (result.reason === "invalid-key") action = reenterKey;
+  return await ui.showErrorMessage(connectionFailureMessage(name, result.reason), action) === action ? "retry" : "stop";
 }
