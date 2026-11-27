@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado para los mapeos de chat (RNF-13, ADR-005). El almacenamiento de las API Keys de proveedores se concreta en el ADR-007.
+Aceptado. Los mapeos de chat se implementan en HU03-T03 (RNF-13, ADR-005) y las API Keys de proveedores en HU09-T04, según el ADR-007.
 
 ## Requisitos relacionados
 
