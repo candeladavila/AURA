@@ -1,0 +1,56 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { activate, deactivate } from "../extension";
+import * as conversation from "./conversation";
+
+const origin = "https://proveedor.invalid";
+const originalDispatcher = getGlobalDispatcher();
+let directory: string;
+let agent: MockAgent;
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), "aura-conversacion-"));
+  agent = new MockAgent();
+  agent.disableNetConnect();
+  setGlobalDispatcher(agent);
+});
+
+afterEach(async () => {
+  await deactivate();
+  setGlobalDispatcher(originalDispatcher);
+  await agent.close();
+  await rm(directory, { recursive: true, force: true });
+});
+
+it("presenta el error del proveedor sin añadir una respuesta exitosa al chat", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  agent.get(origin).intercept({ path: "/chat", method: "POST" }).reply(503, {
+    choices: [{ message: { content: "No debe mostrarse" } }],
+  });
+
+  const run: unknown = Reflect.get(conversation, "sendConversation");
+  expect(run).toBeTypeOf("function");
+  if (typeof run !== "function") throw new Error("El flujo de conversación no está disponible.");
+  const result: unknown = await run({
+    history, chatId: chat.id, text: "Hola", model: "modelo-simulado",
+    provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
+    credentials: { getApiKey: async () => "clave-ficticia" },
+  });
+
+  expect(result).toEqual({ ok: false, message: "El proveedor no devolvió una respuesta válida." });
+  expect((await history.getMessagesForDisplay(chat.id)).map(({ role, content }) => ({ role, content })))
+    .toEqual([{ role: "user", content: "Hola" }]);
+  agent.assertNoPendingInterceptors();
+});
