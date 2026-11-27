@@ -88,3 +88,31 @@ it("envía el prompt enmascarado y conserva la respuesta en el chat", async () =
     .toEqual([{ role: "user", content: `AWS=${fakeSecret}` }, { role: "assistant", content: "Respuesta simulada" }]);
   agent.assertNoPendingInterceptors();
 });
+
+it("muestra restaurado el marcador de la respuesta correspondiente a la petición", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  const fakeSecret = "AKIA" + "EXAMPLE000000000";
+  let maskedPrompt = "";
+  agent.get(origin).intercept({
+    path: "/chat", method: "POST",
+    body: (body) => { maskedPrompt = JSON.parse(body).messages[0].content; return true; },
+  }).reply(200, () => ({ choices: [{ message: { content: maskedPrompt } }] }));
+
+  const result = await conversation.sendConversation({
+    history, chatId: chat.id, text: `AWS=${fakeSecret}`, model: "modelo-simulado",
+    provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
+    credentials: { getApiKey: async () => "clave-ficticia" },
+  });
+  expect(result).toEqual({ ok: true, reply: `AWS=${fakeSecret}` });
+  expect(JSON.stringify(history.getMaskedMessages(chat.id))).not.toContain(fakeSecret);
+  agent.assertNoPendingInterceptors();
+});
