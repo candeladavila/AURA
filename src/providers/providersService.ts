@@ -113,6 +113,25 @@ export class ProvidersService {
     });
   }
 
+  testConnection(id: string): Promise<ConnectionResult> {
+    return this.run(async () => {
+      const providers = this.read();
+      const provider = configuredProvider(providers, id);
+      const apiKey = await this.credentials.getApiKey(id);
+      if (apiKey === undefined) throw new ProviderValidationError("El proveedor no tiene API Key.");
+      const result = await this.checkConnection(id, apiKey).catch((): ConnectionResult => ({
+        ok: false, reason: "provider-error",
+      }));
+
+      let status: ProviderConfig["status"] = "invalid";
+      if (result.ok) status = "valid";
+      const next = [...providers];
+      next[providers.indexOf(provider)] = { ...provider, status, lastCheckedAt: new Date().toISOString() };
+      await this.write(next);
+      return result;
+    });
+  }
+
   deleteProvider(id: string): Promise<void> {
     return this.run(async () => {
       const providers = this.read();

@@ -10,6 +10,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU09-T07 (#18). Vista de gestión de proveedores de IA en la barra de actividad (contenedor AURA): lista con la clave enmascarada y el estado, estados vacío, carga y error, alta en tres pasos y edición con botón Atrás, eliminación con confirmación y prueba de conexión de un proveedor guardado. Solo ofrece OpenAI mientras la comprobación de conectividad no admita otros proveedores (RF-06, RNF-01, RNF-02, RNF-09, RNF-10 y RNF-11).
+- Adaptador entre la comprobación de conectividad (HU09-T05) y el servicio de proveedores (HU09-T03), con prueba de contrato.
+- Servicio de proveedores: operación `testConnection` para volver a comprobar la clave guardada y actualizar su estado y la fecha de la comprobación.
+- Pruebas de integración en VS Code real con `@vscode/test-electron` (`npm run test:integration`).
 - HU09-T03 (#14). Catálogo y CRUD de proveedores con validación de campos, configuración no sensible en `globalState` y lectura de claves enmascaradas mediante el contrato del almacén (RF-06, RNF-02).
 
 - HU09-T05 (#16): comprobación de conectividad de proveedores compatibles con Bearer, con claves guardadas o temporales y resultados seguros; comando provisional de VS Code para OpenAI (RF-06, RNF-01 y RNF-03).
@@ -41,8 +45,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Plantilla de pull request: secciones de trazabilidad con ClickUp y de evidencia TDD.
 - RNF-02: las API Keys se guardan cifradas en reposo en el almacén seguro del sistema operativo, no en la base de datos (ADR-004, ADR-007).
 - ADR-001 (TypeScript sobre Node.js) y ADR-005 (detección local por patrones) pasan a `Aceptado`.
+- ADR-008 (componentes nativos de VS Code para las vistas de gestión) pasa a `Aceptado`.
 
 ### Fixed
+
+- La extensión no se activaba en VS Code: al resolver conflictos con `develop` (commit `e82fb10`), el módulo `vscode` pasó a cargarse con un `import()` dinámico, que no funciona dentro del editor. Ahora se carga con `require` (HU09-T07).
 
 - HU03-T03 (#9, PR #37): los nuevos prompts también se enmascaran con los secretos conocidos del chat, asignando marcadores de la nueva petición aunque el valor repetido vaya pegado a otras letras. Se comprueba su ausencia en SQLite y en el cuerpo HTTP y la restauración aislada tras reabrir el historial (RF-11, RF-12 y RNF-01).
 
