@@ -60,7 +60,8 @@ const unexpectedError = "Se ha producido un error inesperado. Inténtalo de nuev
  */
 function describeError(error: unknown): { message: string; action?: string } {
   if (error instanceof ProviderValidationError) return { message: error.message };
-  const name = error instanceof Error ? error.name : undefined;
+  let name: string | undefined;
+  if (error instanceof Error) name = error.name;
   if (name === "InvalidApiKeyError") {
     return { message: "La API Key no es válida. Revísala e inténtalo de nuevo.", action: reenterKey };
   }
@@ -175,7 +176,7 @@ export async function checkAndSave(
       void ui.showErrorMessage(message);
       return "stop";
     }
-    return await ui.showErrorMessage(message, action) === action ? "retry" : "stop";
+    return askToRetry(ui, message, action);
   }
   if (result.ok) {
     onSaved();
@@ -183,5 +184,10 @@ export async function checkAndSave(
   }
   let action = retry;
   if (result.reason === "invalid-key") action = reenterKey;
-  return await ui.showErrorMessage(connectionFailureMessage(name, result.reason), action) === action ? "retry" : "stop";
+  return askToRetry(ui, connectionFailureMessage(name, result.reason), action);
+}
+
+async function askToRetry(ui: Pick<ProviderFlowUi, "showErrorMessage">, message: string, action: string): Promise<"retry" | "stop"> {
+  if (await ui.showErrorMessage(message, action) === action) return "retry";
+  return "stop";
 }

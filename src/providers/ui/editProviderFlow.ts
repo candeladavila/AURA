@@ -90,7 +90,6 @@ async function changeApiKey(deps: EditProviderDeps, provider: ProviderView, from
 function keyPrompt(provider: ProviderView): string {
   if (provider.maskedApiKey === undefined) return `Pega la API Key de ${provider.name}.`;
   const visible = visibleKeyEnd(provider.maskedApiKey);
-  return visible
-    ? `La clave actual termina en ${visible} (${provider.maskedApiKey}). La nueva clave la sustituirá.`
-    : `Ya hay una API Key guardada (${provider.maskedApiKey}). La nueva clave la sustituirá.`;
+  if (visible) return `La clave actual termina en ${visible} (${provider.maskedApiKey}). La nueva clave la sustituirá.`;
+  return `Ya hay una API Key guardada (${provider.maskedApiKey}). La nueva clave la sustituirá.`;
 }

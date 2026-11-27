@@ -44,7 +44,8 @@ export function createConnectionChecker(
     try {
       return results[await validate({ id: providerId, modelsUrl }, { apiKey })];
     } catch (error) {
-      return { ok: false, reason: error instanceof ProviderError ? thrownReasons[error.code] : "provider-error" };
+      if (error instanceof ProviderError) return { ok: false, reason: thrownReasons[error.code] };
+      return { ok: false, reason: "provider-error" };
     }
   };
 }

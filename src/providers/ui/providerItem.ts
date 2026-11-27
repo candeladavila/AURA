@@ -25,9 +25,8 @@ export function visibleKeyEnd(maskedApiKey: string): string {
 }
 
 export function toProviderItem(provider: ProviderView): ProviderItem {
-  const lastChecked = provider.lastCheckedAt === undefined
-    ? "nunca"
-    : new Date(provider.lastCheckedAt).toLocaleString("es-ES");
+  let lastChecked = "nunca";
+  if (provider.lastCheckedAt !== undefined) lastChecked = new Date(provider.lastCheckedAt).toLocaleString("es-ES");
   const details = [`Modelos: ${provider.models.join(", ")}`, `Última comprobación: ${lastChecked}`];
   const base = { id: provider.id, label: provider.name, contextValue: "provider" };
 
@@ -43,7 +42,8 @@ export function toProviderItem(provider: ProviderView): ProviderItem {
 
   const status = statusDisplay[provider.status];
   const visible = visibleKeyEnd(provider.maskedApiKey);
-  const keyLabel = visible ? `clave terminada en ${visible}` : "clave guardada";
+  let keyLabel = "clave guardada";
+  if (visible) keyLabel = `clave terminada en ${visible}`;
   return {
     ...base,
     description: provider.maskedApiKey,

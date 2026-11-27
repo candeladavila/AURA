@@ -119,7 +119,9 @@ export async function run(): Promise<void> {
     } catch (error) {
       failures++;
       console.log(`  × ${name}`);
-      console.log(`    ${error instanceof Error ? error.message : String(error)}`);
+      let detail = String(error);
+      if (error instanceof Error) detail = error.message;
+      console.log(`    ${detail}`);
     }
   }
   console.log(`\n  ${checks.length - failures} correctas, ${failures} fallidas (${checks.length} en total)`);

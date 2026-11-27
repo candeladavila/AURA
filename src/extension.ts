@@ -57,8 +57,6 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       });
     }));
     if (context.globalState) {
-      // Vista de gestión de proveedores (HU09-T07): servicio de HU09-T03, almacén de HU09-T04 y
-      // comprobación de HU09-T05 a través del adaptador.
       const service = new ProvidersService(
         context.globalState,
         new SecretStorageCredentialStore(context.secrets),
