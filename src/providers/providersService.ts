@@ -113,6 +113,10 @@ export class ProvidersService {
     });
   }
 
+  testConnection(_id: string): Promise<ConnectionResult> {
+    return Promise.resolve({ ok: false, reason: "provider-error" });
+  }
+
   deleteProvider(id: string): Promise<void> {
     return this.run(async () => {
       const providers = this.read();

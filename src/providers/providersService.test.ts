@@ -146,6 +146,63 @@ it("recupera la configuración si globalState cambia su caché antes de rechazar
   expect(keys.get("openai")).toBe(fakeKey);
 });
 
+it("vuelve a comprobar la clave guardada y actualiza el estado y la fecha de la comprobación", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const { service, check } = setup();
+    vi.setSystemTime(new Date("2026-11-20T10:00:00.000Z"));
+    await service.addProvider("openai", models, fakeKey);
+    check.mockClear();
+
+    vi.setSystemTime(new Date("2026-11-27T10:00:00.000Z"));
+    check.mockResolvedValueOnce({ ok: false, reason: "invalid-key" });
+    expect(await service.testConnection("openai")).toEqual({ ok: false, reason: "invalid-key" });
+    expect(check).toHaveBeenCalledExactlyOnceWith("openai", fakeKey);
+    expect(await service.listProviders()).toMatchObject([
+      { status: "invalid", lastCheckedAt: "2026-11-27T10:00:00.000Z", maskedApiKey: "••••••••a1b2" },
+    ]);
+
+    vi.setSystemTime(new Date("2026-11-28T10:00:00.000Z"));
+    expect(await service.testConnection("openai")).toEqual({ ok: true });
+    expect(await service.listProviders()).toMatchObject([{ status: "valid", lastCheckedAt: "2026-11-28T10:00:00.000Z" }]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("comprobar la conexión no cambia la clave guardada", async () => {
+  const { service, credentials, keys } = setup();
+  await service.addProvider("openai", models, fakeKey);
+  credentials.saveApiKey.mockClear();
+  credentials.deleteApiKey.mockClear();
+
+  await service.testConnection("openai");
+
+  expect(credentials.saveApiKey).not.toHaveBeenCalled();
+  expect(credentials.deleteApiKey).not.toHaveBeenCalled();
+  expect(keys.get("openai")).toBe(fakeKey);
+});
+
+it("trata como error del proveedor una comprobación que lanza una excepción", async () => {
+  const { service, check } = setup();
+  await service.addProvider("openai", models, fakeKey);
+  check.mockRejectedValueOnce(new Error(fakeKey));
+
+  expect(await service.testConnection("openai")).toEqual({ ok: false, reason: "provider-error" });
+  expect(await service.listProviders()).toMatchObject([{ status: "invalid" }]);
+});
+
+it("no comprueba un proveedor sin configurar ni uno sin clave", async () => {
+  const { service, check, keys } = setup();
+  await expect(service.testConnection("openai")).rejects.toBeInstanceOf(ProviderValidationError);
+  await service.addProvider("openai", models, fakeKey);
+  keys.delete("openai");
+  check.mockClear();
+
+  await expect(service.testConnection("openai")).rejects.toThrow("El proveedor no tiene API Key.");
+  expect(check).not.toHaveBeenCalled();
+});
+
 // Conecta los contratos públicos de HU09-T03 y HU09-T05 en el montaje de prueba.
 const endpoint = { id: "openai", modelsUrl: "https://proveedor.invalid/v1/models" };
 type ConnectionChecker = ConstructorParameters<typeof ProvidersService>[2];
@@ -266,6 +323,18 @@ function providerIntegrationCases(createCredentials: () => ProviderCredentials) 
     expect(result).toEqual({ ok: false, reason: "network" });
     expect(await service.listProviders()).toEqual([]);
     expect((await credentials.getApiKey("openai")) === undefined).toBe(true);
+    expect(agent.pendingInterceptors().length).toBe(0);
+  });
+
+  it("vuelve a comprobar una clave guardada y marca el proveedor como inválido si el proveedor la rechaza", async () => {
+    modelsRequest(fakeKey).reply(200, {});
+    await service.addProvider("openai", models, fakeKey);
+    modelsRequest(fakeKey).reply(401, { error: fakeKey });
+
+    const result = await service.testConnection("openai");
+
+    expect(result).toEqual({ ok: false, reason: "invalid-key" });
+    expect(await service.listProviders()).toMatchObject([{ status: "invalid", maskedApiKey: "••••••••a1b2" }]);
     expect(agent.pendingInterceptors().length).toBe(0);
   });
 
