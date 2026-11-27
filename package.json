@@ -35,6 +35,12 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "aura.providers.testConnection",
+        "title": "Probar conexión",
+        "category": "AURA",
+        "icon": "$(plug)"
+      },
+      {
         "command": "aura.providers.edit",
         "title": "Editar",
         "category": "AURA",
@@ -91,27 +97,41 @@
       ],
       "view/item/context": [
         {
-          "command": "aura.providers.edit",
+          "command": "aura.providers.testConnection",
           "when": "view == aura.providers && viewItem == provider",
           "group": "inline@1"
         },
         {
-          "command": "aura.providers.delete",
+          "command": "aura.providers.edit",
           "when": "view == aura.providers && viewItem == provider",
           "group": "inline@2"
         },
         {
-          "command": "aura.providers.edit",
+          "command": "aura.providers.delete",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "inline@3"
+        },
+        {
+          "command": "aura.providers.testConnection",
           "when": "view == aura.providers && viewItem == provider",
           "group": "provider@1"
         },
         {
-          "command": "aura.providers.delete",
+          "command": "aura.providers.edit",
           "when": "view == aura.providers && viewItem == provider",
           "group": "provider@2"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "provider@3"
         }
       ],
       "commandPalette": [
+        {
+          "command": "aura.providers.testConnection",
+          "when": "false"
+        },
         {
           "command": "aura.providers.edit",
           "when": "false"

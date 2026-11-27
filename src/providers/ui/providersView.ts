@@ -5,6 +5,7 @@ import { runEditProvider, type EditProviderDeps } from "./editProviderFlow";
 import type { ProviderItem } from "./providerItem";
 import { ProvidersList } from "./providersList";
 import type { ProviderFlowUi } from "./providerSteps";
+import { runTestConnection, type TestConnectionDeps } from "./testConnectionFlow";
 
 interface Disposable { dispose(): unknown }
 
@@ -19,19 +20,21 @@ export interface ProvidersViewHost {
 }
 
 export interface ProvidersViewDeps {
-  service: Pick<ProvidersService, "listCatalog" | "listProviders" | "addProvider" | "updateApiKey" | "updateModels" | "deleteProvider">;
+  service: Pick<ProvidersService,
+    "listCatalog" | "listProviders" | "addProvider" | "updateApiKey" | "updateModels" | "deleteProvider" | "testConnection">;
   checkableProviders: readonly string[];
   /** Flujos de la vista; se pueden sustituir en las pruebas. */
   flows?: {
     add(deps: AddProviderDeps): Promise<void>;
     edit(deps: EditProviderDeps, providerId: string): Promise<void>;
     delete(deps: DeleteProviderDeps, providerId: string): Promise<void>;
+    testConnection(deps: TestConnectionDeps, providerId: string): Promise<void>;
   };
 }
 
 export const providersViewId = "aura.providers";
 
-const defaultFlows = { add: runAddProvider, edit: runEditProvider, delete: runDeleteProvider };
+const defaultFlows = { add: runAddProvider, edit: runEditProvider, delete: runDeleteProvider, testConnection: runTestConnection };
 
 function isProviderItem(value: unknown): value is ProviderItem {
   return typeof value === "object" && value !== null && typeof (value as ProviderItem).id === "string";
@@ -53,18 +56,28 @@ export function registerProvidersView(host: ProvidersViewHost, deps: ProvidersVi
       listeners.push(listener);
       return { dispose: () => { listeners = listeners.filter((entry) => entry !== listener); } };
     },
-    getChildren: (element?: ProviderItem) => element ? [] : list.load(),
+    getChildren: (element?: ProviderItem) => {
+      if (element) return [];
+      return list.load();
+    },
     getTreeItem: (element: ProviderItem) => host.toTreeItem(element),
   };
 
   const { flowUi } = host;
+  const editProvider = (providerId: string) =>
+    flows.edit({ service: deps.service, ui: flowUi, onChanged: refresh }, providerId);
   return [
     host.createTreeView(providersViewId, { treeDataProvider }),
     host.registerCommand("aura.providers.refresh", refresh),
     host.registerCommand("aura.providers.add", () =>
       flows.add({ service: deps.service, ui: flowUi, checkableProviders: deps.checkableProviders, onChanged: refresh })),
+    host.registerCommand("aura.providers.testConnection", async (item?: unknown) => {
+      if (isProviderItem(item)) {
+        await flows.testConnection({ service: deps.service, ui: flowUi, onChanged: refresh, editApiKey: editProvider }, item.id);
+      }
+    }),
     host.registerCommand("aura.providers.edit", async (item?: unknown) => {
-      if (isProviderItem(item)) await flows.edit({ service: deps.service, ui: flowUi, onChanged: refresh }, item.id);
+      if (isProviderItem(item)) await editProvider(item.id);
     }),
     host.registerCommand("aura.providers.delete", async (item?: unknown) => {
       if (!isProviderItem(item)) return;
