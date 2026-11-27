@@ -78,6 +78,8 @@ Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-
 
 Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
 
+El comando `aura.chat.open` permite elegir un modelo configurado de OpenAI y abre la conversación en una webview ([ADR-009](adr/009-interfaz-conversacion.md)). `sendConversation` guarda y enmascara el prompt antes del envío, guarda la respuesta y obtiene el texto apto para mostrar desde `ChatHistory`. Un fallo del proveedor muestra un error fijo y permite reenviar el mismo prompt enmascarado sin duplicarlo. La webview no recibe API Keys ni mapeos; muestra contenido como texto. El envío de otros proveedores y la reapertura de conversaciones anteriores desde la vista están pendientes.
+
 La persistencia vive en `src/persistence/chatStore.ts` (`ChatStore`), el único módulo que accede a la base de datos (ADR-003). Guarda los chats en un fichero SQLite dentro del almacenamiento global de la extensión y lo vuelca a disco tras cada escritura, mediante un fichero temporal que se renombra, para no perder ni corromper datos si VS Code se cierra de golpe.
 
 SQLite guarda los títulos, los prompts y las respuestas como `MaskedText`, junto con el identificador de petición de cada mensaje que lo tenga. Al borrar un chat, SQLite borra sus mensajes y sobrescribe con ceros el contenido eliminado (`secure_delete`). El [almacén de mapeos](../src/masking/secretMapStore.ts) guarda los valores originales en `SecretStorage`, agrupados por chat y petición ([ADR-004](adr/004-almacen-de-credenciales.md), [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md)).

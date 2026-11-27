@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU02-T03 (#6). Comando «AURA: Abrir chat» para seleccionar un modelo de OpenAI configurado, enviar prompts enmascarados y mostrar respuestas o errores con reintento. Las pruebas usan un proveedor simulado; la vista de historial anterior todavía no está disponible (RF-07, RF-09, RF-11, RF-12 y RNF-01).
+- ADR-009: webview para la conversación, con recursos restringidos y credenciales fuera de la vista.
 - HU09-T07 (#18). Vista de gestión de proveedores de IA en la barra de actividad (contenedor AURA): lista con la clave enmascarada y el estado, estados vacío, carga y error, alta en tres pasos y edición con botón Atrás, eliminación con confirmación y prueba de conexión de un proveedor guardado. Solo ofrece OpenAI mientras la comprobación de conectividad no admita otros proveedores (RF-06, RNF-01, RNF-02, RNF-09, RNF-10 y RNF-11).
 - Adaptador entre la comprobación de conectividad (HU09-T05) y el servicio de proveedores (HU09-T03), con prueba de contrato.
 - Servicio de proveedores: operación `testConnection` para volver a comprobar la clave guardada y actualizar su estado y la fecha de la comprobación.
