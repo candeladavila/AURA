@@ -52,3 +52,12 @@ it("muestra el error del proveedor en la vista sin mostrar la respuesta del fall
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain("No debe mostrarse");
   provider.assertNoPendingInterceptors();
 });
+
+it("registra un comando para abrir la conversación", () => {
+  const registerCommand = vi.fn(() => ({ dispose() {} }));
+  const register: unknown = Reflect.get(view, "registerConversationView");
+  expect(register).toBeTypeOf("function");
+  if (typeof register !== "function") throw new Error("La vista de conversación no está registrada.");
+  register({ registerCommand }, {});
+  expect(registerCommand).toHaveBeenCalledWith("aura.chat.open", expect.any(Function));
+});
