@@ -1,9 +1,12 @@
 import * as assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import * as vscode from "vscode";
 import { toProviderItem } from "../../providers/ui/providerItem";
 import { createProvidersViewHost } from "../../providers/ui/vscodeHost";
 
-const extensionId = "undefined_publisher.aura";
+const manifest = JSON.parse(readFileSync(resolve(__dirname, "../../../package.json"), "utf8"));
+const extensionId = `${manifest.publisher ?? "undefined_publisher"}.${manifest.name}`;
 const fakeKey = "sk-test-FAKE-000000000000a1b2";
 
 type Check = [name: string, run: () => Promise<void> | void];
