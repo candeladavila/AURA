@@ -1,0 +1,54 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { activate, deactivate } from "../extension";
+import * as view from "./conversationView";
+
+const originalDispatcher = getGlobalDispatcher();
+let directory: string;
+let provider: MockAgent;
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), "aura-vista-chat-"));
+  provider = new MockAgent();
+  provider.disableNetConnect();
+  setGlobalDispatcher(provider);
+});
+
+afterEach(async () => {
+  await deactivate();
+  setGlobalDispatcher(originalDispatcher);
+  await provider.close();
+  await rm(directory, { recursive: true, force: true });
+});
+
+it("muestra el error del proveedor en la vista sin mostrar la respuesta del fallo", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(503, { choices: [{ message: { content: "No debe mostrarse" } }] });
+
+  const run: unknown = Reflect.get(view, "handleConversationMessage");
+  expect(run).toBeTypeOf("function");
+  if (typeof run !== "function") throw new Error("La vista de conversación no está disponible.");
+  await run({ type: "send", text: "Hola" }, {
+    history, chatId: chat.id, model: "modelo-simulado",
+    provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+    credentials: { getApiKey: async () => "clave-ficticia" }, postMessage,
+  });
+
+  expect(postMessage).toHaveBeenCalledWith({ type: "error", message: "El proveedor no devolvió una respuesta válida." });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("No debe mostrarse");
+  provider.assertNoPendingInterceptors();
+});
