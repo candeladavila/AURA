@@ -58,7 +58,7 @@ describe("unmaskRequest", () => {
   });
 });
 
-describe("aislamiento entre solicitudes", () => {
+describe("aislamiento entre peticiones", () => {
   it("usa identificadores y marcadores distintos aunque el texto sea el mismo", () => {
     const first = maskRequest(`AWS=${awsKey}`);
     const second = maskRequest(`AWS=${awsKey}`);
@@ -68,7 +68,7 @@ describe("aislamiento entre solicitudes", () => {
     expect([...first.mapping.keys()].some((key) => second.mapping.has(key))).toBe(false);
   });
 
-  it("solo restaura los marcadores de la solicitud cuyo mapeo se usa", () => {
+  it("solo restaura los marcadores de la petición cuyo mapeo se usa", () => {
     const first = maskRequest(`AWS=${awsKey}`);
     const second = maskRequest(`AWS=${otherAwsKey}`);
     const combined = `${first.content} | ${second.content}`;
@@ -86,7 +86,7 @@ describe("maskReply", () => {
     expect(maskReply("Respuesta sin datos sensibles", mapping)).toBe("Respuesta sin datos sensibles");
   });
 
-  it("reutiliza los marcadores de la solicitud para los valores repetidos y permite restaurarlos", () => {
+  it("reutiliza los marcadores de la petición para los valores repetidos y permite restaurarlos", () => {
     const { requestId, mapping } = maskRequest(`AWS=${awsKey} password = "${password}"`);
     const reply = `Rota ${awsKey}; la contraseña "${password}" y de nuevo x${awsKey}x`;
     const masked = maskReply(reply, mapping);
@@ -97,7 +97,7 @@ describe("maskReply", () => {
     expect(unmaskRequest(masked, mapping)).toBe(reply);
   });
 
-  it("enmascara con marcadores nuevos los secretos que no estaban en la solicitud", () => {
+  it("enmascara con marcadores nuevos los secretos que no estaban en la petición", () => {
     const { mapping } = maskRequest(`AWS=${awsKey}`);
     const masked = maskReply(`Otra clave: ${otherAwsKey}`, mapping);
 
