@@ -131,7 +131,27 @@ it("abre la conversación con un proveedor y modelo configurados", async () => {
   await receive?.({ type: "send", text: "Hola" });
   expect(postMessage).toHaveBeenCalledWith({ type: "reply", text: "Respuesta" });
   expect(webview.html).toContain("AURA CHAT");
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("clave-ficticia");
+  expect(webview.html).not.toContain("clave-ficticia");
   provider.assertNoPendingInterceptors();
+});
+
+it("informa de que falta un proveedor compatible sin abrir la vista", async () => {
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: { get: async () => undefined, store: async () => {}, delete: async () => {} },
+  });
+  const showError = vi.fn();
+  const createWebview = vi.fn(() => ({
+    html: "", postMessage: async () => true,
+    onDidReceiveMessage: () => ({ dispose() {} }),
+  }));
+  await view.openConfiguredConversation({
+    history, credentials: { getApiKey: async () => undefined }, providers: [],
+    select: async () => undefined, createWebview, showError,
+  });
+  expect(showError).toHaveBeenCalledWith("Configura un proveedor compatible antes de iniciar un chat.");
+  expect(createWebview).not.toHaveBeenCalled();
 });
 
 it("reintenta el envío fallido sin guardar de nuevo el prompt", async () => {
