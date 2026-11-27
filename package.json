@@ -19,6 +19,10 @@
   "contributes": {
     "commands": [
       {
+        "command": "aura.chat.open",
+        "title": "AURA: Abrir chat"
+      },
+      {
         "command": "aura.testOpenAIConnectivity",
         "title": "AURA: Probar conexión con OpenAI"
       },

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type * as vscode from "vscode";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
+import { openConfiguredConversation, registerConversationView } from "./chat/conversationView";
 import { SecretStorageCredentialStore } from "./credentials/secretStorageCredentialStore";
 import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
@@ -57,12 +58,33 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       });
     }));
     if (context.globalState) {
+      const credentials = new SecretStorageCredentialStore(context.secrets);
       const service = new ProvidersService(
         context.globalState,
-        new SecretStorageCredentialStore(context.secrets),
+        credentials,
         createConnectionChecker(),
       );
       context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), { service, checkableProviders }));
+      context.subscriptions.push(registerConversationView(vscode.commands, {
+        open: async () => {
+          try {
+            const providers = await service.listProviders();
+            const listener = await openConfiguredConversation({
+              history, credentials, providers,
+              select: (items) => vscode.window.showQuickPick(items, { title: "Selecciona proveedor y modelo" }),
+              showError: (message) => vscode.window.showErrorMessage(message),
+              createWebview: () => {
+                const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, { enableScripts: true });
+                context.subscriptions?.push(panel);
+                return panel.webview;
+              },
+            });
+            if (listener) context.subscriptions?.push(listener);
+          } catch {
+            void vscode.window.showErrorMessage("No se pudo abrir la conversación.");
+          }
+        },
+      }));
     }
   }
   return history;
