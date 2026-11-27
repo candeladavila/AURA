@@ -96,3 +96,40 @@ it("abre la vista y comunica a la webview el error de un envío", async () => {
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain("No debe mostrarse");
   provider.assertNoPendingInterceptors();
 });
+
+it("abre la conversación con un proveedor y modelo configurados", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  let receive: ((message: unknown) => Promise<void>) | undefined;
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const webview = {
+    html: "", postMessage,
+    onDidReceiveMessage: (listener: (message: unknown) => Promise<void>) => { receive = listener; return { dispose() {} }; },
+  };
+  const open: unknown = Reflect.get(view, "openConfiguredConversation");
+  expect(open).toBeTypeOf("function");
+  if (typeof open !== "function") throw new Error("No se puede abrir el chat configurado.");
+  await open({
+    history, credentials: { getApiKey: async () => "clave-ficticia" },
+    providers: [{ id: "openai", name: "OpenAI", models: ["modelo-simulado"] }],
+    select: async (items: Array<{ label: string }>) => items[0],
+    createWebview: () => webview,
+    showError: vi.fn(),
+    endpoints: { openai: "https://proveedor.invalid/chat" },
+  });
+  provider.get("https://proveedor.invalid").intercept({
+    path: "/chat", method: "POST",
+    body: JSON.stringify({ model: "modelo-simulado", messages: [{ role: "user", content: "Hola" }] }),
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive?.({ type: "send", text: "Hola" });
+  expect(postMessage).toHaveBeenCalledWith({ type: "reply", text: "Respuesta" });
+  expect(webview.html).toContain("AURA CHAT");
+  provider.assertNoPendingInterceptors();
+});
