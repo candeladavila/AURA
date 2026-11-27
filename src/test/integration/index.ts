@@ -37,6 +37,11 @@ const checks: Check[] = [
     assert.equal(extension.isActive, true);
   }],
 
+  ["la extensión registra el comando para abrir un chat", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
+  }],
+
   ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {
     await vscode.commands.executeCommand("workbench.view.extension.aura");
     await vscode.commands.executeCommand("aura.providers.focus");
