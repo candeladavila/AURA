@@ -119,3 +119,16 @@ it("trata como fallo de red una desconexión mientras se lee el cuerpo", async (
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
   await expectSafeError(sendPrompt(request, credentials), "NETWORK");
 });
+
+it("comunica el fallo del proveedor aunque la respuesta HTTP incluya contenido de apariencia válida", async () => {
+  agent.get(origin).intercept({ path, method: "POST" }).reply(503, {
+    choices: [{ message: { content: "Esta respuesta no debe mostrarse" } }],
+  });
+
+  await expect(sendPrompt(request, credentials)).rejects.toMatchObject({
+    name: "ProviderError",
+    code: "PROVIDER",
+    message: "El proveedor no devolvió una respuesta válida.",
+  });
+  agent.assertNoPendingInterceptors();
+});

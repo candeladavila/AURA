@@ -40,6 +40,8 @@ npm run compile
 
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
+Para iniciar una conversación, configura OpenAI en la vista **Proveedores de IA** y ejecuta **AURA: Abrir chat** desde la paleta de comandos. Selecciona un modelo configurado y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Por ahora el envío solo admite OpenAI; la vista para recuperar conversaciones anteriores aún no está disponible.
+
 ## Documentación
 
 - [Documento General de Requisitos](docs/Documento%20General%20de%20Requisitos.md): requisitos funcionales y no funcionales.
