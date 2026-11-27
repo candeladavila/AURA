@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado para el catálogo, el CRUD y la validación de campos (HU09-T03). La implementación del almacén seguro corresponde a HU09-T04.
+Aceptado. El catálogo, el CRUD y la validación de campos se implementan en HU09-T03 y el almacén seguro de API Keys en HU09-T04.
 
 ## Requisitos relacionados
 

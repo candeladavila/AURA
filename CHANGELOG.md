@@ -17,6 +17,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 - HU03-T03 (#9). Mapeo de secretos cifrado por chat y aislado por petición. Al consultar el historial local se recupera el texto original durante 30 días desde la última actividad del chat (RF-12, RNF-01 y RNF-13).
 - ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
+- HU09-T04 (#15). Almacén de API Keys de proveedores sobre `SecretStorage` (`CredentialStore`), con validación de entradas, escrituras en serie, errores sin la clave y enmascarado con los 4 últimos caracteres (RF-06, RNF-01, RNF-02).
 - HU03-T02 (#8). Detección local de credenciales en prompts y sustitución por marcadores, con conservación del texto fuera de las coincidencias (RF-11).
 
 - HU02-T01 (#4). Envío de prompts enmascarados al proveedor mediante HTTPS y devolución de la respuesta al chat. Los errores de red y autenticación conservan mensajes fijos sin credenciales (RF-09, RNF-01 y RNF-03).

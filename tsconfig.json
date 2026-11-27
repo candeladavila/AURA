@@ -24,6 +24,7 @@
   "include": [
     "src/chat",
     "src/masking",
+    "src/credentials",
     "src/providers"
   ]
 }
