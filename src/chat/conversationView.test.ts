@@ -133,3 +133,39 @@ it("abre la conversación con un proveedor y modelo configurados", async () => {
   expect(webview.html).toContain("AURA CHAT");
   provider.assertNoPendingInterceptors();
 });
+
+it("reintenta el envío fallido sin guardar de nuevo el prompt", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  let receive: ((message: unknown) => Promise<void>) | undefined;
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const webview = {
+    html: "", postMessage,
+    onDidReceiveMessage: (listener: (message: unknown) => Promise<void>) => { receive = listener; return { dispose() {} }; },
+  };
+  const open: unknown = Reflect.get(view, "openConversation");
+  if (typeof open !== "function") throw new Error("No se puede abrir la conversación.");
+  await open({ history, model: "modelo-simulado", webview,
+    provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+    credentials: { getApiKey: async () => "clave-ficticia" } });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" }).reply(503, {});
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive?.({ type: "send", text: "Hola" });
+  await receive?.({ type: "retry" });
+
+  const chat = history.listChats()[0];
+  expect(chat).toBeDefined();
+  if (!chat) throw new Error("No se creó el chat.");
+  expect((await history.getMessagesForDisplay(chat.id)).map(({ role, content }) => ({ role, content })))
+    .toEqual([{ role: "user", content: "Hola" }, { role: "assistant", content: "Respuesta" }]);
+  expect(postMessage).toHaveBeenCalledWith({ type: "reply", text: "Respuesta" });
+  provider.assertNoPendingInterceptors();
+});
