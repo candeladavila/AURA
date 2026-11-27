@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import * as vscode from "vscode";
 import { toProviderItem } from "../../providers/ui/providerItem";
 import { createProvidersViewHost } from "../../providers/ui/vscodeHost";
+import { openConversation } from "../../chat/conversationView";
+import type { ChatHistory } from "../../chat/chatHistory";
 
 const manifest = JSON.parse(readFileSync(resolve(__dirname, "../../../package.json"), "utf8"));
 const extensionId = `${manifest.publisher ?? "undefined_publisher"}.${manifest.name}`;
@@ -40,6 +42,25 @@ const checks: Check[] = [
   ["la extensión registra el comando para abrir un chat", async () => {
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
+  }],
+
+  ["la conversación se abre en una webview real de VS Code", async () => {
+    const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
+    assert.ok(extension, "no se encuentra la extensión");
+    const history = await extension.activate();
+    const panel = vscode.window.createWebviewPanel("aura.chat.test", "Chat de prueba", vscode.ViewColumn.Active, { enableScripts: true });
+    try {
+      const listener = await openConversation({
+        history, webview: panel.webview, model: "modelo-simulado",
+        provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+        credentials: { getApiKey: async () => "clave-ficticia" },
+      });
+      assert.match(panel.webview.html, /AURA CHAT/);
+      assert.match(panel.webview.html, /Content-Security-Policy/);
+      listener.dispose();
+    } finally {
+      panel.dispose();
+    }
   }],
 
   ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {
