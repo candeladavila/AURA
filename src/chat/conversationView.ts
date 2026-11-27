@@ -15,3 +15,10 @@ export async function handleConversationMessage(message: unknown, options: Optio
   }
   await options.postMessage({ type: "reply", text: result.reply });
 }
+
+export function registerConversationView(
+  host: { registerCommand(command: string, callback: () => unknown): { dispose(): unknown } },
+  deps: { open(): unknown },
+): { dispose(): unknown } {
+  return host.registerCommand("aura.chat.open", () => deps.open());
+}
