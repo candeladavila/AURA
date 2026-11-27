@@ -17,6 +17,7 @@ export async function sendConversation(options: {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
     throw error;
   }
-  await options.history.saveReply(options.chatId, prompt.requestId, reply);
-  return { ok: true, reply };
+  const saved = await options.history.saveReply(options.chatId, prompt.requestId, reply);
+  const displayed = await options.history.getMessagesForDisplay(options.chatId);
+  return { ok: true, reply: displayed.find((message) => message.id === saved.id)?.content ?? saved.content };
 }
