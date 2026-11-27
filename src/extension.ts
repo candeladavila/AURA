@@ -2,8 +2,13 @@ import { join } from "node:path";
 import type * as vscode from "vscode";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
+import { SecretStorageCredentialStore } from "./credentials/secretStorageCredentialStore";
 import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
+import { checkableProviders, createConnectionChecker } from "./providers/connectivityAdapter";
+import { ProvidersService } from "./providers/providersService";
+import { registerProvidersView } from "./providers/ui/providersView";
+import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 
 const cleanupIntervalMs = 60 * 60 * 1000;
 let chatHistory: ChatHistory | undefined;
@@ -13,6 +18,7 @@ type ActivationContext = {
   globalStorageUri: Pick<vscode.Uri, "fsPath">;
   secrets: Pick<vscode.SecretStorage, "get" | "store" | "delete">;
   subscriptions?: vscode.Disposable[];
+  globalState?: Pick<vscode.Memento, "get" | "update">;
 };
 
 export async function activate(context: ActivationContext): Promise<ChatHistory> {
@@ -24,7 +30,9 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     void history.clearExpiredMappings().catch(() => undefined);
   }, cleanupIntervalMs).unref();
   if (context.subscriptions) {
-    const vscode = await import("vscode");
+    // El módulo `vscode` solo existe para `require` dentro de VS Code: un `import()` dinámico falla
+    // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
+    const vscode: typeof import("vscode") = require("vscode");
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({
         secrets: context.secrets,
@@ -48,6 +56,14 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         },
       });
     }));
+    if (context.globalState) {
+      const service = new ProvidersService(
+        context.globalState,
+        new SecretStorageCredentialStore(context.secrets),
+        createConnectionChecker(),
+      );
+      context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), { service, checkableProviders }));
+    }
   }
   return history;
 }
