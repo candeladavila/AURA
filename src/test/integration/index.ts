@@ -8,6 +8,24 @@ const fakeKey = "sk-test-FAKE-000000000000a1b2";
 
 type Check = [name: string, run: () => Promise<void> | void];
 
+/** Da tiempo a VS Code a mostrar el siguiente paso de un QuickPick o InputBox. */
+function pause(ms = 500): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Falla si la operación no termina a tiempo, en vez de dejar la prueba colgada. */
+async function withTimeout<T>(operation: Thenable<T>, message: string, ms = 5000): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  try {
+    return await Promise.race([Promise.resolve(operation), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const checks: Check[] = [
   ["la extensión se activa sin errores", async () => {
     const extension = vscode.extensions.getExtension(extensionId);
@@ -44,6 +62,34 @@ const checks: Check[] = [
     assert.equal(treeItem.accessibilityInformation?.label, "OpenAI, conexión correcta, clave terminada en a1b2");
     assert.equal(treeItem.tooltip, item.tooltip);
     assert.ok(!JSON.stringify(treeItem).includes(fakeKey));
+  }],
+
+  ["la vista registra sus cuatro comandos al activarse", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    for (const command of ["aura.providers.add", "aura.providers.refresh", "aura.providers.edit", "aura.providers.delete"]) {
+      assert.ok(commands.includes(command), `falta el comando ${command}`);
+    }
+  }],
+
+  ["Actualizar recarga la vista sin errores", async () => {
+    await vscode.commands.executeCommand("aura.providers.focus");
+    await withTimeout(vscode.commands.executeCommand("aura.providers.refresh"), "Actualizar no termina");
+  }],
+
+  ["Editar y Eliminar sin proveedor seleccionado no hacen nada", async () => {
+    await withTimeout(vscode.commands.executeCommand("aura.providers.edit"), "Editar no termina");
+    await withTimeout(vscode.commands.executeCommand("aura.providers.delete"), "Eliminar no termina");
+  }],
+
+  ["el alta se recorre hasta el paso de la clave y Esc la cancela", async () => {
+    const done = vscode.commands.executeCommand("aura.providers.add");
+    await pause();
+    await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
+    await pause();
+    await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
+    await pause();
+    await vscode.commands.executeCommand("workbench.action.closeQuickOpen");
+    await withTimeout(done, "el alta no termina al pulsar Esc en el paso de la clave");
   }],
 
   ["un proveedor sin clave se muestra con aviso y sin ningún carácter de clave", () => {
