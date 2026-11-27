@@ -50,6 +50,37 @@ export async function openConversation(options: Omit<Options, "chatId" | "postMe
   });
 }
 
+type ConfiguredProvider = { id: string; name: string; models: string[] };
+type Selection = { label: string; providerId: string; model: string };
+type ConversationWebview = Parameters<typeof openConversation>[0]["webview"];
+
+export async function openConfiguredConversation(options: {
+  history: Options["history"];
+  credentials: Options["credentials"];
+  providers: ConfiguredProvider[];
+  select(items: Selection[]): PromiseLike<Selection | undefined>;
+  createWebview(): ConversationWebview;
+  showError(message: string): unknown;
+  endpoints?: Readonly<Record<string, string>>;
+}): Promise<{ dispose(): unknown } | undefined> {
+  const endpoints = options.endpoints ?? { openai: "https://api.openai.com/v1/chat/completions" };
+  const items = options.providers.flatMap((provider) =>
+    endpoints[provider.id] ? provider.models.map((model) => ({ label: `${provider.name} · ${model}`, providerId: provider.id, model })) : [],
+  );
+  if (items.length === 0) {
+    options.showError("Configura un proveedor compatible antes de iniciar un chat.");
+    return;
+  }
+  const selected = await options.select(items);
+  if (!selected) return;
+  const address = endpoints[selected.providerId];
+  if (!address || !items.some((item) => item.providerId === selected.providerId && item.model === selected.model)) return;
+  return openConversation({
+    history: options.history, credentials: options.credentials, model: selected.model,
+    provider: { id: selected.providerId, chatCompletionsUrl: address }, webview: options.createWebview(),
+  });
+}
+
 function conversationHtml(nonce: string): string {
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
