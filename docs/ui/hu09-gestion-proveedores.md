@@ -1,6 +1,6 @@
 # Diseño de la UI de gestión de proveedores de IA (HU09-T02)
 
-Este documento describe la vista de la extensión desde la que el usuario lista, añade, edita y elimina sus proveedores de IA. Es la referencia de HU09-T07, que la implementa en `src/providers/ui/`.
+Este documento describe la vista de la extensión desde la que el usuario lista, añade, edita, elimina y prueba sus proveedores de IA. Es la referencia de HU09-T07, que la implementa en `src/providers/ui/`.
 
 - **Tarea:** HU09-T02 ([#13](https://github.com/candeladavila/AURA/issues/13)), parte de HU09 ([#3](https://github.com/candeladavila/AURA/issues/3)).
 - **Requisitos:** RF-06, RNF-01, RNF-02, RNF-09, RNF-10 y RNF-11.
@@ -8,7 +8,7 @@ Este documento describe la vista de la extensión desde la que el usuario lista,
 
 ## Alcance
 
-Incluye la estructura de la vista, los flujos de lista, alta, edición y eliminación, sus estados (vacío, carga, éxito y error), los textos que ve el usuario, las reglas de enmascarado en la interfaz y los entornos en los que se verifica.
+Incluye la estructura de la vista, los flujos de lista, alta, edición, eliminación y prueba de conexión, sus estados (vacío, carga, éxito y error), los textos que ve el usuario, las reglas de enmascarado en la interfaz y los entornos en los que se verifica.
 
 Queda fuera:
 
@@ -16,7 +16,7 @@ Queda fuera:
 - el almacén cifrado de las API Keys y la función de enmascarado (HU09-T04, #15);
 - la comprobación de conectividad (HU09-T05, #16);
 - el selector manual de modelos (RF-07), que es otra historia aunque compartirá contenedor con esta vista;
-- probar de nuevo la conexión de un proveedor ya guardado, que queda en el backlog. El criterio de HU09 («la prueba de conexión indica éxito o el motivo del fallo») se cumple porque el alta y el cambio de clave comprueban la conexión antes de guardar y muestran el resultado.
+- ofrecer más proveedores que OpenAI. Depende de que la comprobación de HU09-T05 admita otras formas de enviar la clave y de ampliar el catálogo de HU09-T03, y se hará en tareas aparte (ver «Alta»).
 
 ## Principios
 
@@ -33,7 +33,7 @@ La extensión añade un contenedor **AURA** a la barra de actividad. Dentro est�
 ```text
 AURA
   PROVEEDORES DE IA                       [Añadir] [Actualizar]
-    (ok)   OpenAI    ••••••••a1b2   [Editar] [Eliminar]
+    (ok)   OpenAI    ••••••••a1b2   [Probar] [Editar] [Eliminar]
 ```
 
 `(ok)` representa el icono de estado (tabla siguiente). Mientras la comprobación de HU09-T05 solo admita OpenAI, la lista tiene como mucho un proveedor.
@@ -47,7 +47,7 @@ Los botones de cada fila aparecen al pasar el ratón o al seleccionarla con el t
 | Descripción | Clave enmascarada, o `Sin API Key` si el proveedor no tiene clave guardada. |
 | Icono | Estado del proveedor (tabla siguiente). |
 | Tooltip | Estado en texto, modelos seleccionados y fecha de la última comprobación en hora local. |
-| Acciones de la fila | **Editar** (`$(edit)`) y **Eliminar** (`$(trash)`). |
+| Acciones de la fila | **Probar conexión** (`$(plug)`), **Editar** (`$(edit)`) y **Eliminar** (`$(trash)`). |
 
 | Estado (`ProviderStatus`) | Icono | Texto del tooltip |
 | :--- | :--- | :--- |
@@ -64,6 +64,7 @@ El estado «Sin API Key» cubre el caso del ADR-007 en que la configuración y l
 | :--- | :--- | :--- |
 | `aura.providers.add` | Añadir proveedor | Barra de título, estado vacío y paleta de comandos |
 | `aura.providers.refresh` | Actualizar | Barra de título y estado de error |
+| `aura.providers.testConnection` | Probar conexión | Fila y menú contextual |
 | `aura.providers.edit` | Editar | Fila y menú contextual |
 | `aura.providers.delete` | Eliminar | Fila y menú contextual |
 
@@ -96,7 +97,7 @@ flowchart TD
     C & D & E -- Esc --> X["Cancelado sin guardar"]
 ```
 
-1. **Elegir proveedor.** `QuickPick` con los proveedores del catálogo cuya conexión se puede comprobar y que aún no están configurados. Hoy solo OpenAI: la comprobación de HU09-T05 solo admite claves enviadas como `Bearer`, y los demás proveedores del catálogo se ofrecerán cuando los admita. Hay una sola configuración por proveedor, porque su identificador es el del catálogo (ADR-007). Si no queda ninguno, se informa y el flujo termina.
+1. **Elegir proveedor.** `QuickPick` con los proveedores del catálogo cuya conexión se puede comprobar y que aún no están configurados. Hoy solo OpenAI: la comprobación de HU09-T05 solo admite claves enviadas como `Bearer`, y los demás proveedores del catálogo se ofrecerán cuando los admita. Esto deja la vista, de momento, por debajo del mínimo de tres proveedores del ADR-007; ampliar la comprobación y el catálogo se acordó hacerlo en tareas aparte. Hay una sola configuración por proveedor, porque su identificador es el del catálogo (ADR-007). Si no queda ninguno, se informa y el flujo termina.
 2. **Elegir modelos.** `QuickPick` de selección múltiple con los modelos del catálogo para ese proveedor, todos marcados por defecto. Hay que dejar al menos uno («Selecciona al menos un modelo.»).
 3. **Introducir la API Key.** `InputBox` con `password: true` e `ignoreFocusOut: true`, para que no se pierda lo escrito al cambiar de ventana. Título: «Añadir {proveedor}», y VS Code muestra el paso «3/3». Prompt: «Pega la API Key de {proveedor}. Se guardará cifrada en el almacén seguro del sistema.» El campo no puede quedar vacío ni con solo espacios («La API Key no puede estar vacía.»).
 4. **Comprobar y guardar.** Se muestra una notificación de progreso: «Comprobando la conexión con {proveedor}…». Según el orden del ADR-007, la clave se comprueba antes de guardar:
@@ -121,6 +122,13 @@ Si el proveedor no tiene API Key, la edición va directamente a «Cambiar la API
 3. **Éxito:** desaparece de la lista y aparece «Se ha eliminado {proveedor}.». Si era el último, la vista pasa al estado vacío.
 4. **Error:** el proveedor sigue en la lista y aparece «No se pudo eliminar {proveedor}. Inténtalo de nuevo.».
 
+### Prueba de conexión
+
+1. Se comprueba la clave guardada mientras se muestra la notificación «Comprobando la conexión con {proveedor}…». Un `TreeView` no tiene progreso por fila.
+2. **Correcta:** el proveedor pasa a `valid`, se actualiza la fecha de la última comprobación y aparece «La conexión con {proveedor} es correcta.».
+3. **Falla:** el proveedor pasa a `invalid` y se actualiza la fecha. Si el proveedor rechaza la clave, aparece M-E02 con la acción **Editar API Key**, que abre el cambio de clave. En los demás casos aparece el error correspondiente con **Reintentar**, que repite la prueba.
+4. Si el proveedor no tiene clave guardada, el servicio rechaza la prueba y aparece su mensaje: «El proveedor no tiene API Key.».
+
 ## Matriz de estados
 
 | Pantalla | Vacío | Carga | Éxito | Error |
@@ -129,6 +137,7 @@ Si el proveedor no tiene API Key, la edición va directamente a «Cambiar la API
 | Alta | Aviso si no quedan proveedores por configurar (M-I01) | Notificación «Comprobando la conexión…» | M-S01 y proveedor nuevo en la lista | M-E01 a M-E06, M-E09 o un error de validación del servicio; no se guarda nada |
 | Edición | — | Notificación «Comprobando la conexión…» (solo al cambiar la clave) | M-S02 o M-S03 | M-E01 a M-E06, M-E09 o un error de validación del servicio; se conserva la clave anterior |
 | Eliminación | La vista pasa a vacío si era el último | Barra de progreso de la vista | M-S04 | M-E08; el proveedor sigue en la lista |
+| Prueba de conexión | — | Notificación «Comprobando la conexión…» | M-S05 y estado `valid` | M-E02 a M-E05 y estado `invalid` |
 
 ## Catálogo de mensajes
 
@@ -140,11 +149,12 @@ Los textos de la interfaz están en español. `{proveedor}` es el nombre visible
 | M-S02 | Información | Clave actualizada | Se ha actualizado la API Key de {proveedor}. | — |
 | M-S03 | Información | Modelos actualizados | Se han actualizado los modelos de {proveedor}. | — |
 | M-S04 | Información | Proveedor eliminado | Se ha eliminado {proveedor}. | — |
+| M-S05 | Información | Prueba correcta | La conexión con {proveedor} es correcta. | — |
 | M-I01 | Información | No quedan proveedores en el catálogo | Ya están configurados todos los proveedores disponibles. | — |
 | M-V01 | Validación (en el campo) | Clave vacía o solo espacios | La API Key no puede estar vacía. | — |
 | M-V02 | Validación (en el campo) | Ningún modelo seleccionado | Selecciona al menos un modelo. | — |
 | M-E01 | Error | El almacén rechaza la clave (`InvalidApiKeyError`) | La API Key no es válida. Revísala e inténtalo de nuevo. | Volver a introducir la API Key |
-| M-E02 | Error | El proveedor rechaza la clave | {proveedor} ha rechazado la API Key. Comprueba que es correcta y que sigue activa. | Volver a introducir la API Key |
+| M-E02 | Error | El proveedor rechaza la clave | {proveedor} ha rechazado la API Key. Comprueba que es correcta y que sigue activa. | Volver a introducir la API Key (alta y edición) / Editar API Key (prueba de conexión) |
 | M-E03 | Error | Fallo de red | No se pudo conectar con {proveedor}. Comprueba tu conexión a internet. | Reintentar |
 | M-E04 | Error | Tiempo agotado (hoy no se muestra: la comprobación de HU09-T05 cuenta el tiempo agotado como fallo de red, M-E03) | {proveedor} no ha respondido a tiempo. Inténtalo de nuevo más tarde. | Reintentar |
 | M-E05 | Error | Error del proveedor | {proveedor} ha devuelto un error inesperado. Inténtalo de nuevo más tarde. | Reintentar |
@@ -153,7 +163,7 @@ Los textos de la interfaz están en español. `{proveedor}` es el nombre visible
 | M-E08 | Error | No se pudo eliminar | No se pudo eliminar {proveedor}. Inténtalo de nuevo. | — |
 | M-E09 | Error | Cualquier otro error, incluido un fallo al cargar el catálogo o el proveedor al empezar | Se ha producido un error inesperado. Inténtalo de nuevo. | — |
 
-**Reintentar** en el alta o la edición vuelve a pedir la API Key con el campo vacío, porque la clave no se conserva en memoria fuera de la operación (ADR-007).
+**Reintentar** en el alta o la edición vuelve a pedir la API Key con el campo vacío, porque la clave no se conserva en memoria fuera de la operación (ADR-007). En la prueba de conexión de un proveedor guardado, repite la prueba sin pedir nada.
 
 Los errores de validación del servicio de HU09-T03 (`ProviderValidationError`) se muestran con su propio texto, que es fijo y nunca incluye la clave; por ejemplo, «El proveedor ya está configurado.». `InvalidProviderIdError` no debería darse desde la interfaz, porque el identificador sale siempre del catálogo. Si ocurre, se muestra M-E09.
 
@@ -183,8 +193,7 @@ La interfaz solo habla con el servicio de proveedores de HU09-T03 (`src/provider
 | `updateApiKey(id, apiKey)` | Cambio de clave. Comprueba la nueva y, si falla, conserva la anterior. |
 | `updateModels(id, models)` | Cambio de modelos, sin comprobar la conexión. |
 | `deleteProvider(id)` | Eliminación, primero la clave y después la configuración. |
-
-El servicio no ofrece probar la conexión de un proveedor ya guardado; por eso esa acción queda en el backlog.
+| `testConnection(id)` | Prueba de conexión. Comprueba la clave guardada y actualiza el estado y la fecha, sin cambiar la clave. |
 
 | Dato | Dirección | ¿En claro? |
 | :--- | :--- | :--- |
@@ -238,6 +247,7 @@ Las pruebas de integración (`npm run test:integration`, con `@vscode/test-elect
 | La lista muestra la clave enmascarada y el estado, también sin clave | Integración (elementos reales de VS Code) y unitarias |
 | Estados vacío, carga y error de la lista | Unitarias |
 | Alta, edición y eliminación, con **Atrás** y Esc | Unitarias |
+| Prueba de conexión de un proveedor guardado | Unitarias (flujo y servicio, también con el almacén real y un proveedor simulado) e integración (el comando existe) |
 | Alta y cambio de clave con una clave rechazada o un fallo de red: no se guarda nada | Unitarias |
 | La clave no aparece en ningún mensaje, elemento ni en la consola | Unitarias e integración |
 
