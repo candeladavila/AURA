@@ -61,3 +61,38 @@ it("registra un comando para abrir la conversación", () => {
   register({ registerCommand }, {});
   expect(registerCommand).toHaveBeenCalledWith("aura.chat.open", expect.any(Function));
 });
+
+it("abre la vista y comunica a la webview el error de un envío", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  let receive: ((message: unknown) => Promise<void>) | undefined;
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const webview = {
+    html: "",
+    postMessage,
+    onDidReceiveMessage: (listener: (message: unknown) => Promise<void>) => { receive = listener; return { dispose() {} }; },
+  };
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(503, { choices: [{ message: { content: "No debe mostrarse" } }] });
+  const open: unknown = Reflect.get(view, "openConversation");
+  expect(open).toBeTypeOf("function");
+  if (typeof open !== "function") throw new Error("No se puede abrir la conversación.");
+  await open({
+    history, model: "modelo-simulado", webview,
+    provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+    credentials: { getApiKey: async () => "clave-ficticia" },
+  });
+  expect(webview.html).toContain("Reintentar");
+  expect(receive).toBeTypeOf("function");
+  await receive?.({ type: "send", text: "Hola" });
+  expect(postMessage).toHaveBeenCalledWith({ type: "error", message: "El proveedor no devolvió una respuesta válida." });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("No debe mostrarse");
+  provider.assertNoPendingInterceptors();
+});
