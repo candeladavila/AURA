@@ -81,7 +81,10 @@ const checks: Check[] = [
     await withTimeout(vscode.commands.executeCommand("aura.providers.delete"), "Eliminar no termina");
   }],
 
-  ["el alta se recorre hasta el paso de la clave y Esc la cancela", async () => {
+  // VS Code no ofrece una API para saber qué paso de un QuickPick está abierto ni para escribir en un
+  // InputBox: esta comprobación solo garantiza que el alta se abre y que Esc la termina sin errores.
+  // El recorrido de los pasos lo cubren las pruebas unitarias de addProviderFlow.
+  ["el alta se abre en VS Code real y Esc la cancela sin errores", async () => {
     const done = vscode.commands.executeCommand("aura.providers.add");
     await pause();
     await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
@@ -89,7 +92,7 @@ const checks: Check[] = [
     await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
     await pause();
     await vscode.commands.executeCommand("workbench.action.closeQuickOpen");
-    await withTimeout(done, "el alta no termina al pulsar Esc en el paso de la clave");
+    await withTimeout(done, "el alta no termina al pulsar Esc");
   }],
 
   ["un proveedor sin clave se muestra con aviso y sin ningún carácter de clave", () => {
