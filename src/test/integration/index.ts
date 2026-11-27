@@ -64,9 +64,10 @@ const checks: Check[] = [
     assert.ok(!JSON.stringify(treeItem).includes(fakeKey));
   }],
 
-  ["la vista registra sus cuatro comandos al activarse", async () => {
+  ["la vista registra sus cinco comandos al activarse", async () => {
     const commands = await vscode.commands.getCommands(true);
-    for (const command of ["aura.providers.add", "aura.providers.refresh", "aura.providers.edit", "aura.providers.delete"]) {
+    const expected = ["aura.providers.add", "aura.providers.refresh", "aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete"];
+    for (const command of expected) {
       assert.ok(commands.includes(command), `falta el comando ${command}`);
     }
   }],
@@ -76,7 +77,8 @@ const checks: Check[] = [
     await withTimeout(vscode.commands.executeCommand("aura.providers.refresh"), "Actualizar no termina");
   }],
 
-  ["Editar y Eliminar sin proveedor seleccionado no hacen nada", async () => {
+  ["Probar conexión, Editar y Eliminar sin proveedor seleccionado no hacen nada", async () => {
+    await withTimeout(vscode.commands.executeCommand("aura.providers.testConnection"), "Probar conexión no termina");
     await withTimeout(vscode.commands.executeCommand("aura.providers.edit"), "Editar no termina");
     await withTimeout(vscode.commands.executeCommand("aura.providers.delete"), "Eliminar no termina");
   }],

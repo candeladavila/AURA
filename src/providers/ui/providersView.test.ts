@@ -41,6 +41,7 @@ function setup() {
     add: vi.fn(async (_deps: { onChanged(): void; checkableProviders: readonly string[] }) => undefined),
     edit: vi.fn(async (_deps: { onChanged(): void }, _id: string) => undefined),
     delete: vi.fn(async (_deps: { onChanged(): void; ui: { withProgress(title: string, task: () => Promise<unknown>): PromiseLike<unknown> } }, _id: string) => undefined),
+    testConnection: vi.fn(async (_deps: { onChanged(): void; editApiKey(id: string): Promise<void> }, _id: string) => undefined),
   };
   const deps = { service, checkableProviders: ["openai"], flows } as unknown as ProvidersViewDeps;
   const disposables = registerProvidersView(host as unknown as ProvidersViewHost, deps);
@@ -62,7 +63,7 @@ function changeCounter(tree: RegisteredTree) {
 }
 
 describe("vista de proveedores en VS Code", () => {
-  it("registra la vista aura.providers y sus cuatro comandos", () => {
+  it("registra la vista aura.providers y sus cinco comandos", () => {
     const { host, commands, disposables } = setup();
 
     expect(host.createTreeView).toHaveBeenCalledWith("aura.providers", expect.objectContaining({ treeDataProvider: expect.anything() }));
@@ -71,8 +72,9 @@ describe("vista de proveedores en VS Code", () => {
       "aura.providers.delete",
       "aura.providers.edit",
       "aura.providers.refresh",
+      "aura.providers.testConnection",
     ]);
-    expect(disposables).toHaveLength(5);
+    expect(disposables).toHaveLength(6);
   });
 
   it("muestra en la vista los proveedores con la clave enmascarada y actualiza los estados", async () => {
@@ -161,6 +163,41 @@ describe("vista de proveedores en VS Code", () => {
     const task = vi.fn(async () => "hecho");
     await expect(deps.ui.withProgress("Eliminando OpenAI…", task)).resolves.toBe("hecho");
     expect(host.withViewProgress).toHaveBeenCalledOnce();
+  });
+
+  it("el comando Probar conexión comprueba el proveedor de la fila y refresca la vista al terminar", async () => {
+    const { tree, run, flows, flowUi } = setup();
+    const [item] = await tree().getChildren();
+    const changed = changeCounter(tree());
+
+    await run("aura.providers.testConnection", item);
+
+    expect(flows.testConnection).toHaveBeenCalledOnce();
+    const [deps, id] = flows.testConnection.mock.calls[0]!;
+    expect(id).toBe("openai");
+    expect(deps).toMatchObject({ ui: flowUi });
+    deps.onChanged();
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it("si la clave se rechaza al probar la conexión, editarla abre la edición de ese proveedor", async () => {
+    const { tree, run, flows } = setup();
+    const [item] = await tree().getChildren();
+    await run("aura.providers.testConnection", item);
+    const [deps] = flows.testConnection.mock.calls[0]!;
+
+    await deps.editApiKey("openai");
+
+    expect(flows.edit).toHaveBeenCalledOnce();
+    expect(flows.edit.mock.calls[0]![1]).toBe("openai");
+  });
+
+  it("Probar conexión no hace nada si no recibe un proveedor", async () => {
+    const { run, flows } = setup();
+
+    await run("aura.providers.testConnection");
+
+    expect(flows.testConnection).not.toHaveBeenCalled();
   });
 
   it("Editar y Eliminar no hacen nada si no reciben un proveedor", async () => {
