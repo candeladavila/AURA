@@ -169,3 +169,25 @@ it("reintenta el envío fallido sin guardar de nuevo el prompt", async () => {
   expect(postMessage).toHaveBeenCalledWith({ type: "reply", text: "Respuesta" });
   provider.assertNoPendingInterceptors();
 });
+
+it("no ofrece reintento si no se pudo guardar el prompt", async () => {
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async () => undefined,
+      store: async () => { throw new Error("fallo ficticio"); },
+      delete: async () => {},
+    },
+  });
+  let receive: ((message: unknown) => Promise<void>) | undefined;
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const webview = {
+    html: "", postMessage,
+    onDidReceiveMessage: (listener: (message: unknown) => Promise<void>) => { receive = listener; return { dispose() {} }; },
+  };
+  await view.openConversation({ history, model: "modelo-simulado", webview,
+    provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+    credentials: { getApiKey: async () => "clave-ficticia" } });
+  await receive?.({ type: "send", text: "Hola" });
+  expect(postMessage).toHaveBeenCalledWith({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
+});
