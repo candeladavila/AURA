@@ -39,6 +39,7 @@ AURA/
 └── src/
     ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
+    ├── credentials/        # Almacén cifrado de API Keys sobre SecretStorage y su enmascarado (ADR-007)
     ├── persistence/        # Acceso a la base de datos local (único módulo que la toca)
     └── masking/            # Enmascarado local y almacenamiento seguro de mapeos
 ```

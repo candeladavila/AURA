@@ -1,10 +1,11 @@
-import type { Memento, SecretStorage } from "vscode";
+import type { Memento } from "vscode";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { validateConnectivity } from "../chat/sendPrompt";
+import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
 import { ProviderValidationError, ProvidersService, type ConnectionResult, type ProviderCredentials } from "./providersService";
 
 const models = ["gpt-4.1", "gpt-4.1-mini"];
@@ -170,11 +171,7 @@ async function checkSimulatedProvider(id: string, apiKey: string): Promise<Conne
   }
 }
 
-type TestSecretStorage = Pick<SecretStorage, "get" | "store" | "delete">;
-async function createSecureCredentials(): Promise<ProviderCredentials> {
-  const { SecretStorageCredentialStore } = await vi.importActual<{
-    SecretStorageCredentialStore: new (storage: TestSecretStorage) => ProviderCredentials;
-  }>("../credentials/secretStorageCredentialStore");
+function createSecureCredentials(): ProviderCredentials {
   const entries = new Map<string, string>();
   return new SecretStorageCredentialStore({
     get: async (id) => entries.get(id),
@@ -183,7 +180,7 @@ async function createSecureCredentials(): Promise<ProviderCredentials> {
   });
 }
 
-function providerIntegrationCases(createCredentials: () => Promise<ProviderCredentials>) {
+function providerIntegrationCases(createCredentials: () => ProviderCredentials) {
   const previousDispatcher = getGlobalDispatcher();
   let agent: MockAgent;
   let credentials: ProviderCredentials;
@@ -198,7 +195,7 @@ function providerIntegrationCases(createCredentials: () => Promise<ProviderCrede
     setGlobalDispatcher(agent);
     for (const method of logMethods) vi.spyOn(console, method).mockImplementation(() => {});
     state = memoryState();
-    credentials = await createCredentials();
+    credentials = createCredentials();
     check = await createTestChecker();
     service = new ProvidersService(state, credentials, check);
   });
@@ -285,12 +282,9 @@ function providerIntegrationCases(createCredentials: () => Promise<ProviderCrede
 }
 
 describe("Gestión y conectividad con proveedor simulado", () => {
-  providerIntegrationCases(async () => memoryCredentials().credentials);
+  providerIntegrationCases(() => memoryCredentials().credentials);
 });
 
-// HU09-T04 (#40) aporta esta implementación. Vitest muestra la suite pendiente
-// hasta que el archivo exista en la rama que se esté verificando.
-describe.skipIf(!existsSync(join(__dirname, "../credentials/secretStorageCredentialStore.ts")))(
-  "Gestión y conectividad con SecretStorageCredentialStore de HU09-T04",
-  () => providerIntegrationCases(createSecureCredentials),
-);
+describe("Gestión y conectividad con SecretStorageCredentialStore de HU09-T04", () => {
+  providerIntegrationCases(createSecureCredentials);
+});
