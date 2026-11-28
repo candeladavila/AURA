@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- TG04 (#22): cierre del Sprint 1 e informe de estado externo, con lo entregado y pendiente, las desviaciones, los tiempos, los resultados de calidad y seguridad y los KPI 1 y 3.
 - TG05 (#23): ConOps del Sprint 1 con trazabilidad a HU02, HU03 y HU09, condiciones verificables y dudas pendientes.
 - HU02-T03 (#6). Comando «AURA: Abrir chat» para seleccionar un modelo de OpenAI configurado, enviar prompts enmascarados y mostrar respuestas o errores con reintento. Las pruebas usan un proveedor simulado; la vista de historial anterior todavía no está disponible (RF-07, RF-09, RF-11, RF-12 y RNF-01).
 - ADR-009: webview para la conversación, con recursos restringidos y credenciales fuera de la vista.

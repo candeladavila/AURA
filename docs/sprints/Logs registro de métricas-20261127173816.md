@@ -28,6 +28,7 @@
 | 13/11 | +5,6 % |
 | 20/11 | +4,8 % |
 | 27/11 | +5,5 % |
+| 28/11 (cierre, 20 tareas) | +6,2 % ([TG04](TG04-cierre-sprint1.md)) |
 
 # Métricas locales
 ## Tasa de Superación de Pruebas Críticas de Privacidad y Routing
