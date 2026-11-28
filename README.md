@@ -47,4 +47,5 @@ Para iniciar una conversación, configura OpenAI en la vista **Proveedores de IA
 - [Documento General de Requisitos](docs/Documento%20General%20de%20Requisitos.md): requisitos funcionales y no funcionales.
 - [Arquitectura](docs/architecture.md): módulos, flujos de datos e interfaces externas.
 - [Decisiones de arquitectura (ADR)](docs/adr/).
+- [ConOps y requisitos verificables del Sprint 1](docs/sprints/TG05-conops-requisitos-sprint1.md).
 - [Guía de contribución](CONTRIBUTING.md) y [changelog](CHANGELOG.md).
