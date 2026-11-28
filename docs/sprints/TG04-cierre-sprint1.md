@@ -32,7 +32,7 @@ También quedan registradas las decisiones de arquitectura del sprint: ADR-001 a
 
 | Pendiente | Origen | Propuesta |
 | --- | --- | --- |
-| La comprobación de conexión solo admite OpenAI, así que la vista solo permite añadir OpenAI. El catálogo ya incluye Anthropic y Gemini. | HU09, criterio «al menos 3 proveedores»; [`connectivityAdapter.ts`](../../src/providers/connectivityAdapter.ts) | Añadir los adaptadores de autenticación de Anthropic y Gemini al inicio del Sprint 2. |
+| La comprobación de conexión solo admite OpenAI, así que la vista solo permite añadir OpenAI. En la [#45](https://github.com/candeladavila/AURA/pull/45) se acordó llegar a cinco proveedores: OpenAI, Anthropic (Claude), Gemini, Groq y DeepSeek. | HU09, criterio «al menos 3 proveedores»; [`connectivityAdapter.ts`](../../src/providers/connectivityAdapter.ts) | En tareas aparte del Sprint 2: ampliar la validación de conectividad a los cinco (incluido el tipo de autenticación de cada uno), añadir Groq y DeepSeek al catálogo y coordinar el catálogo de modelos y el envío de prompts para usarlos en el chat. |
 | Avisos al usuario y borrado inmediato del mapeo de un chat (RNF-13). | [TG05](TG05-conops-requisitos-sprint1.md), dudas de HU03 | Asignarlo a una tarea del Sprint 2. |
 | Verificar el cifrado en reposo en el llavero real de Windows, macOS y Linux, y la tasa de detección en uso real. | [TG03](TG03-auditoria-calidad-seguridad-sprint1.md), «Sin datos» | Prueba manual registrada por sistema operativo. |
 | Registrar las pruebas en los entornos de VS Code soportados. La integración solo se ha ejecutado en Linux. | TG03, TG05 | Ejecutar `npm run test:integration` en Windows y macOS. |
@@ -109,7 +109,7 @@ Los valores de 13/11 a 27/11 son los de [TG02](TG02-indicadores-sprint1.md#4-ind
 
 1. **Flujo de revisiones:** revisar las PR de tareas habilitadoras en menos de 24 h y usar mocks o interfaces simuladas cuando un bloqueo pase de 24 h (acciones de TG02).
 2. **Tiempos:** registrar el tiempo en ClickUp mientras se trabaja, no al terminar (acción de TG01).
-3. **HU09:** completar la conectividad de Anthropic y Gemini para cumplir del todo el criterio de tres proveedores.
+3. **HU09:** llegar a los cinco proveedores acordados en la #45 (OpenAI, Anthropic, Gemini, Groq y DeepSeek), en tareas aparte: conectividad, catálogo y uso en el chat. Con ello se cumple del todo el criterio de al menos tres proveedores.
 4. **Pendientes de verificación:** RNF-13 (avisos y borrado inmediato) y la comprobación del almacén seguro y de la integración en Windows y macOS.
 5. **Backlog:** fusionar HU12 y HU14, completar la HU vacía y corregir el título cortado antes de planificar el Sprint 2.
 6. **Versión:** publicar `v0.1.0` en `main` con el estado de este cierre.
