@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU09-T10 (#86). El chat usa el modelo y el transporte del proveedor seleccionado. La prueba de contrato cubre OpenAI, Anthropic, Gemini, Groq y DeepSeek con transporte simulado. La gestión de los cinco proveedores depende de HU09-T09 (#85) (RF-09, RNF-01 y RNF-03).
+
 - Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12, capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #82.
 - TG04 (#22): cierre del Sprint 1 e informe de estado externo, con lo entregado y pendiente, las desviaciones, los tiempos, los resultados de calidad y seguridad y los KPI 1 y 3.
 - TG05 (#23): ConOps del Sprint 1 con trazabilidad a HU02, HU03 y HU09, condiciones verificables y dudas pendientes.
