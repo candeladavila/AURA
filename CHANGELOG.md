@@ -10,7 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
-- Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12, capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #82.
+- Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12 y tareas pendientes de HU09 (cinco proveedores), con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #87.
 - TG04 (#22): cierre del Sprint 1 e informe de estado externo, con lo entregado y pendiente, las desviaciones, los tiempos, los resultados de calidad y seguridad y los KPI 1 y 3.
 - TG05 (#23): ConOps del Sprint 1 con trazabilidad a HU02, HU03 y HU09, condiciones verificables y dudas pendientes.
 - HU02-T03 (#6). Comando «AURA: Abrir chat» para seleccionar un modelo de OpenAI configurado, enviar prompts enmascarados y mostrar respuestas o errores con reintento. Las pruebas usan un proveedor simulado; la vista de historial anterior todavía no está disponible (RF-07, RF-09, RF-11, RF-12 y RNF-01).
