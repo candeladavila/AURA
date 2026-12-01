@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
@@ -282,6 +283,7 @@ it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la con
   ]);
   expect(webview.html).not.toContain(key);
   expect(JSON.stringify(postMessage.mock.calls).includes(key)).toBe(false);
-  expect(JSON.stringify(diagnostics.flatMap(({ mock }) => mock.calls)).includes(key)).toBe(false);
+  const logged = inspect(diagnostics.flatMap(({ mock }) => mock.calls), { depth: null, showHidden: true });
+  expect(logged.includes(key)).toBe(false);
   provider.assertNoPendingInterceptors();
 });
