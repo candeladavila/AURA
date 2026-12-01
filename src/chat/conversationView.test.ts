@@ -211,3 +211,68 @@ it("no ofrece reintento si no se pudo guardar el prompt", async () => {
   await receive?.({ type: "send", text: "Hola" });
   expect(postMessage).toHaveBeenCalledWith({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
 });
+
+it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la conversación", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (id) => secrets.get(id),
+      store: async (id, value) => { secrets.set(id, value); },
+      delete: async (id) => { secrets.delete(id); },
+    },
+  });
+  let receive: ((message: unknown) => unknown) | undefined;
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const webview = {
+    html: "", postMessage,
+    onDidReceiveMessage: (listener: (message: unknown) => unknown) => {
+      receive = listener;
+      return { dispose() {} };
+    },
+  };
+  const key = "credencial-ficticia-de-la-conversacion";
+  const originalSecret = "AKIA" + "EXAMPLE000000000";
+  const getApiKey = vi.fn(async (id: string) => id === "anthropic" ? key : "otra-clave-ficticia");
+  await view.openConfiguredConversation({
+    history, credentials: { getApiKey },
+    providers: [
+      { id: "openai", name: "OpenAI", models: ["gpt-4.1"] },
+      { id: "anthropic", name: "Anthropic", models: ["primer-modelo", "modelo-elegido"] },
+    ],
+    endpoints: {
+      openai: "https://api.openai.com/v1/chat/completions",
+      anthropic: { url: "https://api.anthropic.com/v1/messages", protocol: "anthropic-messages" },
+    },
+    select: async (items) => items.find(({ providerId, model }) => providerId === "anthropic" && model === "modelo-elegido"),
+    createWebview: () => webview,
+    showError: vi.fn(),
+  });
+
+  const request = () => provider.get("https://api.anthropic.com").intercept({
+    path: "/v1/messages", method: "POST", headers: { authorization: `Bearer ${key}` },
+    body: (body) => {
+      const { model, messages } = JSON.parse(body);
+      return model === "modelo-elegido" && /^Revisa <SECRET_[^>]+>$/.test(messages?.[0]?.content)
+        && !body.includes(originalSecret) && !body.includes(key);
+    },
+  });
+  request().reply(200, { content: [{ type: "text", text: "Respuesta de Anthropic" }] });
+  request().reply(401, { message: key });
+  request().replyWithError(new Error(key));
+  request().reply(200, { content: [{ type: "text", text: { key } }] });
+  expect(receive).toBeTypeOf("function");
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await receive?.({ type: "send", text: "Revisa " + originalSecret, providerId: "openai", model: "gpt-4.1" });
+  }
+  expect(getApiKey.mock.calls).toEqual(Array.from({ length: 4 }, () => ["anthropic"]));
+  expect(postMessage.mock.calls.map(([message]) => message)).toEqual([
+    { type: "reply", text: "Respuesta de Anthropic" },
+    { type: "error", message: "No se pudo autenticar la petición al proveedor." },
+    { type: "error", message: "No se pudo conectar con el proveedor." },
+    { type: "error", message: "El proveedor no devolvió una respuesta válida." },
+  ]);
+  expect(webview.html).not.toContain(key);
+  expect(JSON.stringify(postMessage.mock.calls).includes(key)).toBe(false);
+  provider.assertNoPendingInterceptors();
+});
