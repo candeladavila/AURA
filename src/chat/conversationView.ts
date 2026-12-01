@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { CatalogEntry } from "../providers/providersService";
 import { sendConversation } from "./conversation";
 import type { ChatEndpoint } from "./sendPrompt";
 
@@ -71,9 +72,12 @@ export async function openConfiguredConversation(options: {
   select(items: Selection[]): PromiseLike<Selection | undefined>;
   createWebview(): ConversationWebview;
   showError(message: string): unknown;
+  catalog?: readonly Pick<CatalogEntry, "id" | "chat">[];
   endpoints?: Readonly<Record<string, string | ChatEndpoint>>;
 }): Promise<{ dispose(): unknown } | undefined> {
-  const endpoints = options.endpoints ?? {};
+  const endpoints = options.endpoints ?? Object.fromEntries(
+    (options.catalog ?? []).flatMap(({ id, chat }) => chat ? [[id, chat] as const] : []),
+  );
   const items = options.providers.flatMap((provider) =>
     Object.hasOwn(endpoints, provider.id)
       ? provider.models.map((model) => ({ label: `${provider.name} · ${model}`, providerId: provider.id, model }))

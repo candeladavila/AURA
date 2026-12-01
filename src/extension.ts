@@ -70,9 +70,8 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           try {
             const providers = await service.listProviders();
             const catalog = await service.listCatalog();
-            const endpoints = Object.fromEntries(catalog.flatMap(({ id, chat }) => chat ? [[id, chat] as const] : []));
             const listener = await openConfiguredConversation({
-              history, credentials, providers, endpoints,
+              history, credentials, providers, catalog,
               select: (items) => vscode.window.showQuickPick(items, { title: "Selecciona proveedor y modelo" }),
               showError: (message) => vscode.window.showErrorMessage(message),
               createWebview: () => {

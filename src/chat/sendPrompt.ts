@@ -18,6 +18,10 @@ export interface CredentialReader {
   getApiKey(providerId: string): Promise<string | undefined>;
 }
 
+export function hideApiKey(text: string, key: string | undefined): string {
+  return key ? text.replaceAll(key, "[API Key oculta]") : text;
+}
+
 const errorMessages = {
   NETWORK: "No se pudo conectar con el proveedor.",
   AUTHENTICATION: "No se pudo autenticar la petición al proveedor.",
@@ -93,7 +97,7 @@ export async function sendPrompt(
   const endpoint = parseEndpoint("url" in provider ? provider.url : provider.chatCompletionsUrl);
   const key = await readApiKey(credentials, provider.id);
   const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
-  const request = { model, messages: [{ role: "user", content: prompt }] };
+  const request = { model, messages: [{ role: "user", content: hideApiKey(prompt, key) }] };
   let body: string;
   if (protocol === "anthropic-messages") {
     headers["anthropic-version"] = "2026-10-21";
