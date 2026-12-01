@@ -1,12 +1,14 @@
 import type { Memento } from "vscode";
+import type { ChatEndpoint } from "../chat/sendPrompt";
 
 export interface CatalogEntry {
   id: string;
   name: string;
   models: string[];
+  chat?: ChatEndpoint;
 }
 
-export interface ProviderConfig extends CatalogEntry {
+export interface ProviderConfig extends Pick<CatalogEntry, "id" | "name" | "models"> {
   status: "unchecked" | "valid" | "invalid";
   lastCheckedAt?: string;
 }
@@ -33,9 +35,18 @@ export class ProviderValidationError extends Error {}
 
 const stateKey = "aura.providers";
 const catalog: CatalogEntry[] = [
-  { id: "openai", name: "OpenAI", models: ["gpt-4.1", "gpt-4.1-mini"] },
-  { id: "anthropic", name: "Anthropic", models: ["claude-sonnet-5", "claude-haiku-4-5-20251001"] },
-  { id: "gemini", name: "Gemini", models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"] },
+  {
+    id: "openai", name: "OpenAI", models: ["gpt-4.1", "gpt-4.1-mini"],
+    chat: { url: "https://api.openai.com/v1/chat/completions", protocol: "chat-completions" },
+  },
+  {
+    id: "anthropic", name: "Anthropic", models: ["claude-sonnet-5", "claude-haiku-4-5-20251001"],
+    chat: { url: "https://api.anthropic.com/v1/messages", protocol: "anthropic-messages" },
+  },
+  {
+    id: "gemini", name: "Gemini", models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"],
+    chat: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", protocol: "chat-completions" },
+  },
 ];
 
 function catalogEntry(id: string): CatalogEntry {
@@ -73,7 +84,9 @@ export class ProvidersService {
   ) {}
 
   async listCatalog(): Promise<CatalogEntry[]> {
-    return catalog.map(({ id, name, models }) => ({ id, name, models: [...models] }));
+    return catalog.map(({ id, name, models, chat }) => ({
+      id, name, models: [...models], ...(chat && { chat: { ...chat } }),
+    }));
   }
 
   listProviders(): Promise<ProviderView[]> {

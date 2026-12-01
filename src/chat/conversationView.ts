@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sendConversation } from "./conversation";
+import type { ChatEndpoint } from "./sendPrompt";
 
 type Options = Omit<Parameters<typeof sendConversation>[0], "text"> & {
   postMessage(message: unknown): PromiseLike<boolean>;
@@ -70,11 +71,13 @@ export async function openConfiguredConversation(options: {
   select(items: Selection[]): PromiseLike<Selection | undefined>;
   createWebview(): ConversationWebview;
   showError(message: string): unknown;
-  endpoints?: Readonly<Record<string, string>>;
+  endpoints?: Readonly<Record<string, string | ChatEndpoint>>;
 }): Promise<{ dispose(): unknown } | undefined> {
-  const endpoints = options.endpoints ?? { openai: "https://api.openai.com/v1/chat/completions" };
+  const endpoints = options.endpoints ?? {};
   const items = options.providers.flatMap((provider) =>
-    endpoints[provider.id] ? provider.models.map((model) => ({ label: `${provider.name} · ${model}`, providerId: provider.id, model })) : [],
+    Object.hasOwn(endpoints, provider.id)
+      ? provider.models.map((model) => ({ label: `${provider.name} · ${model}`, providerId: provider.id, model }))
+      : [],
   );
   if (items.length === 0) {
     options.showError("Configura un proveedor compatible antes de iniciar un chat.");
@@ -82,11 +85,14 @@ export async function openConfiguredConversation(options: {
   }
   const selected = await options.select(items);
   if (!selected) return;
-  const address = endpoints[selected.providerId];
-  if (!address || !items.some((item) => item.providerId === selected.providerId && item.model === selected.model)) return;
+  const endpoint = endpoints[selected.providerId];
+  if (!endpoint || !items.some((item) => item.providerId === selected.providerId && item.model === selected.model)) return;
+  const provider = typeof endpoint === "string"
+    ? { id: selected.providerId, chatCompletionsUrl: endpoint }
+    : { ...endpoint, id: selected.providerId };
   return openConversation({
     history: options.history, credentials: options.credentials, model: selected.model,
-    provider: { id: selected.providerId, chatCompletionsUrl: address }, webview: options.createWebview(),
+    provider, webview: options.createWebview(),
   });
 }
 
