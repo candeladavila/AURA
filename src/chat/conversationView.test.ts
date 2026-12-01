@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
+import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
+import { ProvidersService } from "../providers/providersService";
 import * as view from "./conversationView";
 
 const originalDispatcher = getGlobalDispatcher();
@@ -18,6 +20,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await deactivate();
   setGlobalDispatcher(originalDispatcher);
   await provider.close();
@@ -214,14 +217,21 @@ it("no ofrece reintento si no se pudo guardar el prompt", async () => {
 
 it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la conversación", async () => {
   const secrets = new Map<string, string>();
+  const secretStorage = {
+    get: async (id: string) => secrets.get(id),
+    store: async (id: string, value: string) => { secrets.set(id, value); },
+    delete: async (id: string) => { secrets.delete(id); },
+  };
   const history = await activate({
     globalStorageUri: { fsPath: directory },
-    secrets: {
-      get: async (id) => secrets.get(id),
-      store: async (id, value) => { secrets.set(id, value); },
-      delete: async (id) => { secrets.delete(id); },
-    },
+    secrets: secretStorage,
   });
+  const credentials = new SecretStorageCredentialStore(secretStorage);
+  const service = new ProvidersService(
+    { get: <T>(_name: string, fallback?: T) => fallback, update: async () => {} },
+    credentials, async () => ({ ok: true }),
+  );
+  const catalog = await service.listCatalog();
   let receive: ((message: unknown) => unknown) | undefined;
   const postMessage = vi.fn(async (_message: unknown) => true);
   const webview = {
@@ -233,18 +243,16 @@ it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la con
   };
   const key = "credencial-ficticia-de-la-conversacion";
   const originalSecret = "AKIA" + "EXAMPLE000000000";
-  const getApiKey = vi.fn(async (id: string) => id === "anthropic" ? key : "otra-clave-ficticia");
+  await credentials.saveApiKey("openai", "otra-clave-ficticia");
+  await credentials.saveApiKey("anthropic", key);
+  const getApiKey = vi.spyOn(credentials, "getApiKey");
+  const logMethods = ["debug", "error", "info", "log", "warn"] as const;
+  const diagnostics = logMethods.map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+  const selectedModel = "claude-haiku-4-5-20251001";
   await view.openConfiguredConversation({
-    history, credentials: { getApiKey },
-    providers: [
-      { id: "openai", name: "OpenAI", models: ["gpt-4.1"] },
-      { id: "anthropic", name: "Anthropic", models: ["primer-modelo", "modelo-elegido"] },
-    ],
-    endpoints: {
-      openai: "https://api.openai.com/v1/chat/completions",
-      anthropic: { url: "https://api.anthropic.com/v1/messages", protocol: "anthropic-messages" },
-    },
-    select: async (items) => items.find(({ providerId, model }) => providerId === "anthropic" && model === "modelo-elegido"),
+    history, credentials, catalog,
+    providers: catalog.filter(({ id }) => id === "openai" || id === "anthropic"),
+    select: async (items) => items.find(({ providerId, model }) => providerId === "anthropic" && model === selectedModel),
     createWebview: () => webview,
     showError: vi.fn(),
   });
@@ -253,7 +261,7 @@ it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la con
     path: "/v1/messages", method: "POST", headers: { authorization: `Bearer ${key}` },
     body: (body) => {
       const { model, messages } = JSON.parse(body);
-      return model === "modelo-elegido" && /^Revisa <SECRET_[^>]+>$/.test(messages?.[0]?.content)
+      return model === selectedModel && /^Revisa <SECRET_[^>]+>$/.test(messages?.[0]?.content)
         && !body.includes(originalSecret) && !body.includes(key);
     },
   });
@@ -274,5 +282,6 @@ it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la con
   ]);
   expect(webview.html).not.toContain(key);
   expect(JSON.stringify(postMessage.mock.calls).includes(key)).toBe(false);
+  expect(JSON.stringify(diagnostics.flatMap(({ mock }) => mock.calls)).includes(key)).toBe(false);
   provider.assertNoPendingInterceptors();
 });

@@ -116,3 +116,32 @@ it("muestra restaurado el marcador de la respuesta correspondiente a la petició
   expect(JSON.stringify(history.getMaskedMessages(chat.id))).not.toContain(fakeSecret);
   agent.assertNoPendingInterceptors();
 });
+
+it("mantiene oculta la API Key aunque el proveedor devuelva el marcador correspondiente", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (id) => secrets.get(id),
+      store: async (id, value) => { secrets.set(id, value); },
+      delete: async (id) => { secrets.delete(id); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  const key = "AKIA" + "EXAMPLE000000000";
+  let maskedPrompt = "";
+  agent.get(origin).intercept({
+    path: "/chat", method: "POST",
+    body: (body) => {
+      maskedPrompt = JSON.parse(body).messages[0].content;
+      return maskedPrompt.startsWith("AWS=<SECRET_") && !body.includes(key);
+    },
+  }).reply(200, () => ({ choices: [{ message: { content: maskedPrompt } }] }));
+  const result = await conversation.sendConversation({
+    history, chatId: chat.id, text: `AWS=${key}`, model: "modelo-simulado",
+    provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
+    credentials: { getApiKey: async () => key },
+  });
+  expect(result).toEqual({ ok: true, reply: "AWS=[API Key oculta]" });
+  agent.assertNoPendingInterceptors();
+});

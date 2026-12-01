@@ -79,3 +79,18 @@ it("rechaza el texto de un proveedor que devuelve su propia credencial", async (
     .rejects.toMatchObject({ code: "PROVIDER", message: "El proveedor no devolvió una respuesta válida." });
   transport.assertNoPendingInterceptors();
 });
+
+it("oculta la credencial seleccionada si queda en el prompt tras el enmascarado", async () => {
+  const key = "credencial-ficticia-sin-patron-conocido";
+  const model = "modelo-elegido";
+  transport.get("https://api.anthropic.com").intercept({
+    path: "/v1/messages", method: "POST",
+    headers: { authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages: [{ role: "user", content: "Revisa [API Key oculta]" }], max_tokens: 1024 }),
+  }).reply(200, { content: [{ type: "text", text: "Respuesta" }] });
+
+  await expect(sendPrompt({
+    provider: anthropic, model, prompt: `Revisa ${key}` as MaskedText,
+  }, { getApiKey: async () => key })).resolves.toBe("Respuesta");
+  transport.assertNoPendingInterceptors();
+});
