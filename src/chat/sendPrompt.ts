@@ -2,9 +2,14 @@ import type { MaskedText } from "../masking/mask-secrets";
 
 export type { MaskedText } from "../masking/mask-secrets";
 
+export interface ChatEndpoint {
+  readonly url: string;
+  readonly protocol: "chat-completions" | "anthropic-messages";
+}
+
 export interface PromptRequest {
   /** Entrada del catálogo de confianza seleccionado por el llamador. */
-  provider: { readonly id: string; readonly chatCompletionsUrl: string };
+  provider: { readonly id: string } & (ChatEndpoint | { readonly chatCompletionsUrl: string });
   model: string;
   prompt: MaskedText;
 }
@@ -53,13 +58,26 @@ function parseEndpoint(address: string): URL {
   return endpoint;
 }
 
-function readReplyText(body: string): string {
-  let choices: unknown;
+function readReplyText(body: string, protocol: ChatEndpoint["protocol"]): string {
+  let payload: { choices?: unknown; content?: unknown } | null;
   try {
-    choices = JSON.parse(body)?.choices;
+    payload = JSON.parse(body);
   } catch {
     throw new ProviderError("PROVIDER");
   }
+  if (protocol === "anthropic-messages") {
+    const blocks = payload?.content;
+    if (!Array.isArray(blocks)) throw new ProviderError("PROVIDER");
+    const textBlocks: string[] = [];
+    for (const block of blocks) {
+      if (block?.type !== "text") continue;
+      if (typeof block.text !== "string") throw new ProviderError("PROVIDER");
+      textBlocks.push(block.text);
+    }
+    if (textBlocks.length === 0) throw new ProviderError("PROVIDER");
+    return textBlocks.join("");
+  }
+  const choices = payload?.choices;
   const text: unknown = Array.isArray(choices) ? choices[0]?.message?.content : undefined;
   if (typeof text !== "string") {
     throw new ProviderError("PROVIDER");
@@ -71,13 +89,23 @@ export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
   credentials: CredentialReader,
 ): Promise<string> {
-  const endpoint = parseEndpoint(provider.chatCompletionsUrl);
+  const protocol = "protocol" in provider ? provider.protocol : "chat-completions";
+  const endpoint = parseEndpoint("url" in provider ? provider.url : provider.chatCompletionsUrl);
   const key = await readApiKey(credentials, provider.id);
+  const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const request = { model, messages: [{ role: "user", content: prompt }] };
+  let body: string;
+  if (protocol === "anthropic-messages") {
+    headers["anthropic-version"] = "2026-10-21";
+    body = JSON.stringify({ ...request, max_tokens: 1024 });
+  } else {
+    body = JSON.stringify(request);
+  }
   const response = await fetch(endpoint, {
     redirect: "error",
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
+    headers,
+    body,
   }).catch(() => {
     throw new ProviderError("NETWORK");
   });
@@ -86,10 +114,12 @@ export async function sendPrompt(
     const authRejected = response.status === 401 || response.status === 403;
     throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
   }
-  const body = await response.text().catch(() => {
+  const replyBody = await response.text().catch(() => {
     throw new ProviderError("NETWORK");
   });
-  return readReplyText(body);
+  const reply = readReplyText(replyBody, protocol);
+  if (reply.includes(key)) throw new ProviderError("PROVIDER");
+  return reply;
 }
 
 export async function validateConnectivity(
