@@ -54,3 +54,30 @@ describe("cierre de sesión (CP-07)", () => {
     expect(second.json()).toEqual(INVALID_SESSION);
   });
 });
+
+describe("tokens no válidos al cerrar sesión (CP-08)", () => {
+  it("rechaza un token caducado", async () => {
+    const token = await login();
+    clock = new Date("2026-12-02T11:00:00.001Z");
+
+    const response = await logout(`Bearer ${token}`);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual(INVALID_SESSION);
+  });
+
+  it.each([
+    ["un token inventado", "Bearer token-inventado-que-no-existe"],
+    ["otro esquema de autorización", "Basic dXN1YXJpbzpjbGF2ZQ=="],
+    ["la cabecera vacía", undefined],
+  ])("rechaza %s", async (_case, authorization) => {
+    await login();
+
+    const response = await logout(authorization);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual(INVALID_SESSION);
+    const { rows } = await pool.query("SELECT revoked_at FROM sessions");
+    expect(rows[0].revoked_at).toBeNull();
+  });
+});
