@@ -1,5 +1,5 @@
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
-import { hashPassword, verifyPassword } from "./auth/passwords";
+import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./auth/passwords";
 import { generateToken, hashToken } from "./auth/tokens";
 import {
   createSession,
@@ -81,7 +81,10 @@ export function buildApp({ pool, now = () => new Date() }: AppOptions): FastifyI
   app.post<{ Body: LoginBody }>("/auth/login", async (request, reply) => {
     const { email, password } = request.body;
     const credentials = await findCredentialsByEmail(pool, email);
-    if (!credentials || !(await verifyPassword(credentials.passwordHash, password))) {
+    const valid = credentials
+      ? await verifyPassword(credentials.passwordHash, password)
+      : await verifyAgainstDummyHash(password);
+    if (!credentials || !valid) {
       return reply.code(401).send({ message: "Correo o contraseña incorrectos." });
     }
     const token = generateToken();
