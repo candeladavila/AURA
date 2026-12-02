@@ -11,6 +11,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Added
 
 - HU10-T03 (#73): diseño de la alerta de detecciones entre cada mensaje y su respuesta en la conversación, con el resumen, el tipo, la línea y columna y el marcador abreviado de cada secreto ocultado y la fecha de recuperación, sin el valor original (RF-13, RNF-11).
+- HU07-T01 (#68): diseño del selector de modo, proveedor y modelo en el compositor de la conversación, con los estados sin proveedores y con proveedor no disponible, el formato de los mensajes entre la webview y la extensión y el enganche del modo automático.
 - HU01-T01 (#59). Base de datos de usuarios del backend de cuentas: migración SQL de usuarios y sesiones, PostgreSQL local con Docker Compose y modelo ER en `docs/backend/modelo-er.md`. La base de datos solo admite hashes argon2id como contraseña y el correo es único sin distinguir mayúsculas. Las pruebas del esquema usan `pg-mem` (RF-01, RNF-02).
 - HU10-T01 (#71): estructura del informe de detecciones que acompaña a la respuesta, con tipo, ubicación aproximada, marcador y fecha de recuperación, sin el valor del secreto ni fragmentos de él, en `docs/informe-de-detecciones.md` (RF-13, RNF-01 y RNF-13).
 - Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12 y tareas pendientes de HU09 (cinco proveedores), con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #87.
