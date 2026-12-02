@@ -38,3 +38,4 @@ La autenticación es por contraseña propia, como describe el DGR. OAuth2/OIDC c
 - Si se añade OAuth2, hay que decidir en un ADR nuevo cómo se aplican RF-03, RF-04 y RNF-04 a esas cuentas.
 - El stack del backend queda registrado en `README.md` y `AGENTS.md`.
 - Las migraciones de `docker-entrypoint-initdb.d` solo se aplican al crear el volumen: una migración nueva exige recrear la base de datos local o añadir un mecanismo de migraciones.
+- El despliegue local no define todavía cómo se sirve HTTPS: lo decide HU01-T02 (#60), que exige que la API solo acepte HTTPS.

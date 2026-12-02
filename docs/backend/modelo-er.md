@@ -19,7 +19,7 @@ erDiagram
     sessions {
         uuid id PK
         uuid user_id FK
-        text token_hash
+        text token_hash UK
         timestamptz created_at
         timestamptz expires_at
         timestamptz revoked_at "nulo mientras la sesión está activa"
@@ -47,7 +47,7 @@ Sesiones abiertas al iniciar sesión (RF-02). Permiten comprobar que la sesión 
 | :--- | :--- | :--- |
 | `id` | UUID | Clave primaria generada por la base de datos. |
 | `user_id` | UUID | Obligatorio. Clave ajena a `users`. |
-| `token_hash` | texto | Obligatorio. Hash del token de sesión; el token en claro solo lo tiene el cliente. |
+| `token_hash` | texto | Obligatorio y único (índice `sessions_token_hash_unique`). Hash del token de sesión; el token en claro solo lo tiene el cliente. |
 | `created_at` | fecha y hora con zona | Inicio de la sesión. |
 | `expires_at` | fecha y hora con zona | Obligatorio. Fin de validez del token de corta duración. |
 | `revoked_at` | fecha y hora con zona | Se rellena al cerrar sesión. Una sesión está activa si es nulo y `expires_at` no ha pasado. |
