@@ -43,3 +43,21 @@ describe("registro (CP-01, CP-04)", () => {
     expect(rows[0].password_hash).not.toContain(PASSWORD);
   });
 });
+
+describe("correo repetido (CP-02)", () => {
+  it("responde 409 con un mensaje fijo y no crea otro usuario, aunque cambien las mayúsculas", async () => {
+    await app.inject({ method: "POST", url: "/auth/register", payload: validUser });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { ...validUser, email: "Ada@Example.com" },
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ message: "Ya existe una cuenta con ese correo." });
+    expect(response.body).not.toContain("argon2id");
+    const { rows } = await pool.query("SELECT count(*)::int AS total FROM users");
+    expect(rows[0].total).toBe(1);
+  });
+});
