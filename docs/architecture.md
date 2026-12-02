@@ -35,7 +35,11 @@ AURA/
 │   ├── patrones-de-secretos.md  # Catálogo de patrones y sus límites
 │   ├── investigacion/      # Notas de investigación con sus fuentes
 │   ├── ui/                 # Diseño de las vistas de la extensión
+│   ├── backend/            # Modelo de datos del backend de cuentas
 │   └── adr/                # Decisiones de arquitectura
+├── backend/                # Backend de cuentas (ADR-002), fuera del paquete de la extensión
+│   ├── compose.yaml        # PostgreSQL local con las migraciones aplicadas
+│   └── db/migrations/      # Esquema de usuarios y sesiones, en SQL
 └── src/
     ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
@@ -53,6 +57,8 @@ Módulos lógicos que se desprenden de los requisitos. No tienen por qué ser pr
 ### Cuentas y autenticación
 
 Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Valida contraseñas y unicidad de correo (RNF-04), exige sesión activa en operaciones críticas (RNF-05) y garantiza que la baja no deja datos huérfanos sin anonimizar (RNF-06).
+
+Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. Generar el hash corresponde al módulo de gestión de usuarios.
 
 ### Proveedores y modelos
 
@@ -138,7 +144,7 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 3. El optimizador transforma el prompt y conserva el original.
 4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
-6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades.
+6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades ([estructura del informe](informe-de-detecciones.md)).
 7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.
 
 ## Interfaces externas
