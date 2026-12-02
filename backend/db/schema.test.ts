@@ -27,10 +27,14 @@ function createDatabaseFromScratch(): IMemoryDb {
   return db;
 }
 
-function insertUser(db: IMemoryDb, email = "ada@example.com"): string {
+function insertUser(
+  db: IMemoryDb,
+  email = "ada@example.com",
+  passwordHash = FAKE_ARGON2ID_HASH,
+): string {
   const [row] = db.public.many(
     `INSERT INTO users (first_name, last_name, email, password_hash)
-     VALUES ('Ada', 'Lovelace', '${email}', '${FAKE_ARGON2ID_HASH}')
+     VALUES ('Ada', 'Lovelace', '${email}', '${passwordHash}')
      RETURNING id`,
   );
   return row.id;
@@ -56,6 +60,13 @@ describe("esquema de la base de datos de usuarios", () => {
     });
     expect(user.created_at).toBeInstanceOf(Date);
     expect(user.updated_at).toBeInstanceOf(Date);
+  });
+
+  it.each([
+    ["una contraseña en texto plano", "contraseña-inventada-123"],
+    ["un hash de otro algoritmo", "$2b$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234"],
+  ])("rechaza guardar %s en lugar del hash argon2id", (_caso, passwordValue) => {
+    expect(() => insertUser(db, "ada@example.com", passwordValue)).toThrow(/check/i);
   });
 
   it("crea la tabla de sesiones vinculada al usuario", () => {
