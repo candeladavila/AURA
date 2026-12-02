@@ -5,6 +5,8 @@ import { createUser, EmailAlreadyRegisteredError, type Queryable } from "./users
 export interface AppOptions {
   /** Conexión a la base de datos de usuarios. */
   pool: Queryable;
+  /** Reloj inyectable para las pruebas de caducidad. */
+  now?: () => Date;
 }
 
 interface RegisterBody {
