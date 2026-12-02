@@ -131,7 +131,7 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 3. El optimizador transforma el prompt y conserva el original.
 4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
-6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades.
+6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades ([estructura del informe](informe-de-detecciones.md)).
 7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.
 
 ## Interfaces externas
