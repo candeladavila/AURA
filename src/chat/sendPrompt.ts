@@ -18,8 +18,11 @@ export interface CredentialReader {
   getApiKey(providerId: string): Promise<string | undefined>;
 }
 
+const ANTHROPIC_MAX_OUTPUT_TOKENS = 1024;
+const API_KEY_MARKER = "<SECRET_API_KEY>";
+
 export function hideApiKey(text: string, key: string | undefined): string {
-  return key ? text.replaceAll(key, "[API Key oculta]") : text;
+  return key ? text.replaceAll(key, API_KEY_MARKER) : text;
 }
 
 const errorMessages = {
@@ -96,13 +99,15 @@ export async function sendPrompt(
   const protocol = "protocol" in provider ? provider.protocol : "chat-completions";
   const endpoint = parseEndpoint("url" in provider ? provider.url : provider.chatCompletionsUrl);
   const key = await readApiKey(credentials, provider.id);
-  const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
   const request = { model, messages: [{ role: "user", content: hideApiKey(prompt, key) }] };
   let body: string;
   if (protocol === "anthropic-messages") {
-    headers["anthropic-version"] = "2026-10-21";
-    body = JSON.stringify({ ...request, max_tokens: 1024 });
+    headers["x-api-key"] = key;
+    headers["anthropic-version"] = "2023-06-01";
+    body = JSON.stringify({ ...request, max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS });
   } else {
+    headers.Authorization = `Bearer ${key}`;
     body = JSON.stringify(request);
   }
   const response = await fetch(endpoint, {

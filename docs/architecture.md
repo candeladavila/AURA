@@ -104,7 +104,9 @@ La selección manual (HU07-T02) y el enrutamiento (HU12-T02) usan el mismo contr
 El envío usa un POST por HTTPS con el modelo y el prompt enmascarado. El transporte rechaza redirecciones y usa dos protocolos.
 
 - Chat Completions para OpenAI, Gemini, Groq y DeepSeek. Envía `messages` con un mensaje de usuario y lee el texto en `choices[0].message.content`. [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Gemini](https://ai.google.dev/gemini-api/docs/openai) · [Groq](https://console.groq.com/docs/api-reference) · [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/)
-- Messages para Anthropic. Añade el límite de salida `max_tokens` y la cabecera de versión, y concatena los bloques de respuesta de tipo `text`. [Anthropic](https://platform.claude.com/docs/en/api/messages/create)
+- Messages para Anthropic. AURA usa `x-api-key` y fija `anthropic-version` en `2023-06-01`. Solicita hasta 1024 tokens de salida por respuesta y concatena los bloques de tipo `text`. [Autenticación](https://platform.claude.com/docs/en/manage-claude/api-keys) · [Versiones](https://platform.claude.com/docs/en/api/versioning)
+
+Si la clave del proveedor aparece literalmente en el prompt o en el texto restaurado para la vista, el chat la sustituye por `<SECRET_API_KEY>`. Este marcador queda fuera del mapeo reversible de la petición para que la clave permanezca oculta al mostrar la respuesta.
 
 HU09-T09 (#85) habilita la gestión de los cinco proveedores. El chat ofrece los modelos configurados que tienen un descriptor de envío en el catálogo.
 
