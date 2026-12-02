@@ -27,7 +27,7 @@ Cada petición tiene su informe. Si no se enmascara ningún secreto, el informe 
 interface DetectionReport {
   /** Identificador de la petición, el mismo que devuelve el enmascarado. */
   requestId: string;
-  /** Momento a partir del cual el valor real puede dejar de recuperarse, en ISO 8601 (UTC). */
+  /** Última actividad del chat al generar el informe más 30 días, en ISO 8601 (UTC). */
   recoverableUntil: string;
   /** Una entrada por secreto enmascarado, en el orden en que aparecen en el prompt. Vacía si no hay ninguno. */
   detections: Detection[];
@@ -53,7 +53,7 @@ Es el identificador que genera `maskRequest` para la petición. Relaciona el inf
 
 ### `recoverableUntil`
 
-Es el aviso de retención que exige RNF-13. El mapeo de un chat se borra a los 30 días de su última actividad (ADR-005), y la petición que genera el informe es esa última actividad. Por tanto, el campo es el instante de la petición más 30 días, con fecha y hora, para no tener que redondear a un día que quizá no llegue a estar completo. La alerta (HU10-T03) decide cómo mostrarlo en la hora local. Si el chat vuelve a usarse, el plazo se amplía, y el informe de esa nueva petición mostrará la fecha nueva.
+Es el aviso de retención que exige RNF-13. El mapeo de un chat se borra a los 30 días de su última actividad (ADR-005). Por tanto, el campo es la última actividad registrada del chat (`lastActivityAt`) en el momento de generar el informe más 30 días, con fecha y hora. No se cuenta desde el envío del prompt porque guardar la respuesta también actualiza la última actividad, y el aviso daría una fecha distinta de la que aplica el historial. Se usa fecha y hora para no tener que redondear a un día que quizá no llegue a estar completo. La alerta (HU10-T03) decide cómo mostrarlo en la hora local. Si el chat vuelve a usarse, el plazo se amplía, y el informe de esa nueva petición mostrará la fecha nueva.
 
 ### `type` y `typeLabel`
 
@@ -107,7 +107,7 @@ AWS_ACCESS_KEY_ID=<SECRET_9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90_1>
 db_password = "<SECRET_9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90_2>"
 ```
 
-Informe de la petición, hecha el 2 de diciembre de 2026 a las 15:30 UTC:
+Informe de la petición. La última actividad registrada del chat al generarlo es el 2 de diciembre de 2026 a las 15:30 UTC:
 
 ```json
 {
