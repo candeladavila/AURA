@@ -66,3 +66,18 @@ describe("credenciales incorrectas (CP-06)", () => {
     expect(rows[0].total).toBe(0);
   });
 });
+
+describe("petición de inicio de sesión mal formada", () => {
+  it.each([
+    ["email", { password: PASSWORD }],
+    ["password", { email: "ada@example.com" }],
+    ["email", { email: 42, password: PASSWORD }],
+  ])("responde 400 indicando el campo %s y no abre sesión (%j)", async (field, payload) => {
+    const response = await app.inject({ method: "POST", url: "/auth/login", payload });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de inicio de sesión no son válidos.", field });
+    const { rows } = await pool.query("SELECT count(*)::int AS total FROM sessions");
+    expect(rows[0].total).toBe(0);
+  });
+});
