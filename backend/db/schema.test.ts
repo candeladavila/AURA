@@ -86,4 +86,16 @@ describe("esquema de la base de datos de usuarios", () => {
     expect(session).toMatchObject({ token_hash: "hash-de-token-inventado", revoked_at: null });
     expect(session.created_at).toBeInstanceOf(Date);
   });
+
+  it("no admite dos sesiones con el mismo hash de token", () => {
+    const userId = insertUser(db);
+    const insertSession = () =>
+      db.public.none(
+        `INSERT INTO sessions (user_id, token_hash, expires_at)
+         VALUES ('${userId}', 'hash-de-token-inventado', now() + interval '1 hour')`,
+      );
+    insertSession();
+
+    expect(insertSession).toThrow(/duplicate key/i);
+  });
 });
