@@ -11,6 +11,9 @@ CREATE TABLE users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- El correo identifica al usuario en el inicio de sesión: único sin distinguir mayúsculas.
+CREATE UNIQUE INDEX users_email_unique ON users (lower(email));
+
 CREATE TABLE sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users (id),
