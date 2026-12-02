@@ -8,7 +8,8 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 - TypeScript sobre Node.js 20 o superior, como extensión de VS Code 1.95 o superior ([ADR-001](docs/adr/001-stack-extension.md)).
 - SQLite compilado a WASM (`sql.js`) para la base de datos local ([ADR-003](docs/adr/003-base-de-datos-local.md)).
-- Vitest para las pruebas unitarias.
+- Backend de cuentas en Node.js con TypeScript y PostgreSQL 16, desplegado en local con Docker Compose ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md)). El esquema se crea con las migraciones SQL de `backend/db/migrations/`.
+- Vitest para las pruebas unitarias; `pg-mem` para probar el esquema del backend sin PostgreSQL.
 
 ## Comandos
 
