@@ -62,3 +62,21 @@ export async function createSession(db: Queryable, userId: string, tokenHash: st
     expiresAt,
   ]);
 }
+
+/** Sesión que no se ha cerrado ni ha caducado en el instante `now`, o undefined. */
+export async function findActiveSession(
+  db: Queryable,
+  tokenHash: string,
+  now: Date,
+): Promise<{ id: string; userId: string } | undefined> {
+  const { rows } = await db.query<{ id: string; user_id: string }>(
+    "SELECT id, user_id FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2",
+    [tokenHash, now],
+  );
+  const row = rows[0];
+  return row && { id: row.id, userId: row.user_id };
+}
+
+export async function revokeSession(db: Queryable, sessionId: string, now: Date): Promise<void> {
+  await db.query("UPDATE sessions SET revoked_at = $2 WHERE id = $1", [sessionId, now]);
+}

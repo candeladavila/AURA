@@ -5,7 +5,9 @@ import {
   createSession,
   createUser,
   EmailAlreadyRegisteredError,
+  findActiveSession,
   findCredentialsByEmail,
+  revokeSession,
   type Queryable,
 } from "./users/usersRepository";
 
@@ -91,6 +93,16 @@ export function buildApp({ pool, now = () => new Date() }: AppOptions): FastifyI
     const expiresAt = new Date(now().getTime() + SESSION_MINUTES * 60_000);
     await createSession(pool, credentials.id, hashToken(token), expiresAt);
     return reply.code(200).send({ token, expiresAt: expiresAt.toISOString() });
+  });
+
+  app.post("/auth/logout", async (request, reply) => {
+    const token = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
+    const session = await findActiveSession(pool, hashToken(token), now());
+    if (!session) {
+      return reply.code(401).send({ message: "La sesión no es válida." });
+    }
+    await revokeSession(pool, session.id, now());
+    return reply.code(204).send();
   });
 
   return app;
