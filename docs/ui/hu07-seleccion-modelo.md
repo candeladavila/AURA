@@ -42,13 +42,14 @@ El selector forma parte del compositor, en una fila pegada debajo del campo de t
 | :--- | :--- |
 | Modo | Dos opciones, **Manual** y **Auto**. **Auto** se ve desactivada con el texto «Disponible próximamente» hasta que exista HU12. |
 | Pareja | Lista desplegable con «Proveedor · modelo», agrupada por proveedor. Solo está activa en modo manual. |
+| Aviso | Texto visible junto al selector cuando alguna opción no está disponible (M-07). Las opciones desactivadas de un `<select>` no reciben el foco, así que el motivo tiene que verse también fuera de la lista. |
 | Enviar | Botón del compositor. Se desactiva si no hay una pareja elegida. |
 
 Contenido de la lista:
 
 | Proveedor | Cómo aparece |
 | :--- | :--- |
-| Configurado, con clave y con dirección de chat en el catálogo | Una opción por cada modelo del proveedor. |
+| Configurado, con clave y con dirección de chat en el catálogo, sin comprobar (`unchecked`) o con la conexión correcta (`valid`) | Una opción por cada modelo del proveedor, que se puede elegir con normalidad. |
 | Con la clave marcada como inválida (`status: "invalid"`) | Sus modelos aparecen en gris, no se pueden elegir y llevan el motivo: «clave inválida, revísala en Proveedores». |
 | Eliminado o sin clave guardada | No aparece. |
 | Sin dirección de chat en el catálogo | No aparece. |
@@ -78,9 +79,9 @@ Contenido de la lista:
 
 ### Enviar
 
-1. El usuario escribe y pulsa **Enviar** (o Ctrl+Enter).
+1. El usuario escribe y pulsa **Enviar** (o Ctrl+Enter; Cmd+Enter en macOS).
 2. La webview manda el texto y la pareja elegida.
-3. La extensión vuelve a leer los proveedores y comprueba que la pareja sigue disponible:
+3. La pareja se resuelve en este momento, no al abrir el chat. La extensión vuelve a leer los proveedores y comprueba que la pareja sigue disponible:
    - **Disponible:** confirma el envío. La webview limpia el campo, muestra el mensaje y el estado de envío. El prompt se enmascara en local, se guarda y se envía a esa pareja.
    - **No disponible:** responde con un aviso (M-02). El campo conserva el texto y el usuario elige otra pareja.
 4. Llega la respuesta, o el error del envío.
@@ -89,12 +90,14 @@ Contenido de la lista:
 
 1. Si el envío falla (red, autenticación o proveedor), se muestra el error fijo con **Reintentar**, como hasta ahora.
 2. El selector sigue activo: el usuario puede elegir otra pareja antes de reintentar.
-3. **Reintentar** reenvía el mismo prompt, ya enmascarado y guardado, a la pareja que esté elegida en ese momento. No se duplica en el historial.
+3. **Reintentar** vuelve a resolver la pareja y reenvía el mismo prompt, ya enmascarado y guardado, a la que esté elegida en ese momento. No se duplica en el historial.
+4. Solo se puede reintentar el último mensaje fallido. Por eso `retry` no lleva identificador del mensaje.
+5. El historial registra la pareja con la que se envió finalmente el mensaje, que es la que usará el filtro por proveedor y modelo de RF-15 (HU11).
 
 ### Modo automático
 
 1. Hasta que exista HU12, **Auto** está desactivado y muestra «Disponible próximamente».
-2. Cuando exista, al elegir **Auto** la lista de parejas se desactiva y muestra «Lo elige AURA». Antes de cada envío se consulta el enrutador (ver «Enganche del modo automático»). Si el enrutador no decide, se usa la última pareja manual y se indica en el mensaje enviado.
+2. Cuando exista, al elegir **Auto** la lista de parejas se desactiva y muestra «Lo elige AURA». Antes de cada envío se consulta el enrutador (ver «Enganche del modo automático»). Si el enrutador no decide, se usa la pareja manual (ADR-006) y se indica en el mensaje enviado. El historial registra también el nivel del enrutador que decidió.
 
 ### Actualizar la lista
 
@@ -106,6 +109,7 @@ La lista se vuelve a leer al abrir la conversación, cuando el panel vuelve a es
 | :--- | :--- | :--- | :--- |
 | Cargando la lista | «Cargando modelos…», desactivado | Desactivado | — |
 | Con parejas disponibles | Activo, con la pareja recordada | Activo | — |
+| Con alguna opción no disponible | Activo, esas opciones en gris | Activo | M-07, visible junto al selector |
 | Sin proveedores configurados | Desactivado | Desactivado | M-01, con el botón **Configurar proveedores** |
 | Todos los proveedores con la clave inválida | Activo, todas las opciones en gris | Desactivado | M-04, con el botón **Configurar proveedores** |
 | La pareja elegida dejó de estar disponible | Activo, sin selección | Desactivado hasta elegir otra | M-03 |
@@ -126,6 +130,7 @@ Los textos están en español. Ninguno incluye una clave ni partes de ella.
 | M-04 | Todos los proveedores tienen la clave inválida | Ninguno de tus proveedores está disponible. Revisa sus claves en Proveedores. | Configurar proveedores |
 | M-05 | Motivo de una opción en gris | clave inválida, revísala en Proveedores | — |
 | M-06 | Modo Auto antes de HU12 | Disponible próximamente | — |
+| M-07 | Alguna opción de la lista no está disponible | {proveedores}: clave inválida, revísala en Proveedores. | Configurar proveedores |
 
 **Configurar proveedores** abre la vista de proveedores (`aura.providers.focus`). Los errores del envío son los que ya tiene la conversación (HU09-T10).
 
@@ -140,7 +145,7 @@ Todos los mensajes son objetos JSON con un campo `type`. La extensión ignora lo
 | `ready` | — | La webview ha cargado y pide el estado inicial. |
 | `select` | `providerId`, `model` | El usuario cambia de pareja. |
 | `send` | `text`, `providerId`, `model` | El usuario envía un mensaje. |
-| `retry` | `providerId`, `model` | El usuario reintenta tras un fallo, con la pareja elegida en ese momento. |
+| `retry` | `providerId`, `model` | El usuario reintenta el último mensaje fallido, con la pareja elegida en ese momento. |
 | `openProviders` | — | El usuario pulsa **Configurar proveedores**. |
 
 ### De la extensión a la webview
@@ -157,17 +162,18 @@ Todos los mensajes son objetos JSON con un campo `type`. La extensión ignora lo
 
 ## Enganche del modo automático
 
-El modo automático se engancha con una función que la extensión consulta antes de cada envío en modo **Auto**:
+El modo automático se engancha con una función asíncrona que la extensión consulta antes de cada envío en modo **Auto**:
 
 ```text
-elegirPareja(prompt enmascarado) → { providerId, model } | nada
+elegirPareja(promptEnmascarado, parejasDisponibles) → Promise<{ providerId, model, level } | nada>
 ```
 
-- Recibe el prompt **ya enmascarado**, nunca el original.
-- Si devuelve una pareja y está disponible, se envía a esa pareja.
-- Si devuelve nada, o una pareja que no está disponible, se usa la última pareja manual.
+- Recibe el prompt **ya enmascarado**, nunca el original, y la lista de parejas disponibles, para no elegir una que no esté configurada.
+- Es asíncrona porque los niveles 1 y 2 del enrutador no responden al instante.
+- Si devuelve una pareja disponible, se envía a esa pareja y el historial registra el `level` que decidió (ADR-006, RF-15).
+- Si devuelve nada, porque ningún nivel decide con confianza, o una pareja que no está disponible, se usa la pareja manual (ADR-006).
 
-La implementa HU12-T02. Hasta entonces, el modo **Auto** está desactivado.
+La implementa HU12-T02 (#77). El contrato y su prueba se cierran entre HU07 y HU12 antes de integrar. Hasta entonces, el modo **Auto** está desactivado.
 
 ## Contrato con otras tareas
 
@@ -175,16 +181,18 @@ La implementa HU12-T02. Hasta entonces, el modo **Auto** está desactivado.
 | :--- | :--- | :--- |
 | `ProvidersService.listProviders()` | HU09-T03 | Proveedores configurados, con `status` y `maskedApiKey`. Sin `maskedApiKey` no tienen clave y no aparecen. |
 | `ProvidersService.listCatalog()` y su dirección de chat | HU09-T09 (#85) y HU09-T10 (#86) | Modelos de cada proveedor y si tiene dirección de chat. |
-| `sendConversation` | HU09-T10 (#86) | Envío a la pareja elegida, sin cambios en su contrato: recibe el proveedor resuelto en el catálogo y el modelo. |
-| Enrutador del modo automático | HU12-T02 | La función del apartado anterior. |
+| `sendConversation` | HU09-T10 (#86) | Envío a la pareja elegida, sin cambios en su contrato: recibe el proveedor resuelto en el catálogo y el modelo. La pareja se resuelve al enviar y al reintentar. |
+| Enrutador del modo automático | HU12-T02 (#77) | La función del apartado anterior. |
+| Mensajes del usuario en el historial | HU05-T05 (#66) | `content` (original enmascarado), `optimized_content` (optimizado enmascarado o `NULL`) y `optimized` (0/1). Los usa la comparación de HU05-T04 (#65). |
 
 ### Supuestos del diseño
 
-| Id | Supuesto | Con quién |
+| Id | Supuesto | Estado |
 | :--- | :--- | :--- |
-| S-1 | El enrutador recibe el prompt enmascarado y devuelve una pareja o nada. | HU12-T01 y HU12-T02 |
-| S-2 | La lista provisional de proveedor y modelo de HU09-T10 se sustituye por este selector, sin cambiar la función de envío. | HU09-T10 |
-| S-3 | La elección de cada chat se guarda en el almacenamiento de la extensión (`globalState`), con solo el identificador del proveedor y el modelo. Al borrar un chat, se borra también su pareja guardada. | — |
+| S-1 | El enrutador recibe el prompt enmascarado y las parejas disponibles, es asíncrono y devuelve `{ providerId, model, level }` o nada; si devuelve nada, se usa la pareja manual. | Confirmado por HU12-T01 y HU12-T02 |
+| S-2 | La lista provisional de proveedor y modelo de HU09-T10 se sustituye por este selector, sin cambiar la función de envío. La pareja se resuelve al enviar y al reintentar. | Confirmado por HU09-T10 |
+| S-3 | La elección de cada chat se guarda en el almacenamiento de la extensión (`globalState`), con solo el identificador del proveedor y el modelo. Al borrar un chat, se borra también su pareja guardada. | Confirmado en la revisión |
+| S-4 | El historial guarda en cada mensaje del usuario `content`, `optimized_content` y `optimized`, siempre enmascarados. | Confirmado por HU05-T05 |
 
 ## Entornos
 
@@ -193,6 +201,7 @@ Como en HU09, la extensión está soportada en VS Code de escritorio. Las prueba
 ## Accesibilidad
 
 - El modo es un grupo de dos opciones con su etiqueta. **Auto** desactivado anuncia «Disponible próximamente».
-- La pareja es un `<select>` nativo con la etiqueta «Modelo», agrupado por proveedor. Las opciones en gris incluyen el motivo en su texto, para que el lector de pantalla lo lea.
-- Todo se usa con el teclado: Tab entre el campo, el modo, la lista y Enviar.
+- La pareja es un `<select>` nativo con la etiqueta «Modelo», agrupado por proveedor. Las opciones en gris incluyen el motivo en su texto.
+- Todo se usa con el teclado: Tab entre el campo, el modo, la lista y Enviar. Ctrl+Enter (Cmd+Enter en macOS) envía.
+- Como las opciones desactivadas no reciben el foco, el motivo de las que no están disponibles se repite en el aviso visible junto al selector (M-07).
 - Los colores son los del tema de VS Code. El estado nunca se indica solo con el color: las opciones no disponibles llevan su motivo en texto.
