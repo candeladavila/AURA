@@ -1,0 +1,23 @@
+{
+  "name": "aura-accounts-backend",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Backend de cuentas de AURA: usuarios y sesiones sobre PostgreSQL (ADR-002, ADR-010).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file=.env out/src/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "pg-mem": "^3.0.14",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
