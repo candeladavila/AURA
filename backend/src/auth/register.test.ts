@@ -61,3 +61,21 @@ describe("correo repetido (CP-02)", () => {
     expect(rows[0].total).toBe(1);
   });
 });
+
+describe("datos de registro no válidos (CP-03)", () => {
+  it.each([
+    ["firstName", { firstName: undefined }],
+    ["firstName", { firstName: "   " }],
+    ["lastName", { lastName: "" }],
+    ["email", { email: "no-es-un-correo" }],
+    ["password", { password: "corta" }],
+    ["password", { password: undefined }],
+  ])("responde 400 indicando el campo %s y no crea nada (%j)", async (field, change) => {
+    const response = await app.inject({ method: "POST", url: "/auth/register", payload: { ...validUser, ...change } });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de registro no son válidos.", field });
+    const { rows } = await pool.query("SELECT count(*)::int AS total FROM users");
+    expect(rows[0].total).toBe(0);
+  });
+});
