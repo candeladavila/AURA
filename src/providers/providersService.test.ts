@@ -42,7 +42,7 @@ function setup() {
 
 it("persiste altas, ediciones y bajas entre instancias y solo muestra claves enmascaradas", async () => {
   const { service, state, credentials, check } = setup();
-  expect((await service.listCatalog()).map(({ id }) => id)).toEqual(["openai", "anthropic", "gemini"]);
+  expect((await service.listCatalog()).map(({ id }) => id)).toEqual(["openai", "anthropic", "gemini", "groq", "deepseek"]);
   expect(await service.addProvider("openai", models, " " + fakeKey + "\n")).toEqual({ ok: true });
   expect(check).toHaveBeenCalledWith("openai", fakeKey);
   expect(credentials.saveApiKey).toHaveBeenCalledWith("openai", fakeKey);
@@ -63,6 +63,25 @@ it("persiste altas, ediciones y bajas entre instancias y solo muestra claves enm
   await reopened.deleteProvider("openai");
   expect(await service.listProviders()).toEqual([]);
   expect(credentials.deleteApiKey).toHaveBeenCalledWith("openai");
+});
+
+it.each([
+  { id: "groq", name: "Groq", model: "openai/gpt-oss-20b" },
+  { id: "deepseek", name: "DeepSeek", model: "deepseek-flash" },
+])("permite gestionar $name y solo devuelve su clave enmascarada", async ({ id, name, model }) => {
+  const { service, check } = setup();
+  const entry = (await service.listCatalog()).find((provider) => provider.id === id);
+  expect(entry).toMatchObject({ name, models: expect.arrayContaining([model]) });
+  await expect(service.addProvider(id, [model], fakeKey)).resolves.toEqual({ ok: true });
+  await expect(service.updateApiKey(id, replacement)).resolves.toEqual({ ok: true });
+  await expect(service.testConnection(id)).resolves.toEqual({ ok: true });
+  expect(check).toHaveBeenLastCalledWith(id, replacement);
+  expect(await service.listProviders()).toEqual([{
+    id, name, models: [model], status: "valid",
+    lastCheckedAt: expect.any(String), maskedApiKey: "••••••••c3d4",
+  }]);
+  await service.deleteProvider(id);
+  expect(await service.listProviders()).toEqual([]);
 });
 
 it("rechaza datos inválidos sin cambiar la configuración ni validar la conexión", async () => {
