@@ -259,7 +259,7 @@ it("envía el prompt enmascarado con el proveedor y el modelo elegidos en la con
   });
 
   const request = () => provider.get("https://api.anthropic.com").intercept({
-    path: "/v1/messages", method: "POST", headers: { authorization: `Bearer ${key}` },
+    path: "/v1/messages", method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
     body: (body) => {
       const { model, messages } = JSON.parse(body);
       return model === selectedModel && /^Revisa <SECRET_[^>]+>$/.test(messages?.[0]?.content)

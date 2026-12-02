@@ -52,9 +52,11 @@ it("envía el modelo seleccionado a Anthropic y reúne los bloques de texto en o
   const getApiKey = vi.fn(async () => key);
   transport.get("https://api.anthropic.com").intercept({
     path: "/v1/messages", method: "POST",
-    headers: {
-      authorization: `Bearer ${key}`, "anthropic-version": "2026-10-21", "content-type": "application/json",
-    },
+    headers: (headers) =>
+      headers["x-api-key"] === key &&
+      headers["anthropic-version"] === "2023-06-01" &&
+      headers["content-type"] === "application/json" &&
+      !Object.hasOwn(headers, "authorization"),
     body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], max_tokens: 1024 }),
   }).reply(200, {
     content: [
@@ -85,8 +87,8 @@ it("oculta la credencial seleccionada si queda en el prompt tras el enmascarado"
   const model = "modelo-elegido";
   transport.get("https://api.anthropic.com").intercept({
     path: "/v1/messages", method: "POST",
-    headers: { authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: [{ role: "user", content: "Revisa [API Key oculta]" }], max_tokens: 1024 }),
+    headers: { "x-api-key": key },
+    body: JSON.stringify({ model, messages: [{ role: "user", content: "Revisa <SECRET_API_KEY>" }], max_tokens: 1024 }),
   }).reply(200, { content: [{ type: "text", text: "Respuesta" }] });
 
   await expect(sendPrompt({

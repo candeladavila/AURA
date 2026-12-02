@@ -142,6 +142,6 @@ it("mantiene oculta la API Key aunque el proveedor devuelva el marcador correspo
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
     credentials: { getApiKey: async () => key },
   });
-  expect(result).toEqual({ ok: true, reply: "AWS=[API Key oculta]" });
+  expect(result).toEqual({ ok: true, reply: "AWS=<SECRET_API_KEY>" });
   agent.assertNoPendingInterceptors();
 });
