@@ -70,6 +70,8 @@ El envío y la persistencia reciben `MaskedText` después del enmascarado local 
 
 Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
 
+La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-010](adr/010-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. Están pendientes de revisión y no describen una implementación existente.
+
 ### Enrutador (modo auto)
 
 Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).

@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU05-T01 (#62): propuesta de estrategia de optimización local y medición de calidad y tokens, con ADR-010 propuesto (RF-10, RNF-01 y RNF-12).
 - Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12 y tareas pendientes de HU09 (cinco proveedores), con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #87.
 - TG04 (#22): cierre del Sprint 1 e informe de estado externo, con lo entregado y pendiente, las desviaciones, los tiempos, los resultados de calidad y seguridad y los KPI 1 y 3.
 - TG05 (#23): ConOps del Sprint 1 con trazabilidad a HU02, HU03 y HU09, condiciones verificables y dudas pendientes.
