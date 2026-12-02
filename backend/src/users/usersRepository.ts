@@ -39,3 +39,26 @@ export async function createUser(db: Queryable, user: NewUser): Promise<User> {
   }
   return { id: rows[0]!.id, firstName: user.firstName, lastName: user.lastName, email: user.email };
 }
+
+export interface UserCredentials {
+  id: string;
+  passwordHash: string;
+}
+
+/** Busca al usuario por correo sin distinguir mayúsculas. */
+export async function findCredentialsByEmail(db: Queryable, email: string): Promise<UserCredentials | undefined> {
+  const { rows } = await db.query<{ id: string; password_hash: string }>(
+    "SELECT id, password_hash FROM users WHERE lower(email) = lower($1)",
+    [email],
+  );
+  const row = rows[0];
+  return row && { id: row.id, passwordHash: row.password_hash };
+}
+
+export async function createSession(db: Queryable, userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
+  await db.query("INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)", [
+    userId,
+    tokenHash,
+    expiresAt,
+  ]);
+}

@@ -1,6 +1,13 @@
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
-import { hashPassword } from "./auth/passwords";
-import { createUser, EmailAlreadyRegisteredError, type Queryable } from "./users/usersRepository";
+import { hashPassword, verifyPassword } from "./auth/passwords";
+import { generateToken, hashToken } from "./auth/tokens";
+import {
+  createSession,
+  createUser,
+  EmailAlreadyRegisteredError,
+  findCredentialsByEmail,
+  type Queryable,
+} from "./users/usersRepository";
 
 export interface AppOptions {
   /** Conexión a la base de datos de usuarios. */
@@ -12,6 +19,13 @@ export interface AppOptions {
 interface RegisterBody {
   firstName: string;
   lastName: string;
+  email: string;
+  password: string;
+}
+
+const SESSION_MINUTES = 60;
+
+interface LoginBody {
   email: string;
   password: string;
 }
@@ -41,7 +55,7 @@ function invalidField(error: FastifyError): string | undefined {
 }
 
 /** Crea la API del backend de cuentas (ADR-002). */
-export function buildApp({ pool }: AppOptions): FastifyInstance {
+export function buildApp({ pool, now = () => new Date() }: AppOptions): FastifyInstance {
   const app = Fastify();
 
   app.setErrorHandler((error: FastifyError, _request, reply) => {
@@ -62,6 +76,18 @@ export function buildApp({ pool }: AppOptions): FastifyInstance {
       }
       throw error;
     }
+  });
+
+  app.post<{ Body: LoginBody }>("/auth/login", async (request, reply) => {
+    const { email, password } = request.body;
+    const credentials = await findCredentialsByEmail(pool, email);
+    if (!credentials || !(await verifyPassword(credentials.passwordHash, password))) {
+      return reply.code(401).send({ message: "Correo o contraseña incorrectos." });
+    }
+    const token = generateToken();
+    const expiresAt = new Date(now().getTime() + SESSION_MINUTES * 60_000);
+    await createSession(pool, credentials.id, hashToken(token), expiresAt);
+    return reply.code(200).send({ token, expiresAt: expiresAt.toISOString() });
   });
 
   return app;
