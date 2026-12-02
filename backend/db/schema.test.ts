@@ -69,6 +69,12 @@ describe("esquema de la base de datos de usuarios", () => {
     expect(() => insertUser(db, "ada@example.com", passwordValue)).toThrow(/check/i);
   });
 
+  it("no admite dos usuarios con el mismo correo aunque cambien las mayúsculas", () => {
+    insertUser(db, "ada@example.com");
+
+    expect(() => insertUser(db, "Ada@Example.com")).toThrow(/duplicate key/i);
+  });
+
   it("crea la tabla de sesiones vinculada al usuario", () => {
     const userId = insertUser(db);
 
