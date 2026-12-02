@@ -3,7 +3,7 @@
 Este documento define los campos del informe que acompaña a la respuesta del proveedor cuando AURA detecta secretos en el prompt (RF-13). Es el acuerdo de interfaz entre quien genera el informe y quien lo muestra.
 
 - **Tarea:** HU10-T01 ([#71](https://github.com/candeladavila/AURA/issues/71)), parte de HU10 ([#57](https://github.com/candeladavila/AURA/issues/57)).
-- **Requisitos:** RF-13, RNF-01 y RNF-13.
+- **Requisitos:** RF-13, RNF-01 y RNF-13 (la fecha de recuperación que ADR-005 exige en este informe).
 - **Decisión relacionada:** [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md).
 - **Lo usan:** HU10-T02 ([#72](https://github.com/candeladavila/AURA/issues/72)), que genera el informe a partir de la salida de HU03; HU10-T03 ([#73](https://github.com/candeladavila/AURA/issues/73)), que diseña la alerta que lo presenta; HU10-T04 ([#74](https://github.com/candeladavila/AURA/issues/74)), que la adjunta a la respuesta, y HU10-T05 ([#75](https://github.com/candeladavila/AURA/issues/75)), que lo prueba.
 
@@ -19,7 +19,7 @@ Queda fuera:
 
 ## Cuándo hay informe
 
-Hay un informe por cada petición en la que se enmascara al menos un secreto. Si no se enmascara nada, no hay informe ni alerta.
+Cada petición tiene su informe. Si no se enmascara ningún secreto, el informe queda vacío (`detections` es una lista vacía), como pide HU10-T02, y no se muestra ninguna alerta.
 
 ## Campos
 
@@ -27,9 +27,9 @@ Hay un informe por cada petición en la que se enmascara al menos un secreto. Si
 interface DetectionReport {
   /** Identificador de la petición, el mismo que devuelve el enmascarado. */
   requestId: string;
-  /** Último día en que el valor real se puede recuperar, en formato AAAA-MM-DD. */
+  /** Momento a partir del cual el valor real puede dejar de recuperarse, en ISO 8601 (UTC). */
   recoverableUntil: string;
-  /** Una entrada por secreto enmascarado, en el orden en que aparecen en el prompt. Nunca vacía. */
+  /** Una entrada por secreto enmascarado, en el orden en que aparecen en el prompt. Vacía si no hay ninguno. */
   detections: Detection[];
 }
 
@@ -53,16 +53,18 @@ Es el identificador que genera `maskRequest` para la petición. Relaciona el inf
 
 ### `recoverableUntil`
 
-Es el aviso de retención que exige RNF-13. El mapeo de un chat se borra a los 30 días de su última actividad (ADR-005), y la petición que genera el informe es esa última actividad. Por tanto, el campo es la fecha local de la petición más 30 días. Si el chat vuelve a usarse, el plazo se amplía, y el informe de esa nueva petición mostrará la fecha nueva.
+Es el aviso de retención que exige RNF-13. El mapeo de un chat se borra a los 30 días de su última actividad (ADR-005), y la petición que genera el informe es esa última actividad. Por tanto, el campo es el instante de la petición más 30 días, con fecha y hora, para no tener que redondear a un día que quizá no llegue a estar completo. La alerta (HU10-T03) decide cómo mostrarlo en la hora local. Si el chat vuelve a usarse, el plazo se amplía, y el informe de esa nueva petición mostrará la fecha nueva.
 
 ### `type` y `typeLabel`
 
-`type` es el identificador del patrón del [catálogo](patrones-de-secretos.md) que detectó el secreto (`SecretPatternId` en [`secret-patterns.ts`](../src/masking/secret-patterns.ts)). `typeLabel` es la `description` de ese patrón, que el catálogo reserva para informes e incidencias.
+`type` es el identificador del patrón del [catálogo](patrones-de-secretos.md) que detectó el secreto (`SecretPatternId` en [`secret-patterns.ts`](../src/masking/secret-patterns.ts)). `typeLabel` es la `description` de ese patrón, que el catálogo reserva para informes e incidencias. Va en el informe porque la webview de la conversación no tiene el catálogo para traducir `type`.
 
 Hay dos casos en que el tipo no sale directamente de una sola coincidencia:
 
-- **Coincidencias solapadas.** El enmascarado une las coincidencias que se solapan en un solo tramo y un solo marcador. El tipo es el de la coincidencia que empieza antes y, si empiezan en la misma posición, el del patrón que va antes en el catálogo.
-- **Secretos ya conocidos.** El enmascarado también oculta los valores que ya se enmascararon en peticiones anteriores del mismo chat, aunque ningún patrón los reconozca en este prompt. Si ningún patrón del catálogo forma parte del tramo, el tipo es `known-secret` y `typeLabel` es «Secreto enmascarado antes en este chat».
+- **Coincidencias solapadas.** El enmascarado une las coincidencias que se solapan en un solo tramo y un solo marcador.
+- **Secretos ya conocidos.** El enmascarado también oculta los valores que ya se enmascararon en peticiones anteriores del mismo chat, aunque ningún patrón los reconozca en este prompt.
+
+La regla es una sola: el tipo de un tramo es el de la coincidencia del catálogo que empieza antes dentro de él y, si varias empiezan en la misma posición, el del patrón que va antes en el catálogo. Los valores ya conocidos no cuentan para elegir el tipo. Solo si ninguna coincidencia del catálogo forma parte del tramo, el tipo es `known-secret` y `typeLabel` es «Secreto enmascarado antes en este chat».
 
 ### `location`
 
@@ -70,7 +72,7 @@ Indica la línea y la columna en las que empieza el secreto en el prompt que esc
 
 Se usa el prompt original porque es el que conoce el desarrollador. En el prompt enmascarado las líneas pueden cambiar, porque una clave privada de varias líneas se sustituye por un marcador de una sola.
 
-La ubicación es aproximada a propósito: solo indica dónde empieza el secreto, no dónde acaba. Así no revela su longitud.
+Es la «ubicación aproximada» de RF-13: indica dónde empieza el secreto, pero no dónde acaba, para no revelar su longitud.
 
 ### `marker`
 
@@ -84,8 +86,6 @@ El informe puede aparecer en la vista de conversación, en logs y, más adelante
 - ni la longitud del valor, ni la posición en la que acaba;
 - ni un hash o huella del valor, que permitiría comprobar por fuerza bruta un secreto corto;
 - ni la línea o el fragmento del prompt que lo rodea, que puede contener otros secretos que el catálogo no detecta.
-
-Sí puede contener el nombre de la variable que el desarrollador escribió, porque está en el prompt enviado, pero el informe no lo incluye: con el tipo y la ubicación basta.
 
 Como el informe no lleva ningún secreto, la extensión puede enviarlo a la webview de la conversación (ADR-009).
 
@@ -107,12 +107,12 @@ AWS_ACCESS_KEY_ID=<SECRET_9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90_1>
 db_password = "<SECRET_9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90_2>"
 ```
 
-Informe de la petición, hecha el 2 de diciembre de 2026:
+Informe de la petición, hecha el 2 de diciembre de 2026 a las 15:30 UTC:
 
 ```json
 {
   "requestId": "9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90",
-  "recoverableUntil": "2027-01-01",
+  "recoverableUntil": "2027-01-01T15:30:00.000Z",
   "detections": [
     {
       "type": "aws-access-key-id",
@@ -132,15 +132,15 @@ Informe de la petición, hecha el 2 de diciembre de 2026:
 
 Ni `AKIAEXAMPLE000000000` ni `fake-Pa55-w0rd-9xQ`, ni ninguna parte de ellos, aparecen en el informe.
 
-## Notas para HU10-T02
+## Propuesta para HU10-T02
 
-Hoy `maskRequest` devuelve el texto enmascarado y el mapeo, pero no el tipo ni la posición de cada secreto. Para generar el informe hay que exponer esos datos desde el enmascarado, que es el único sitio donde se conocen. Al hacerlo, el valor no debe salir de `src/masking/`: el generador del informe recibe solo el tipo, la posición de inicio y el marcador.
+Hoy `maskRequest` devuelve el texto enmascarado y el mapeo, pero no el tipo ni la posición de cada secreto. Para generar el informe habrá que obtener esos datos del enmascarado, que es el único sitio donde se conocen. Se propone que el valor no salga de `src/masking/` y que el generador del informe reciba solo el tipo, la posición de inicio y el marcador. La decisión y su prueba de contrato (criterio de #72) corresponden a HU10-T02.
 
 ## Acuerdo
 
-| Tarea | Responsable | Estado |
-| :--- | :--- | :--- |
-| HU10-T02 Generar el informe | José Carlos | Pendiente de confirmar en la revisión |
-| HU10-T03 Diseñar formato de alerta | José Javier | Pendiente de confirmar en la revisión |
+| Tarea | Estado |
+| :--- | :--- |
+| HU10-T02 Generar el informe | Pendiente de confirmar en la revisión |
+| HU10-T03 Diseñar formato de alerta | Pendiente de confirmar en la revisión |
 
 Cualquier cambio en estos campos después del acuerdo se hace en este documento y se avisa a los responsables de HU10-T02 a HU10-T05.
