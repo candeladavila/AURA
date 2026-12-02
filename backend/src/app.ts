@@ -48,6 +48,17 @@ const registerSchema = {
   },
 } as const;
 
+const loginSchema = {
+  body: {
+    type: "object",
+    required: ["email", "password"],
+    properties: {
+      email: { type: "string" },
+      password: { type: "string" },
+    },
+  },
+} as const;
+
 /** Campo del cuerpo que no supera la validación, sin incluir nunca su valor. */
 function invalidField(error: FastifyError): string | undefined {
   const [first] = error.validation ?? [];
@@ -58,16 +69,19 @@ function invalidField(error: FastifyError): string | undefined {
 
 /** Crea la API del backend de cuentas (ADR-002). */
 export function buildApp({ pool, now = () => new Date() }: AppOptions): FastifyInstance {
-  const app = Fastify();
+  // Sin conversión de tipos: un número no se acepta como correo ni como contraseña.
+  const app = Fastify({ ajv: { customOptions: { coerceTypes: false } } });
 
-  app.setErrorHandler((error: FastifyError, _request, reply) => {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error.validation) {
-      return reply.code(400).send({ message: "Los datos de registro no son válidos.", field: invalidField(error) });
+      const { invalidMessage } = request.routeOptions.config as { invalidMessage?: string };
+      return reply.code(400).send({ message: invalidMessage, field: invalidField(error) });
     }
     throw error;
   });
 
-  app.post<{ Body: RegisterBody }>("/auth/register", { schema: registerSchema }, async (request, reply) => {
+  app.post<{ Body: RegisterBody }>("/auth/register",
+    { schema: registerSchema, config: { invalidMessage: "Los datos de registro no son válidos." } }, async (request, reply) => {
     const { firstName, lastName, email, password } = request.body;
     try {
       const user = await createUser(pool, { firstName, lastName, email, passwordHash: await hashPassword(password) });
@@ -80,7 +94,10 @@ export function buildApp({ pool, now = () => new Date() }: AppOptions): FastifyI
     }
   });
 
-  app.post<{ Body: LoginBody }>("/auth/login", async (request, reply) => {
+  app.post<{ Body: LoginBody }>(
+    "/auth/login",
+    { schema: loginSchema, config: { invalidMessage: "Los datos de inicio de sesión no son válidos." } },
+    async (request, reply) => {
     const { email, password } = request.body;
     const credentials = await findCredentialsByEmail(pool, email);
     const valid = credentials
