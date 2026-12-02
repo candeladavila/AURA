@@ -1,0 +1,45 @@
+import type { FastifyInstance } from "fastify";
+import type { Pool } from "pg";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createTestDatabase } from "../../test/testDatabase";
+import { buildApp } from "../app";
+
+// Datos inventados: ninguna contraseña corresponde a una cuenta real.
+const PASSWORD = "contraseña-inventada-segura";
+const validUser = { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: PASSWORD };
+
+let pool: Pool;
+let app: FastifyInstance;
+
+beforeEach(() => {
+  ({ pool } = createTestDatabase());
+  app = buildApp({ pool });
+});
+
+afterEach(async () => {
+  await app.close();
+});
+
+describe("registro (CP-01, CP-04)", () => {
+  it("crea el usuario con un registro válido y lo devuelve sin la contraseña ni el hash", async () => {
+    const response = await app.inject({ method: "POST", url: "/auth/register", payload: validUser });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({
+      id: expect.any(String),
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+    });
+    const { rows } = await pool.query("SELECT first_name, last_name, email FROM users");
+    expect(rows).toEqual([{ first_name: "Ada", last_name: "Lovelace", email: "ada@example.com" }]);
+  });
+
+  it("guarda la contraseña como hash argon2id, nunca en claro", async () => {
+    await app.inject({ method: "POST", url: "/auth/register", payload: validUser });
+
+    const { rows } = await pool.query("SELECT password_hash FROM users");
+    expect(rows[0].password_hash).toMatch(/^\$argon2id\$/);
+    expect(rows[0].password_hash).not.toContain(PASSWORD);
+  });
+});
