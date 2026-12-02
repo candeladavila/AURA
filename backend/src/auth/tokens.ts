@@ -11,3 +11,8 @@ export function generateToken(): string {
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
+
+/** Token de una cabecera `Authorization: Bearer <token>`, o cadena vacía si no la hay. */
+export function bearerToken(authorization: string | undefined): string {
+  return authorization?.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : "";
+}

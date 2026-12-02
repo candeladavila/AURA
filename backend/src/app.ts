@@ -1,15 +1,6 @@
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOptions } from "fastify";
-import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./auth/passwords";
-import { generateToken, hashToken } from "./auth/tokens";
-import {
-  createSession,
-  createUser,
-  EmailAlreadyRegisteredError,
-  findActiveSession,
-  findCredentialsByEmail,
-  revokeSession,
-  type Queryable,
-} from "./users/usersRepository";
+import { registerAuthRoutes } from "./auth/authRoutes";
+import type { Queryable } from "./users/usersRepository";
 
 export interface AppOptions {
   /** Conexión a la base de datos de usuarios. */
@@ -21,47 +12,6 @@ export interface AppOptions {
   /** Certificado y clave TLS. Con ellos, el servidor solo acepta HTTPS. */
   https?: { cert: string; key: string };
 }
-
-interface RegisterBody {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-}
-
-const SESSION_MINUTES = 60;
-
-interface LoginBody {
-  email: string;
-  password: string;
-}
-
-const NON_BLANK = "\\S";
-const MIN_PASSWORD_LENGTH = 12;
-
-const registerSchema = {
-  body: {
-    type: "object",
-    required: ["firstName", "lastName", "email", "password"],
-    properties: {
-      firstName: { type: "string", pattern: NON_BLANK },
-      lastName: { type: "string", pattern: NON_BLANK },
-      email: { type: "string", format: "email" },
-      password: { type: "string", minLength: MIN_PASSWORD_LENGTH },
-    },
-  },
-} as const;
-
-const loginSchema = {
-  body: {
-    type: "object",
-    required: ["email", "password"],
-    properties: {
-      email: { type: "string" },
-      password: { type: "string" },
-    },
-  },
-} as const;
 
 /** Campo del cuerpo que no supera la validación, sin incluir nunca su valor. */
 function invalidField(error: FastifyError): string | undefined {
@@ -105,47 +55,7 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
     return reply.code(500).send({ message: "Se ha producido un error interno." });
   });
 
-  app.post<{ Body: RegisterBody }>("/auth/register",
-    { schema: registerSchema, config: { invalidMessage: "Los datos de registro no son válidos." } }, async (request, reply) => {
-    const { firstName, lastName, email, password } = request.body;
-    try {
-      const user = await createUser(pool, { firstName, lastName, email, passwordHash: await hashPassword(password) });
-      return reply.code(201).send(user);
-    } catch (error) {
-      if (error instanceof EmailAlreadyRegisteredError) {
-        return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
-      }
-      throw error;
-    }
-  });
-
-  app.post<{ Body: LoginBody }>(
-    "/auth/login",
-    { schema: loginSchema, config: { invalidMessage: "Los datos de inicio de sesión no son válidos." } },
-    async (request, reply) => {
-    const { email, password } = request.body;
-    const credentials = await findCredentialsByEmail(pool, email);
-    const valid = credentials
-      ? await verifyPassword(credentials.passwordHash, password)
-      : await verifyAgainstDummyHash(password);
-    if (!credentials || !valid) {
-      return reply.code(401).send({ message: "Correo o contraseña incorrectos." });
-    }
-    const token = generateToken();
-    const expiresAt = new Date(now().getTime() + SESSION_MINUTES * 60_000);
-    await createSession(pool, credentials.id, hashToken(token), expiresAt);
-    return reply.code(200).send({ token, expiresAt: expiresAt.toISOString() });
-  });
-
-  app.post("/auth/logout", async (request, reply) => {
-    const token = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
-    const session = await findActiveSession(pool, hashToken(token), now());
-    if (!session) {
-      return reply.code(401).send({ message: "La sesión no es válida." });
-    }
-    await revokeSession(pool, session.id, now());
-    return reply.code(204).send();
-  });
+  registerAuthRoutes(app, { pool, now });
 
   return app;
 }
