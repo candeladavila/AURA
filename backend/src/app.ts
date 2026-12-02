@@ -1,4 +1,4 @@
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOptions } from "fastify";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./auth/passwords";
 import { generateToken, hashToken } from "./auth/tokens";
 import {
@@ -69,17 +69,36 @@ function invalidField(error: FastifyError): string | undefined {
   return typeof missing === "string" ? missing : first.instancePath.replace(/^\//, "");
 }
 
+/**
+ * Logs con solo método, ruta y código: nunca cuerpos, cabeceras ni el mensaje o el DETAIL
+ * de un error, que pueden incluir contraseñas, tokens o hashes (RNF-02).
+ */
+function safeLogger(stream: NodeJS.WritableStream): NonNullable<FastifyServerOptions["logger"]> {
+  const serializers = {
+    req: (request: { method: string; url: string }) => ({ method: request.method, url: request.url }),
+    res: (response: { statusCode: number }) => ({ statusCode: response.statusCode }),
+    err: (error: { name?: string; code?: unknown }) => ({ type: error.name, code: error.code }),
+  };
+  // Los tipos de Fastify exigen que el serializador de errores devuelva el mensaje; aquí se omite a propósito.
+  return { stream, serializers } as unknown as NonNullable<FastifyServerOptions["logger"]>;
+}
+
 /** Crea la API del backend de cuentas (ADR-002). */
-export function buildApp({ pool, now = () => new Date() }: AppOptions): FastifyInstance {
-  // Sin conversión de tipos: un número no se acepta como correo ni como contraseña.
-  const app = Fastify({ ajv: { customOptions: { coerceTypes: false } } });
+export function buildApp({ pool, now = () => new Date(), logStream }: AppOptions): FastifyInstance {
+  const app = Fastify({
+    // Sin conversión de tipos: un número no se acepta como correo ni como contraseña.
+    ajv: { customOptions: { coerceTypes: false } },
+    logger: logStream ? safeLogger(logStream) : false,
+  });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error.validation) {
       const { invalidMessage } = request.routeOptions.config as { invalidMessage?: string };
       return reply.code(400).send({ message: invalidMessage, field: invalidField(error) });
     }
-    throw error;
+    // Nunca se devuelve ni se registra el mensaje o el DETAIL del error original.
+    request.log.error({ err: error }, "Error interno");
+    return reply.code(500).send({ message: "Se ha producido un error interno." });
   });
 
   app.post<{ Body: RegisterBody }>("/auth/register",
