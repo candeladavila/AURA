@@ -1,0 +1,89 @@
+# API del backend de cuentas
+
+API REST del backend de cuentas (HU01-T02, [ADR-002](../adr/002-arquitectura-cliente-servidor.md)). Es el contrato para la verificación de sesión (HU01-T03) y para la extensión. El código está en [`backend/src/`](../../backend/src/) y los datos, en el [modelo de datos](modelo-er.md).
+
+- **Solo HTTPS.** El servidor no tiene puerto HTTP y no arranca sin certificado y clave TLS (RNF-03).
+- **Solo en local.** Escucha en `127.0.0.1`, en el puerto `PORT` (8443 por defecto).
+- **Cuerpos en JSON.** Los campos no se convierten de tipo: un número no vale como correo ni como contraseña.
+- **Errores con mensaje fijo.** Ninguna respuesta incluye la contraseña, el token, el hash ni el detalle de un error de PostgreSQL.
+
+## Endpoints
+
+### `POST /auth/register`
+
+Crea un usuario (RF-01).
+
+```json
+{ "firstName": "Ada", "lastName": "Lovelace", "email": "ada@example.com", "password": "contraseña-inventada-segura" }
+```
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `201` | Usuario creado | `{ "id", "firstName", "lastName", "email" }`, sin la contraseña ni el hash |
+| `400` | Falta un campo, el nombre o los apellidos están en blanco, el correo no tiene formato válido o la contraseña tiene menos de 12 caracteres | `{ "message": "Los datos de registro no son válidos.", "field": "<campo>" }` |
+| `409` | Ya existe una cuenta con ese correo, sin distinguir mayúsculas | `{ "message": "Ya existe una cuenta con ese correo." }` |
+
+La contraseña se guarda como hash argon2id. En `400` y `409` no se crea nada.
+
+### `POST /auth/login`
+
+Abre una sesión (RF-02).
+
+```json
+{ "email": "ada@example.com", "password": "contraseña-inventada-segura" }
+```
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `200` | Credenciales correctas | `{ "token": "<43 caracteres base64url>", "expiresAt": "<fecha ISO 8601>" }` |
+| `400` | Falta el correo o la contraseña, o no son texto | `{ "message": "Los datos de inicio de sesión no son válidos.", "field": "<campo>" }` |
+| `401` | El correo no existe o la contraseña no es correcta | `{ "message": "Correo o contraseña incorrectos." }` |
+
+- El correo se compara sin distinguir mayúsculas.
+- El `401` es idéntico en los dos casos. Si el correo no existe, se comprueba igualmente un hash de relleno, para que el tiempo de respuesta no revele qué correos están registrados.
+- El token caduca a los **60 minutos** y no se renueva. El backend solo guarda su SHA-256 (`sessions.token_hash`); el token en claro solo lo tiene el cliente.
+
+### `POST /auth/logout`
+
+Cierra la sesión (RF-02). Lleva la cabecera `Authorization: Bearer <token>` y no tiene cuerpo.
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `204` | Sesión cerrada: se rellena `revoked_at` | — |
+| `401` | Sin cabecera, con otro esquema, con un token que no existe, caducado o ya cerrado | `{ "message": "La sesión no es válida." }` |
+
+Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
+
+### Errores internos
+
+Cualquier otro fallo responde `500` con `{ "message": "Se ha producido un error interno." }`.
+
+## Logs
+
+Cada petición registra solo el método, la ruta y el código de respuesta. Los errores internos registran el tipo y el código, nunca el mensaje ni el detalle (RNF-02).
+
+## Arrancar el backend en local
+
+Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
+
+1. Crea `backend/.env` a partir de `backend/.env.example` con tu propia contraseña local. Usa la misma en `POSTGRES_PASSWORD` y en `DATABASE_URL`.
+2. Genera el certificado local. mkcert instala su autoridad en el sistema, así que el navegador y la extensión confiarán en él:
+
+   ```bash
+   mkcert -install
+   mkdir -p backend/certs
+   mkcert -cert-file backend/certs/localhost.pem -key-file backend/certs/localhost-key.pem localhost 127.0.0.1
+   ```
+
+   Los ficheros `.pem` no se versionan.
+3. Levanta la base de datos y el backend:
+
+   ```bash
+   docker compose -f backend/compose.yaml up -d
+   cd backend
+   npm ci
+   npm run build
+   npm start
+   ```
+
+Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, el backend no arranca y lo indica con un mensaje.
