@@ -16,6 +16,8 @@ export interface AppOptions {
   pool: Queryable;
   /** Reloj inyectable para las pruebas de caducidad. */
   now?: () => Date;
+  /** Destino de los logs. Sin él, la API no registra nada. */
+  logStream?: NodeJS.WritableStream;
 }
 
 interface RegisterBody {
