@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import argon2 from "argon2";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
 
@@ -24,6 +25,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await app.close();
 });
 
@@ -45,5 +47,22 @@ describe("inicio de sesión correcto (CP-05)", () => {
     expect(rows[0].token_hash).not.toContain(token);
     expect(new Date(rows[0].expires_at).toISOString()).toBe(expiresAt);
     expect(rows[0].revoked_at).toBeNull();
+  });
+});
+
+describe("credenciales incorrectas (CP-06)", () => {
+  it.each([
+    ["contraseña incorrecta", { email: "ada@example.com", password: "otra-contraseña-inventada" }],
+    ["correo inexistente", { email: "nadie@example.com", password: PASSWORD }],
+  ])("con %s responde siempre el mismo 401, comprueba un hash y no abre sesión", async (_case, payload) => {
+    const verify = vi.spyOn(argon2, "verify");
+
+    const response = await app.inject({ method: "POST", url: "/auth/login", payload });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ message: "Correo o contraseña incorrectos." });
+    expect(verify).toHaveBeenCalledTimes(1);
+    const { rows } = await pool.query("SELECT count(*)::int AS total FROM sessions");
+    expect(rows[0].total).toBe(0);
   });
 });
