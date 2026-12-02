@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { hashPassword } from "./auth/passwords";
-import { createUser, type Queryable } from "./users/usersRepository";
+import { createUser, EmailAlreadyRegisteredError, type Queryable } from "./users/usersRepository";
 
 export interface AppOptions {
   /** Conexión a la base de datos de usuarios. */
@@ -20,8 +20,15 @@ export function buildApp({ pool }: AppOptions): FastifyInstance {
 
   app.post<{ Body: RegisterBody }>("/auth/register", async (request, reply) => {
     const { firstName, lastName, email, password } = request.body;
-    const user = await createUser(pool, { firstName, lastName, email, passwordHash: await hashPassword(password) });
-    return reply.code(201).send(user);
+    try {
+      const user = await createUser(pool, { firstName, lastName, email, passwordHash: await hashPassword(password) });
+      return reply.code(201).send(user);
+    } catch (error) {
+      if (error instanceof EmailAlreadyRegisteredError) {
+        return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
+      }
+      throw error;
+    }
   });
 
   return app;
