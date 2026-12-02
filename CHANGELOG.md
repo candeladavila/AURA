@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU07-T01 (#68): diseño del selector de modo, proveedor y modelo en el compositor de la conversación, con los estados sin proveedores y con proveedor no disponible, el formato de los mensajes entre la webview y la extensión y el enganche del modo automático.
 - Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12, capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #82.
 - TG04 (#22): cierre del Sprint 1 e informe de estado externo, con lo entregado y pendiente, las desviaciones, los tiempos, los resultados de calidad y seguridad y los KPI 1 y 3.
 - TG05 (#23): ConOps del Sprint 1 con trazabilidad a HU02, HU03 y HU09, condiciones verificables y dudas pendientes.
