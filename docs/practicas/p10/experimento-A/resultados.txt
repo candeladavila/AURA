@@ -1,0 +1,7 @@
+Extracto de la ejecución del experimento A.
+
+npm run check (tipos y pruebas unitarias)
+System.Object[]
+
+Integración con VS Code 1.95.0
+System.Object[]
