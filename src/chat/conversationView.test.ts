@@ -126,7 +126,7 @@ it("abre la conversación con un proveedor y modelo configurados", async () => {
     select: async (items: Array<{ label: string }>) => items[0],
     createWebview: () => webview,
     showError: vi.fn(),
-    endpoints: { openai: "https://proveedor.invalid/chat" },
+    catalog: [{ id: "openai", chat: { url: "https://proveedor.invalid/chat", protocol: "chat-completions" } }],
   });
   provider.get("https://proveedor.invalid").intercept({
     path: "/chat", method: "POST",
@@ -151,7 +151,7 @@ it("informa de que falta un proveedor compatible sin abrir la vista", async () =
     onDidReceiveMessage: () => ({ dispose() {} }),
   }));
   await view.openConfiguredConversation({
-    history, credentials: { getApiKey: async () => undefined }, providers: [],
+    history, credentials: { getApiKey: async () => undefined }, providers: [], catalog: [],
     select: async () => undefined, createWebview, showError,
   });
   expect(showError).toHaveBeenCalledWith("Configura un proveedor compatible antes de iniciar un chat.");

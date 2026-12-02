@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { CatalogEntry } from "../providers/providersService";
 import { sendConversation } from "./conversation";
-import type { ChatEndpoint } from "./sendPrompt";
 
 type Options = Omit<Parameters<typeof sendConversation>[0], "text"> & {
   postMessage(message: unknown): PromiseLike<boolean>;
@@ -72,14 +71,13 @@ export async function openConfiguredConversation(options: {
   select(items: Selection[]): PromiseLike<Selection | undefined>;
   createWebview(): ConversationWebview;
   showError(message: string): unknown;
-  catalog?: readonly Pick<CatalogEntry, "id" | "chat">[];
-  endpoints?: Readonly<Record<string, string | ChatEndpoint>>;
+  catalog: readonly Pick<CatalogEntry, "id" | "chat">[];
 }): Promise<{ dispose(): unknown } | undefined> {
-  const endpoints = options.endpoints ?? Object.fromEntries(
-    (options.catalog ?? []).flatMap(({ id, chat }) => chat ? [[id, chat] as const] : []),
+  const endpoints = new Map(
+    options.catalog.flatMap(({ id, chat }) => chat ? [[id, chat] as const] : []),
   );
   const items = options.providers.flatMap((provider) =>
-    Object.hasOwn(endpoints, provider.id)
+    endpoints.has(provider.id)
       ? provider.models.map((model) => ({ label: `${provider.name} · ${model}`, providerId: provider.id, model }))
       : [],
   );
@@ -89,14 +87,11 @@ export async function openConfiguredConversation(options: {
   }
   const selected = await options.select(items);
   if (!selected) return;
-  const endpoint = endpoints[selected.providerId];
+  const endpoint = endpoints.get(selected.providerId);
   if (!endpoint || !items.some((item) => item.providerId === selected.providerId && item.model === selected.model)) return;
-  const provider = typeof endpoint === "string"
-    ? { id: selected.providerId, chatCompletionsUrl: endpoint }
-    : { ...endpoint, id: selected.providerId };
   return openConversation({
     history: options.history, credentials: options.credentials, model: selected.model,
-    provider, webview: options.createWebview(),
+    provider: { ...endpoint, id: selected.providerId }, webview: options.createWebview(),
   });
 }
 
