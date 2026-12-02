@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
+import { buildApp } from "./app";
 import type { Queryable } from "./users/usersRepository";
 
 export interface ServerConfig {
@@ -8,17 +10,36 @@ export interface ServerConfig {
   port: number;
 }
 
-/** Lee la configuración del entorno (backend/.env). */
-export function loadConfig(_env: NodeJS.ProcessEnv): ServerConfig {
-  throw new Error("No implementado");
+const DEFAULT_PORT = 8443;
+/** Solo escucha en el equipo local (ADR-002). */
+const LOCAL_HOST = "127.0.0.1";
+
+/** Lee la configuración del entorno (backend/.env). Sin TLS o sin base de datos, no arranca. */
+export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
+  if (!env.DATABASE_URL) {
+    throw new Error("Define DATABASE_URL con la conexión a PostgreSQL.");
+  }
+  if (!env.TLS_CERT_PATH || !env.TLS_KEY_PATH) {
+    throw new Error("El backend solo arranca con HTTPS: define TLS_CERT_PATH y TLS_KEY_PATH.");
+  }
+  return {
+    databaseUrl: env.DATABASE_URL,
+    tls: { cert: readFileSync(env.TLS_CERT_PATH, "utf8"), key: readFileSync(env.TLS_KEY_PATH, "utf8") },
+    host: LOCAL_HOST,
+    port: env.PORT ? Number(env.PORT) : DEFAULT_PORT,
+  };
 }
 
-/** Arranca la API solo por HTTPS. */
-export async function startServer(_options: {
+/** Arranca la API solo por HTTPS: no hay ningún puerto HTTP sin cifrar (RNF-03). */
+export async function startServer(options: {
   pool: Queryable;
   tls: ServerConfig["tls"];
   host: string;
   port: number;
+  logStream?: NodeJS.WritableStream;
 }): Promise<FastifyInstance> {
-  throw new Error("No implementado");
+  const { pool, tls, host, port, logStream } = options;
+  const app = buildApp({ pool, https: tls, ...(logStream ? { logStream } : {}) });
+  await app.listen({ host, port });
+  return app;
 }

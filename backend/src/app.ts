@@ -18,6 +18,8 @@ export interface AppOptions {
   now?: () => Date;
   /** Destino de los logs. Sin él, la API no registra nada. */
   logStream?: NodeJS.WritableStream;
+  /** Certificado y clave TLS. Con ellos, el servidor solo acepta HTTPS. */
+  https?: { cert: string; key: string };
 }
 
 interface RegisterBody {
@@ -84,12 +86,14 @@ function safeLogger(stream: NodeJS.WritableStream): NonNullable<FastifyServerOpt
 }
 
 /** Crea la API del backend de cuentas (ADR-002). */
-export function buildApp({ pool, now = () => new Date(), logStream }: AppOptions): FastifyInstance {
+export function buildApp({ pool, now = () => new Date(), logStream, https }: AppOptions): FastifyInstance {
+  // Con `https`, Fastify crea un servidor https.Server; la API de rutas es la misma.
   const app = Fastify({
     // Sin conversión de tipos: un número no se acepta como correo ni como contraseña.
     ajv: { customOptions: { coerceTypes: false } },
     logger: logStream ? safeLogger(logStream) : false,
-  });
+    ...(https ? { https } : {}),
+  }) as unknown as FastifyInstance;
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error.validation) {
