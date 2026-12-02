@@ -52,6 +52,10 @@ _Avoid_: Request, llamada
 La conversación persistente entre el usuario y un modelo, formada por varias peticiones.
 _Avoid_: Sesión de chat, conversación
 
+**Sesión**:
+El periodo autenticado de un usuario en el backend de cuentas, desde que inicia sesión hasta que la cierra o caduca. No tiene relación con los chats.
+_Avoid_: Sesión de chat, login
+
 **Proveedor**:
 Un servicio de IA externo configurado por el usuario con su API Key.
 _Avoid_: Vendor, servicio de IA

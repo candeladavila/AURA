@@ -19,7 +19,8 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 | **Extensión** | Visual Studio Code Extension API 1.95+ | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
 | **Lenguaje** | TypeScript sobre Node.js 20+ | Escribir la extensión con comprobación de tipos ([ADR-001](docs/adr/001-stack-extension.md)). |
 | **Base de datos local** | SQLite compilado a WASM (`sql.js`) | Guardar chats e historial sin binarios nativos ([ADR-003](docs/adr/003-base-de-datos-local.md)). |
-| **Pruebas** | Vitest | Pruebas unitarias de los módulos que no dependen del editor. |
+| **Backend de cuentas** | Node.js con TypeScript y PostgreSQL 16 en local con Docker Compose | Guardar usuarios y sesiones; solo ve datos de cuenta ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md), [modelo de datos](docs/backend/modelo-er.md)). |
+| **Pruebas** | Vitest y `pg-mem` | Pruebas unitarias de los módulos que no dependen del editor y del esquema del backend en memoria. |
 
 ## Puesta en marcha
 

@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU01-T01 (#59). Base de datos de usuarios del backend de cuentas: migración SQL de usuarios y sesiones, PostgreSQL local con Docker Compose y modelo ER en `docs/backend/modelo-er.md`. La base de datos solo admite hashes argon2id como contraseña y el correo es único sin distinguir mayúsculas. Las pruebas del esquema usan `pg-mem` (RF-01, RNF-02).
 - HU10-T01 (#71): estructura del informe de detecciones que acompaña a la respuesta, con tipo, ubicación aproximada, marcador y fecha de recuperación, sin el valor del secreto ni fragmentos de él, en `docs/informe-de-detecciones.md` (RF-13, RNF-01 y RNF-13).
 - Planificación del Sprint 2 en `docs/sprints/P5 - Segundo Sprint.md`: historias HU01, HU05, HU07, HU10 y HU12 y tareas pendientes de HU09 (cinco proveedores), con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. Las tareas están en las issues #54 a #87.
 - TG04 (#22): cierre del Sprint 1 e informe de estado externo, con lo entregado y pendiente, las desviaciones, los tiempos, los resultados de calidad y seguridad y los KPI 1 y 3.
@@ -44,6 +45,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Changed
 
+- ADR-002 pasa a `Aceptado`: el backend de cuentas se despliega en local con Docker Compose.
 - Instrucciones para agentes: proceso de desarrollo (TDD obligatorio, integración por `develop`, Definition of Done, trazabilidad con ClickUp y reglas de diseño) y reglas sobre el tratamiento local de secretos y el mapeo en memoria.
 - Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `develop` contiene solo cambios que funcionan y `main` solo versiones finales, que llegan desde `develop` siguiendo el proceso de publicación de versiones.
 - Los cambios menores (erratas, comentarios o ajustes mínimos de formato o documentación) se suben por push directo a `develop`, sin rama ni pull request, tras un `pull` previo y sin conflictos de fusión.
