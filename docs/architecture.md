@@ -58,7 +58,7 @@ Módulos lógicos que se desprenden de los requisitos. No tienen por qué ser pr
 
 Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Valida contraseñas y unicidad de correo (RNF-04), exige sesión activa en operaciones críticas (RNF-05) y garantiza que la baja no deja datos huérfanos sin anonimizar (RNF-06).
 
-Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza cualquier contraseña que no sea un hash argon2id.
+Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. Generar el hash corresponde al módulo de gestión de usuarios.
 
 ### Proveedores y modelos
 

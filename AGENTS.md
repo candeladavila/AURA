@@ -28,6 +28,9 @@ npm run check
 # Pruebas de integración: descargan VS Code y prueban la extensión dentro de él.
 # En Linux sin pantalla, ejecútalas con xvfb: xvfb-run -a npm run test:integration
 npm run test:integration
+
+# Base de datos local del backend de cuentas (antes, copia backend/.env.example a backend/.env)
+docker compose -f backend/compose.yaml up -d
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.

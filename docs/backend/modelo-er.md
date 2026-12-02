@@ -35,9 +35,9 @@ Perfil y credenciales de acceso (RF-01). Los campos de perfil son los que RF-03 
 | `id` | UUID | Clave primaria generada por la base de datos. |
 | `first_name` | texto | Obligatorio. |
 | `last_name` | texto | Obligatorio. |
-| `email` | texto | Obligatorio. Único sin distinguir mayúsculas (índice sobre `lower(email)`), porque identifica al usuario al iniciar sesión. |
-| `password_hash` | texto | Obligatorio. Un `CHECK` solo admite hashes argon2id en formato PHC (`$argon2id$…`), de modo que la base de datos rechaza la contraseña en claro (RNF-02). |
-| `created_at`, `updated_at` | fecha y hora con zona | Fecha de alta y de última modificación. |
+| `email` | texto | Obligatorio. Único sin distinguir mayúsculas (índice sobre `lower(email)`), porque identifica al usuario al iniciar sesión (RNF-04). |
+| `password_hash` | texto | Obligatorio. Un `CHECK` solo admite valores con el prefijo de un hash argon2id en formato PHC (`$argon2id$…`), como red de seguridad frente a guardar la contraseña en claro (RNF-02). Generar el hash corresponde a la aplicación. |
+| `created_at`, `updated_at` | fecha y hora con zona | Fecha de alta y de última modificación. La aplicación actualiza `updated_at` al modificar el usuario. |
 
 ## Sesión (`sessions`)
 
@@ -66,7 +66,7 @@ cp backend/.env.example backend/.env   # elige tu propia contraseña local
 docker compose -f backend/compose.yaml up -d
 ```
 
-PostgreSQL aplica las migraciones en orden solo cuando el volumen está vacío. Para recrear la base de datos desde cero:
+PostgreSQL aplica las migraciones en orden solo cuando el volumen está vacío; una migración nueva no llega a una base de datos ya creada. Para recrear la base de datos desde cero:
 
 ```bash
 docker compose -f backend/compose.yaml down -v

@@ -36,4 +36,5 @@ La autenticación es por contraseña propia, como describe el DGR. OAuth2/OIDC c
 - Los datos de la cuenta y los del equipo del usuario están en sitios distintos: la baja (RF-05) debe borrar también los datos locales del usuario (chats, historial, mapeo) desde la extensión.
 - La extensión debe funcionar sin conexión con el backend para todo lo que no sea cuenta.
 - Si se añade OAuth2, hay que decidir en un ADR nuevo cómo se aplican RF-03, RF-04 y RNF-04 a esas cuentas.
-- El stack del backend queda registrado en `README.md` y `AGENTS.md` cuando se acepte este ADR.
+- El stack del backend queda registrado en `README.md` y `AGENTS.md`.
+- Las migraciones de `docker-entrypoint-initdb.d` solo se aplican al crear el volumen: una migración nueva exige recrear la base de datos local o añadir un mecanismo de migraciones.
