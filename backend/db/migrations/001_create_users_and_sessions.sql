@@ -22,3 +22,6 @@ CREATE TABLE sessions (
     expires_at TIMESTAMPTZ NOT NULL,
     revoked_at TIMESTAMPTZ
 );
+
+-- Las sesiones se buscan por el hash del token: único e indexado.
+CREATE UNIQUE INDEX sessions_token_hash_unique ON sessions (token_hash);
