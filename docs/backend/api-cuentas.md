@@ -54,6 +54,19 @@ Cierra la sesión (RF-02). Lleva la cabecera `Authorization: Bearer <token>` y n
 
 Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
+### `GET /auth/me`
+
+Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. La extensión lo usa para saber si su token sigue siendo válido.
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `200` | Sesión activa | `{ "id", "firstName", "lastName", "email" }`, sin la contraseña ni el hash |
+| `401` | Sin cabecera, con otro esquema, con un token que no existe, caducado o ya cerrado | `{ "message": "La sesión no es válida." }` |
+
+### Operaciones que exigen sesión activa
+
+`/auth/logout` y `/auth/me` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06, HU08) deben usarlo también.
+
 ### Errores comunes
 
 | Respuesta | Cuándo | Cuerpo |
@@ -90,5 +103,13 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
    npm run build
    npm start
    ```
+
+## Usar la cuenta desde la extensión
+
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)).
+
+- La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
+- El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda, y una sesión caducada se considera cerrada.
+- Si VS Code no confía en el certificado de mkcert, indica la autoridad en `aura.accounts.caCertificatePath`. Su ruta la da `mkcert -CAROOT` (fichero `rootCA.pem`).
 
 Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, o con un `PORT` que no sea un entero entre 1 y 65535, el backend no arranca y lo indica con un mensaje.
