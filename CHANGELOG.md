@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU01-T02 (#60). API del backend de cuentas con registro, inicio y cierre de sesión: contraseñas con argon2id, tokens de 60 minutos de los que solo se guarda el SHA-256, el mismo error para correo inexistente y contraseña incorrecta, servidor solo por HTTPS y logs sin contraseñas, tokens ni detalles de PostgreSQL. Contrato en `docs/backend/api-cuentas.md` (RF-01, RF-02, RNF-02, RNF-03).
+- ADR-010: el backend de cuentas es un paquete npm propio en `backend/`, verificado también por la CI.
 - HU10-T02 (#72). Generación del informe a partir de las detecciones reales de HU03, con los metadatos de cada marcador y la fecha de recuperación (RF-13, RNF-01 y RNF-13).
 - HU10-T03 (#73): diseño de la alerta de detecciones entre cada mensaje y su respuesta en la conversación, con el resumen, el tipo, la línea y columna y el marcador abreviado de cada secreto ocultado y la fecha de recuperación, sin el valor original (RF-13, RNF-11).
 - HU07-T01 (#68): diseño del selector de modo, proveedor y modelo en el compositor de la conversación, con los estados sin proveedores y con proveedor no disponible, el formato de los mensajes entre la webview y la extensión y el enganche del modo automático.

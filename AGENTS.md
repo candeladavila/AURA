@@ -8,8 +8,8 @@ El alcance está en [`docs/Documento General de Requisitos.md`](docs/Documento%2
 
 - TypeScript sobre Node.js 20 o superior, como extensión de VS Code 1.95 o superior ([ADR-001](docs/adr/001-stack-extension.md)).
 - SQLite compilado a WASM (`sql.js`) para la base de datos local ([ADR-003](docs/adr/003-base-de-datos-local.md)).
-- Backend de cuentas en Node.js con TypeScript y PostgreSQL 16, desplegado en local con Docker Compose ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md)). El esquema se crea con las migraciones SQL de `backend/db/migrations/`.
-- Vitest para las pruebas unitarias; `pg-mem` para probar el esquema del backend sin PostgreSQL.
+- Backend de cuentas en Node.js con TypeScript, Fastify, argon2 y PostgreSQL 16, desplegado en local con Docker Compose y servido solo por HTTPS ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md)). Es un paquete npm propio en `backend/` ([ADR-010](docs/adr/010-paquete-propio-backend.md)). El esquema se crea con las migraciones SQL de `backend/db/migrations/` y la API está descrita en [`docs/backend/api-cuentas.md`](docs/backend/api-cuentas.md).
+- Vitest para las pruebas unitarias; en el backend, `pg-mem` para probar contra PostgreSQL en memoria.
 
 ## Comandos
 
@@ -29,8 +29,14 @@ npm run check
 # En Linux sin pantalla, ejecútalas con xvfb: xvfb-run -a npm run test:integration
 npm run test:integration
 
+# Backend de cuentas (paquete propio, ADR-010): instalar, verificar y compilar
+cd backend && npm ci && npm run check && npm run build
+
 # Base de datos local del backend de cuentas (antes, copia backend/.env.example a backend/.env)
 docker compose -f backend/compose.yaml up -d
+
+# Arrancar la API (necesita backend/.env y el certificado de mkcert, ver docs/backend/api-cuentas.md)
+cd backend && npm start
 ```
 
 Usa solo estos comandos o los definidos en los manifiestos del proyecto; no te inventes otros.
