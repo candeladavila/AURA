@@ -110,6 +110,7 @@ Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AUR
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda, y una sesión caducada se considera cerrada.
-- Si VS Code no confía en el certificado de mkcert, indica la autoridad en `aura.accounts.caCertificatePath`. Su ruta la da `mkcert -CAROOT` (fichero `rootCA.pem`).
+- Las peticiones usan `fetch`, como el resto de la extensión. VS Code lo adapta a los certificados del sistema, así que confía en el certificado del backend después de `mkcert -install`. No hace falta configurar nada más.
+- Si el backend responde correctamente pero sin los datos esperados (por ejemplo, un inicio de sesión sin token), la extensión lo trata como un error y no guarda ninguna sesión.
 
 Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, o con un `PORT` que no sea un entero entre 1 y 65535, el backend no arranca y lo indica con un mensaje.
