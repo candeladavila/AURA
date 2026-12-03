@@ -23,6 +23,17 @@ describe("configuración del servidor (CP-10)", () => {
     );
   });
 
+  it.each(["no-es-un-numero", "0", "70000", "8443.5"])("no arranca con un PORT no válido (%j)", (port) => {
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: "postgres://aura@127.0.0.1:5432/aura_accounts",
+        TLS_CERT_PATH: "cert.pem",
+        TLS_KEY_PATH: "key.pem",
+        PORT: port,
+      }),
+    ).toThrow("PORT debe ser un número entero entre 1 y 65535.");
+  });
+
   it("lee el certificado, la clave y el puerto del entorno", () => {
     const dir = mkdtempSync(join(tmpdir(), "aura-tls-"));
     try {
