@@ -99,3 +99,30 @@ describe("llamadas a la API de cuentas", () => {
     expect((error as Error).cause).toBeUndefined();
   });
 });
+
+describe("respuesta correcta sin el cuerpo esperado", () => {
+  it.each([
+    ["sin cuerpo", undefined],
+    ["sin token", { expiresAt: "2026-12-04T11:00:00.000Z" }],
+    ["sin caducidad", { token: TOKEN }],
+  ])("el inicio de sesión %s lanza un AccountApiError en vez de devolver datos vacíos", async (_case, body) => {
+    const { client } = clientAnswering(200, body);
+
+    await expect(client.login("ada@example.com", PASSWORD)).rejects.toMatchObject({
+      name: "AccountApiError",
+      message: "El servidor de cuentas ha devuelto una respuesta no válida.",
+    });
+  });
+
+  it.each([
+    ["register", (client: AccountClient) => client.register({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: PASSWORD })],
+    ["me", (client: AccountClient) => client.me(TOKEN)],
+  ])("%s sin los datos del usuario lanza un AccountApiError", async (_case, call) => {
+    const { client } = clientAnswering(200, undefined);
+
+    await expect(call(client)).rejects.toMatchObject({
+      name: "AccountApiError",
+      message: "El servidor de cuentas ha devuelto una respuesta no válida.",
+    });
+  });
+});
