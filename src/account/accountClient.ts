@@ -61,16 +61,16 @@ export class AccountClient {
     this.baseUrl = url;
   }
 
-  register(user: NewAccount): Promise<Account> {
-    return this.send<Account>("POST", "/auth/register", {}, user);
+  async register(user: NewAccount): Promise<Account> {
+    return expected(await this.send<Account>("POST", "/auth/register", {}, user), isAccount);
   }
 
-  login(email: string, password: string): Promise<SessionToken> {
-    return this.send<SessionToken>("POST", "/auth/login", {}, { email, password });
+  async login(email: string, password: string): Promise<SessionToken> {
+    return expected(await this.send<SessionToken>("POST", "/auth/login", {}, { email, password }), isSessionToken);
   }
 
-  me(token: string): Promise<Account> {
-    return this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` });
+  async me(token: string): Promise<Account> {
+    return expected(await this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` }), isAccount);
   }
 
   async logout(token: string): Promise<void> {
@@ -112,4 +112,24 @@ const UNEXPECTED = "El servidor de cuentas ha devuelto un error inesperado.";
 function backendMessage(status: number, body: unknown): string {
   const message = (body as { message?: unknown } | undefined)?.message;
   return status >= 400 && status < 500 && typeof message === "string" ? message : UNEXPECTED;
+}
+
+const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
+
+function isAccount(body: unknown): body is Account {
+  const account = body as Partial<Account> | undefined;
+  return isText(account?.id) && isText(account?.email);
+}
+
+function isSessionToken(body: unknown): body is SessionToken {
+  const session = body as Partial<SessionToken> | undefined;
+  return isText(session?.token) && isText(session?.expiresAt);
+}
+
+/** Una respuesta 2xx sin los datos esperados no se da por buena: así no se guarda una sesión vacía. */
+function expected<T>(body: unknown, isValid: (body: unknown) => body is T): T {
+  if (!isValid(body)) {
+    throw new AccountApiError(0, "El servidor de cuentas ha devuelto una respuesta no válida.");
+  }
+  return body;
 }
