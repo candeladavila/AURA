@@ -55,6 +55,18 @@
         "title": "Eliminar",
         "category": "AURA",
         "icon": "$(trash)"
+      },
+      {
+        "command": "aura.account.create",
+        "title": "AURA: Crear cuenta"
+      },
+      {
+        "command": "aura.account.login",
+        "title": "AURA: Iniciar sesión"
+      },
+      {
+        "command": "aura.account.logout",
+        "title": "AURA: Cerrar sesión"
       }
     ],
     "viewsContainers": {
@@ -145,6 +157,22 @@
           "when": "false"
         }
       ]
+    },
+    "configuration": {
+      "title": "AURA",
+      "properties": {
+        "aura.accounts.url": {
+          "type": "string",
+          "default": "https://localhost:8443",
+          "pattern": "^https://",
+          "markdownDescription": "Dirección del backend de cuentas. Solo se admite HTTPS."
+        },
+        "aura.accounts.caCertificatePath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Ruta opcional a un certificado de autoridad (por ejemplo, el `rootCA.pem` de mkcert) si VS Code no confía en el certificado del backend."
+        }
+      }
     }
   },
   "scripts": {
