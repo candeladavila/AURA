@@ -1,15 +1,14 @@
-import { readFileSync } from "node:fs";
 import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
 import { createAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
-import { httpsTransport } from "./httpsTransport";
+import { fetchTransport } from "./fetchTransport";
 
 const DEFAULT_URL = "https://localhost:8443";
 
 /**
- * Registra AURA: Crear cuenta, Iniciar sesión y Cerrar sesión. La dirección del backend y el CA
- * opcional se leen de la configuración en cada comando, para aplicar los cambios sin recargar.
+ * Registra AURA: Crear cuenta, Iniciar sesión y Cerrar sesión. La dirección del backend se lee de la
+ * configuración en cada comando, para aplicar los cambios sin recargar.
  */
 export function registerAccountCommands(vscodeApi: typeof vscode, secrets: SecretStorageLike): vscode.Disposable[] {
   const ui: AccountUi = {
@@ -21,16 +20,8 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
   /** Sesión con la configuración actual, o undefined si la configuración no es válida (ya avisado). */
   function currentSession(): AccountSession | undefined {
     const config = vscodeApi.workspace.getConfiguration("aura.accounts");
-    const caPath = config.get<string>("caCertificatePath", "");
-    let ca: string | undefined;
     try {
-      ca = caPath ? readFileSync(caPath, "utf8") : undefined;
-    } catch {
-      ui.error("No se pudo leer el certificado indicado en aura.accounts.caCertificatePath.");
-      return undefined;
-    }
-    try {
-      const client = new AccountClient(config.get<string>("url", DEFAULT_URL), httpsTransport(ca ? { ca } : {}));
+      const client = new AccountClient(config.get<string>("url", DEFAULT_URL), fetchTransport());
       return new AccountSession({ api: client, secrets });
     } catch (error) {
       // Mensaje fijo del cliente: la dirección debe usar HTTPS.

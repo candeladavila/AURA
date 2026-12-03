@@ -166,11 +166,6 @@
           "default": "https://localhost:8443",
           "pattern": "^https://",
           "markdownDescription": "Dirección del backend de cuentas. Solo se admite HTTPS."
-        },
-        "aura.accounts.caCertificatePath": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "Ruta opcional a un certificado de autoridad (por ejemplo, el `rootCA.pem` de mkcert) si VS Code no confía en el certificado del backend."
         }
       }
     }
@@ -191,7 +186,6 @@
     "@types/sql.js": "^1.4.11",
     "@types/vscode": "^1.95.0",
     "@vscode/test-electron": "^2.5.2",
-    "selfsigned": "^5.5.0",
     "typescript": "^5.9.3",
     "undici": "^6.29.1",
     "vitest": "^3.2.7"
