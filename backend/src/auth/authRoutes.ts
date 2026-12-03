@@ -14,6 +14,10 @@ import { bearerToken, generateToken, hashToken } from "./tokens";
 /** Duración de una sesión: token de corta duración, sin renovación (ADR-002). */
 const SESSION_MINUTES = 60;
 const MIN_PASSWORD_LENGTH = 12;
+/** Límites de longitud: evitan, por ejemplo, que argon2 procese una contraseña de casi 1 MB. */
+const MAX_NAME_LENGTH = 100;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_PASSWORD_LENGTH = 256;
 const NON_BLANK = "\\S";
 
 interface RegisterBody {
@@ -33,10 +37,10 @@ const registerSchema = {
     type: "object",
     required: ["firstName", "lastName", "email", "password"],
     properties: {
-      firstName: { type: "string", pattern: NON_BLANK },
-      lastName: { type: "string", pattern: NON_BLANK },
-      email: { type: "string", format: "email" },
-      password: { type: "string", minLength: MIN_PASSWORD_LENGTH },
+      firstName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
+      lastName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
+      email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH },
+      password: { type: "string", minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_LENGTH },
     },
   },
 } as const;
@@ -46,8 +50,8 @@ const loginSchema = {
     type: "object",
     required: ["email", "password"],
     properties: {
-      email: { type: "string" },
-      password: { type: "string" },
+      email: { type: "string", maxLength: MAX_EMAIL_LENGTH },
+      password: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
     },
   },
 } as const;
