@@ -1,4 +1,4 @@
-# ADR-010: Optimización local conservadora de prompts
+# ADR-011: Optimización local conservadora de prompts
 
 ## Estado
 

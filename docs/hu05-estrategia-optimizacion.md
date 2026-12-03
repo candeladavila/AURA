@@ -1,6 +1,6 @@
 # HU05-T01: estrategia de optimización de prompts
 
-**Requisitos:** RF-10, RF-11, RF-12, RNF-01 y RNF-12. **Estado:** propuesta para HU05-T02 y revisión de HU05-T01. Decisión arquitectónica: [ADR-010](adr/010-optimizacion-local-de-prompts.md), propuesto.
+**Requisitos:** RF-10, RF-11, RF-12, RNF-01 y RNF-12. **Estado:** propuesta para HU05-T02 y revisión de HU05-T01. Decisión arquitectónica: [ADR-011](adr/011-optimizacion-local-de-prompts.md), propuesto.
 
 ## Objetivo y ubicación
 
