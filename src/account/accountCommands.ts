@@ -1,3 +1,4 @@
+import { AccountApiError } from "./accountClient";
 import type { AccountSession } from "./accountSession";
 
 /** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
@@ -9,14 +10,57 @@ export interface AccountUi {
 
 type Session = Pick<AccountSession, "register" | "login" | "logout">;
 
-export async function createAccount(_session: Session, _ui: AccountUi): Promise<void> {
-  throw new Error("No implementado");
+/** Pide los datos en orden; si el usuario cancela alguno, devuelve undefined. */
+async function ask(ui: AccountUi, title: string, fields: { prompt: string; password?: boolean }[]) {
+  const values: string[] = [];
+  for (const field of fields) {
+    const value = await ui.input({ title, ...field });
+    if (value === undefined) return undefined;
+    values.push(value);
+  }
+  return values;
 }
 
-export async function logIn(_session: Session, _ui: AccountUi): Promise<void> {
-  throw new Error("No implementado");
+/** Muestra el error de la API, o uno genérico sin detalles si es inesperado (RNF-11). */
+async function run(ui: AccountUi, operation: () => Promise<void>): Promise<void> {
+  try {
+    await operation();
+  } catch (error) {
+    ui.error(error instanceof AccountApiError ? error.message : "No se pudo completar la operación.");
+  }
 }
 
-export async function logOut(_session: Session, _ui: AccountUi): Promise<void> {
-  throw new Error("No implementado");
+export async function createAccount(session: Session, ui: AccountUi): Promise<void> {
+  const values = await ask(ui, "Crear cuenta de AURA", [
+    { prompt: "Nombre" },
+    { prompt: "Apellidos" },
+    { prompt: "Correo electrónico" },
+    { prompt: "Contraseña (mínimo 12 caracteres)", password: true },
+  ]);
+  if (!values) return;
+  const [firstName = "", lastName = "", email = "", password = ""] = values;
+  await run(ui, async () => {
+    await session.register({ firstName, lastName, email, password });
+    ui.info("Cuenta creada. Ya puedes iniciar sesión.");
+  });
+}
+
+export async function logIn(session: Session, ui: AccountUi): Promise<void> {
+  const values = await ask(ui, "Iniciar sesión en AURA", [
+    { prompt: "Correo electrónico" },
+    { prompt: "Contraseña", password: true },
+  ]);
+  if (!values) return;
+  const [email = "", password = ""] = values;
+  await run(ui, async () => {
+    await session.login(email, password);
+    ui.info("Has iniciado sesión.");
+  });
+}
+
+export async function logOut(session: Session, ui: AccountUi): Promise<void> {
+  await run(ui, async () => {
+    await session.logout();
+    ui.info("Has cerrado sesión.");
+  });
 }
