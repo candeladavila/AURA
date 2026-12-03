@@ -44,6 +44,13 @@ const checks: Check[] = [
     assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
   }],
 
+  ["la extensión registra los comandos de cuenta (HU01-T03)", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout"]) {
+      assert.ok(commands.includes(command), `falta el comando ${command}`);
+    }
+  }],
+
   ["la conversación se abre en una webview real de VS Code", async () => {
     const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
     assert.ok(extension, "no se encuentra la extensión");
