@@ -94,3 +94,17 @@ describe("peticiones mal formadas", () => {
     expect(logs).toContain(`"statusCode":${status}`);
   });
 });
+
+describe("ruta registrada sin la consulta", () => {
+  it.each([
+    ["una ruta conocida", "/auth/login?token=valor-inventado-en-la-url", '"url":"/auth/login"', 400],
+    ["una ruta desconocida", "/no-existe/valor-inventado-en-la-url?token=valor-inventado-en-la-url", '"url":"(ruta desconocida)"', 404],
+  ])("con %s registra método, patrón de ruta y código, pero no la URL recibida", async (_case, url, loggedUrl, status) => {
+    await app.inject({ method: "POST", url, payload: {} });
+
+    expect(logs).toContain('"method":"POST"');
+    expect(logs).toContain(loggedUrl);
+    expect(logs).toContain(`"statusCode":${status}`);
+    expect(logs).not.toContain("valor-inventado-en-la-url");
+  });
+});
