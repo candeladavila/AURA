@@ -25,6 +25,7 @@
     "src/chat",
     "src/masking",
     "src/credentials",
-    "src/providers"
+    "src/providers",
+    "src/account"
   ]
 }
