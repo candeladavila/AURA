@@ -1,4 +1,6 @@
 import type { DetectionMetadata } from "../masking/mask-secrets";
+import { SECRET_PATTERNS } from "../masking/secret-patterns";
+import { secretRetentionMs } from "./secretRetention";
 
 export interface Detection extends DetectionMetadata {
   typeLabel: string;
@@ -10,9 +12,22 @@ export interface DetectionReport {
   detections: Detection[];
 }
 
+const typeLabels = new Map<DetectionMetadata["type"], string>(
+  SECRET_PATTERNS.map(({ id, description }) => [id, description]),
+);
+typeLabels.set("known-secret", "Secreto enmascarado antes en este chat");
+
 export function createDetectionReport(
-  { requestId }: { requestId: string; detections: readonly DetectionMetadata[] },
+  input: { requestId: string; detections: readonly DetectionMetadata[] },
   lastActivityAt: Date,
 ): DetectionReport {
-  return { requestId, recoverableUntil: lastActivityAt.toISOString(), detections: [] };
+  return {
+    requestId: input.requestId,
+    recoverableUntil: new Date(lastActivityAt.getTime() + secretRetentionMs).toISOString(),
+    detections: input.detections.map(({ type, location: { line, column }, marker }) => {
+      const typeLabel = typeLabels.get(type);
+      if (typeLabel === undefined) throw new Error("Tipo de detección desconocido");
+      return { type, typeLabel, location: { line, column }, marker };
+    }),
+  };
 }
