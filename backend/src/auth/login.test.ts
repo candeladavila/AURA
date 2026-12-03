@@ -95,3 +95,18 @@ describe("cuerpo que no es un objeto JSON", () => {
     expect(response.json()).toEqual({ message: "Los datos de inicio de sesión no son válidos." });
   });
 });
+
+describe("límite de longitud en el inicio de sesión", () => {
+  it.each([
+    ["email", { email: `${"a".repeat(250)}@example.com`, password: PASSWORD }],
+    ["password", { email: "ada@example.com", password: "x".repeat(257) }],
+  ])("rechaza un %s demasiado largo con 400 sin comprobar ningún hash", async (field, payload) => {
+    const verify = vi.spyOn(argon2, "verify");
+
+    const response = await app.inject({ method: "POST", url: "/auth/login", payload });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de inicio de sesión no son válidos.", field });
+    expect(verify).not.toHaveBeenCalled();
+  });
+});

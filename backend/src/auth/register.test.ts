@@ -79,3 +79,19 @@ describe("datos de registro no válidos (CP-03)", () => {
     expect(rows[0].total).toBe(0);
   });
 });
+
+describe("límite de longitud en el registro", () => {
+  it.each([
+    ["firstName", { firstName: "A".repeat(101) }],
+    ["lastName", { lastName: "L".repeat(101) }],
+    ["email", { email: `${"a".repeat(250)}@example.com` }],
+    ["password", { password: "x".repeat(257) }],
+  ])("rechaza un %s demasiado largo con 400 y no crea nada", async (field, change) => {
+    const response = await app.inject({ method: "POST", url: "/auth/register", payload: { ...validUser, ...change } });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de registro no son válidos.", field });
+    const { rows } = await pool.query("SELECT count(*)::int AS total FROM users");
+    expect(rows[0].total).toBe(0);
+  });
+});
