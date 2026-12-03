@@ -48,7 +48,8 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error.validation) {
       const { invalidMessage } = request.routeOptions.config as { invalidMessage?: string };
-      return reply.code(400).send({ message: invalidMessage, field: invalidField(error) });
+      const field = invalidField(error);
+      return reply.code(400).send(field ? { message: invalidMessage, field } : { message: invalidMessage });
     }
     // JSON roto, cuerpo vacío o demasiado grande: error del cliente con su código, sin registrarlo como interno.
     if (error.statusCode && error.statusCode < 500) {
