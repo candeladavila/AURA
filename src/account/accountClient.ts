@@ -61,19 +61,50 @@ export class AccountClient {
     this.baseUrl = url;
   }
 
-  async register(_user: NewAccount): Promise<Account> {
-    throw new Error("No implementado");
+  register(user: NewAccount): Promise<Account> {
+    return this.send<Account>("POST", "/auth/register", {}, user);
   }
 
-  async login(_email: string, _password: string): Promise<SessionToken> {
-    throw new Error("No implementado");
+  login(email: string, password: string): Promise<SessionToken> {
+    return this.send<SessionToken>("POST", "/auth/login", {}, { email, password });
   }
 
-  async me(_token: string): Promise<Account> {
-    throw new Error("No implementado");
+  me(token: string): Promise<Account> {
+    return this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` });
   }
 
-  async logout(_token: string): Promise<void> {
-    throw new Error("No implementado");
+  async logout(token: string): Promise<void> {
+    await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
+
+  private async send<T>(
+    method: "GET" | "POST",
+    path: string,
+    headers: Record<string, string>,
+    body?: unknown,
+  ): Promise<T> {
+    const request = {
+      method,
+      url: new URL(path, this.baseUrl),
+      headers: body === undefined ? headers : { ...headers, "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    };
+    let response: HttpResponse;
+    try {
+      response = await this.transport(request);
+    } catch {
+      // Nunca se propaga el error original: podría incluir cabeceras con el token.
+      throw new AccountApiError(0, "No se pudo conectar con el servidor de cuentas.");
+    }
+    if (response.status < 200 || response.status >= 300) {
+      throw new AccountApiError(response.status, backendMessage(response.body));
+    }
+    return response.body as T;
+  }
+}
+
+/** Mensaje fijo que devuelve el backend, o uno genérico si la respuesta no lo trae. */
+function backendMessage(body: unknown): string {
+  const message = (body as { message?: unknown } | undefined)?.message;
+  return typeof message === "string" ? message : "El servidor de cuentas ha devuelto un error inesperado.";
 }
