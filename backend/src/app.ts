@@ -21,13 +21,19 @@ function invalidField(error: FastifyError): string | undefined {
   return typeof missing === "string" ? missing : first.instancePath.replace(/^\//, "");
 }
 
+const UNKNOWN_ROUTE = "(ruta desconocida)";
+
 /**
  * Logs con solo método, ruta y código: nunca cuerpos, cabeceras ni el mensaje o el DETAIL
  * de un error, que pueden incluir contraseñas, tokens o hashes (RNF-02).
  */
 function safeLogger(stream: NodeJS.WritableStream): NonNullable<FastifyServerOptions["logger"]> {
   const serializers = {
-    req: (request: { method: string; url: string }) => ({ method: request.method, url: request.url }),
+    // El patrón de la ruta, nunca la URL recibida: la consulta puede llevar datos sensibles por error.
+    req: (request: { method: string; routeOptions?: { url?: string } }) => ({
+      method: request.method,
+      url: request.routeOptions?.url ?? UNKNOWN_ROUTE,
+    }),
     res: (response: { statusCode: number }) => ({ statusCode: response.statusCode }),
     err: (error: { name?: string; code?: unknown }) => ({ type: error.name, code: error.code }),
   };
@@ -59,6 +65,9 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
     request.log.error({ err: error }, "Error interno");
     return reply.code(500).send({ message: "Se ha producido un error interno." });
   });
+
+  // El 404 por defecto de Fastify registra la URL recibida; este no.
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ message: "La ruta no existe." }));
 
   registerAuthRoutes(app, { pool, now });
 
