@@ -1,12 +1,12 @@
 import { maskSecrets } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message } from "../persistence/chatStore";
+import { secretRetentionMs } from "./secretRetention";
 
 type DisplayMessage = Omit<Message, "content"> & { content: string };
-const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
 function isMappingExpired(chat: Chat): boolean {
-  return Date.now() - chat.lastActivityAt.getTime() >= retentionMs;
+  return Date.now() - chat.lastActivityAt.getTime() >= secretRetentionMs;
 }
 
 export class ChatHistory {

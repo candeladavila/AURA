@@ -1,15 +1,23 @@
 import { randomUUID } from "node:crypto";
-import { matchSecrets, SECRET_PATTERNS } from "./secret-patterns";
+import { matchSecrets, SECRET_PATTERNS, type SecretPatternId } from "./secret-patterns";
 
 /** Texto procesado localmente con el catálogo de patrones de secretos. */
 export type MaskedText = string & { readonly __brand: "MaskedText" };
 
 const requestMarker = /<SECRET_[0-9a-f-]{36}_[1-9][0-9]*>/g;
-type Range = { start: number; end: number };
+type Range = { start: number; end: number; type?: SecretPatternId };
+
+export interface DetectionMetadata {
+  type: SecretPatternId | "known-secret";
+  location: { line: number; column: number };
+  marker: string;
+}
+
 type Markers = {
   pattern: RegExp;
   format: (number: number) => string;
   remember?: (marker: string, value: string) => void;
+  annotate?: (start: number, type: DetectionMetadata["type"], marker: string) => void;
   known?: { ranges: Range[]; markersByValue: ReadonlyMap<string, string> };
 };
 
@@ -25,13 +33,26 @@ export function maskSecrets(text: string): MaskedText {
 export function maskRequest(text: string, knownValues: Iterable<string> = []) {
   const requestId = randomUUID();
   const mapping = new Map<string, string>();
+  const detections: DetectionMetadata[] = [];
+  let scanned = 0;
+  let line = 1;
+  let lineStart = 0;
   const content = maskRanges(text, {
     pattern: requestMarker,
     format: (number) => `<SECRET_${requestId}_${number}>`,
     remember: (marker, value) => mapping.set(marker, value),
+    annotate: (start, type, marker) => {
+      while (scanned < start) {
+        if (text[scanned++] === "\n") {
+          line++;
+          lineStart = scanned;
+        }
+      }
+      detections.push({ type, location: { line, column: start - lineStart + 1 }, marker });
+    },
     known: { ranges: findKnownRanges(text, knownValues), markersByValue: new Map() },
   });
-  return { requestId, content, mapping };
+  return { requestId, content, mapping, detections };
 }
 
 export function unmaskRequest(text: string, mapping: ReadonlyMap<string, string>): string {
@@ -63,22 +84,27 @@ function findKnownRanges(text: string, values: Iterable<string>): Range[] {
   return ranges;
 }
 
-function maskRanges(text: string, { pattern, format, remember, known }: Markers): MaskedText {
-  const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) => matchSecrets(pattern, text));
+function maskRanges(text: string, { pattern, format, remember, annotate, known }: Markers): MaskedText {
+  const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) =>
+    matchSecrets(pattern, text).map(({ start, end, patternId }) => ({ start, end, type: patternId })),
+  );
   if (known) {
     for (const range of known.ranges) matches.push(range);
   }
   if (matches.length === 0) return text as MaskedText;
 
+  // La ordenación estable conserva la precedencia del catálogo en los empates.
   matches.sort((left, right) => left.start - right.start);
   const ranges: Range[] = [];
   // La unión de tramos evita dejar visible parte de una coincidencia solapada.
-  for (const { start, end } of matches) {
+  for (const match of matches) {
+    const { start, end, type } = match;
     const previous = ranges.at(-1);
     if (previous && start < previous.end) {
       previous.end = Math.max(previous.end, end);
+      if (previous.type === undefined && type !== undefined) previous.type = type;
     } else {
-      ranges.push({ start, end });
+      ranges.push({ ...match });
     }
   }
 
@@ -86,7 +112,7 @@ function maskRanges(text: string, { pattern, format, remember, known }: Markers)
   const parts: string[] = [];
   let cursor = 0;
   let nextNumber = 1;
-  for (const { start, end } of ranges) {
+  for (const { start, end, type } of ranges) {
     const value = text.slice(start, end);
     let marker = known?.markersByValue.get(value);
     if (marker === undefined) {
@@ -95,6 +121,7 @@ function maskRanges(text: string, { pattern, format, remember, known }: Markers)
       } while (existingMarkers.has(marker));
     }
     remember?.(marker, value);
+    annotate?.(start, type ?? "known-secret", marker);
     parts.push(text.slice(cursor, start), marker);
     cursor = end;
   }
