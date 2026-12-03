@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { matchSecrets, SECRET_PATTERNS } from "./secret-patterns";
-import type { SecretPatternId } from "./secret-patterns";
+import { matchSecrets, SECRET_PATTERNS, type SecretPatternId } from "./secret-patterns";
 
 /** Texto procesado localmente con el catálogo de patrones de secretos. */
 export type MaskedText = string & { readonly __brand: "MaskedText" };

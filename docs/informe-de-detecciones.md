@@ -132,9 +132,11 @@ Informe de la petición. La última actividad registrada del chat al generarlo e
 
 Ni `AKIAEXAMPLE000000000` ni `fake-Pa55-w0rd-9xQ`, ni ninguna parte de ellos, aparecen en el informe.
 
-## Propuesta para HU10-T02
+## Generación del informe en HU10-T02
 
-Hoy `maskRequest` devuelve el texto enmascarado y el mapeo, pero no el tipo ni la posición de cada secreto. Para generar el informe habrá que obtener esos datos del enmascarado, que es el único sitio donde se conocen. Se propone que el valor no salga de `src/masking/` y que el generador del informe reciba solo el tipo, la posición de inicio y el marcador. La decisión y su prueba de contrato (criterio de #72) corresponden a HU10-T02.
+[`maskRequest`](../src/masking/mask-secrets.ts) devuelve los metadatos de detección en el orden de los marcadores emitidos. [`createDetectionReport`](../src/chat/detectionReport.ts) recibe el identificador de petición, esos metadatos y la última actividad registrada del chat. Obtiene las etiquetas del catálogo, calcula la fecha de recuperación y copia solo los campos del contrato, incluidos los de `location`.
+
+La [prueba de contrato](../src/chat/detectionReport.test.ts) usa la salida real de `maskRequest` y comprueba la correspondencia con los marcadores, la lista vacía y la exclusión de campos adicionales. HU10-T04 se encarga de adjuntar el informe a la respuesta.
 
 ## Acuerdo
 
