@@ -22,11 +22,15 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
   if (!env.TLS_CERT_PATH || !env.TLS_KEY_PATH) {
     throw new Error("El backend solo arranca con HTTPS: define TLS_CERT_PATH y TLS_KEY_PATH.");
   }
+  const port = env.PORT === undefined ? DEFAULT_PORT : Number(env.PORT);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PORT debe ser un número entero entre 1 y 65535.");
+  }
   return {
     databaseUrl: env.DATABASE_URL,
     tls: { cert: readFileSync(env.TLS_CERT_PATH, "utf8"), key: readFileSync(env.TLS_KEY_PATH, "utf8") },
     host: LOCAL_HOST,
-    port: env.PORT ? Number(env.PORT) : DEFAULT_PORT,
+    port,
   };
 }
 
