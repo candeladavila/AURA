@@ -20,7 +20,7 @@ Crea un usuario (RF-01).
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
 | `201` | Usuario creado | `{ "id", "firstName", "lastName", "email" }`, sin la contraseña ni el hash |
-| `400` | Falta un campo, el nombre o los apellidos están en blanco, el correo no tiene formato válido o la contraseña tiene menos de 12 caracteres | `{ "message": "Los datos de registro no son válidos.", "field": "<campo>" }` |
+| `400` | Falta un campo, el nombre o los apellidos están en blanco o pasan de 100 caracteres, el correo no tiene formato válido o pasa de 254, o la contraseña tiene menos de 12 o más de 256 caracteres | `{ "message": "Los datos de registro no son válidos.", "field": "<campo>" }` |
 | `409` | Ya existe una cuenta con ese correo, sin distinguir mayúsculas | `{ "message": "Ya existe una cuenta con ese correo." }` |
 
 La contraseña se guarda como hash argon2id. En `400` y `409` no se crea nada.
@@ -36,7 +36,7 @@ Abre una sesión (RF-02).
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
 | `200` | Credenciales correctas | `{ "token": "<43 caracteres base64url>", "expiresAt": "<fecha ISO 8601>" }` |
-| `400` | Falta el correo o la contraseña, o no son texto | `{ "message": "Los datos de inicio de sesión no son válidos.", "field": "<campo>" }` |
+| `400` | Falta el correo o la contraseña, no son texto o son demasiado largos (254 y 256 caracteres) | `{ "message": "Los datos de inicio de sesión no son válidos.", "field": "<campo>" }` |
 | `401` | El correo no existe o la contraseña no es correcta | `{ "message": "Correo o contraseña incorrectos." }` |
 
 - El correo se compara sin distinguir mayúsculas.
@@ -54,13 +54,18 @@ Cierra la sesión (RF-02). Lleva la cabecera `Authorization: Bearer <token>` y n
 
 Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
-### Errores internos
+### Errores comunes
 
-Cualquier otro fallo responde `500` con `{ "message": "Se ha producido un error interno." }`.
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `400` | El cuerpo no es un objeto JSON | `{ "message": "<mensaje de la ruta>" }`, sin `field` |
+| `400`, `413`… | JSON roto, cuerpo vacío o de más de 1 MB: el código del propio error del cliente | `{ "message": "La petición no es válida." }` |
+| `404` | La ruta no existe | `{ "message": "La ruta no existe." }` |
+| `500` | Cualquier otro fallo | `{ "message": "Se ha producido un error interno." }` |
 
 ## Logs
 
-Cada petición registra solo el método, la ruta y el código de respuesta. Los errores internos registran el tipo y el código, nunca el mensaje ni el detalle (RNF-02).
+Cada petición registra solo el método, el patrón de la ruta (nunca la URL recibida, que puede llevar una consulta) y el código de respuesta. Las rutas que no existen se registran como `(ruta desconocida)`. Los errores internos registran el tipo y el código, nunca el mensaje ni el detalle (RNF-02).
 
 ## Arrancar el backend en local
 
@@ -86,4 +91,4 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
    npm start
    ```
 
-Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, el backend no arranca y lo indica con un mensaje.
+Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, o con un `PORT` que no sea un entero entre 1 y 65535, el backend no arranca y lo indica con un mensaje.
