@@ -14,7 +14,18 @@ export type Transport = (request: {
 
 /** Cliente de la API del backend de cuentas (docs/backend/api-cuentas.md). */
 export class AccountClient {
-  constructor(_baseUrl: string, _transport: Transport) {
-    throw new Error("No implementado");
+  private readonly baseUrl: URL;
+
+  constructor(baseUrl: string, private readonly transport: Transport) {
+    let url: URL | undefined;
+    try {
+      url = new URL(baseUrl);
+    } catch {
+      url = undefined;
+    }
+    if (url?.protocol !== "https:") {
+      throw new Error("La dirección del servidor de cuentas debe usar HTTPS.");
+    }
+    this.baseUrl = url;
   }
 }
