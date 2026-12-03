@@ -81,3 +81,17 @@ describe("petición de inicio de sesión mal formada", () => {
     expect(rows[0].total).toBe(0);
   });
 });
+
+describe("cuerpo que no es un objeto JSON", () => {
+  it("responde 400 sin un campo vacío", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      headers: { "content-type": "text/plain" },
+      payload: "ada@example.com",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de inicio de sesión no son válidos." });
+  });
+});
