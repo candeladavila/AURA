@@ -97,14 +97,19 @@ export class AccountClient {
       throw new AccountApiError(0, "No se pudo conectar con el servidor de cuentas.");
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new AccountApiError(response.status, backendMessage(response.body));
+      throw new AccountApiError(response.status, backendMessage(response.status, response.body));
     }
     return response.body as T;
   }
 }
 
-/** Mensaje fijo que devuelve el backend, o uno genérico si la respuesta no lo trae. */
-function backendMessage(body: unknown): string {
+const UNEXPECTED = "El servidor de cuentas ha devuelto un error inesperado.";
+
+/**
+ * Mensaje que se puede mostrar al usuario: el del backend solo en los errores del cliente (4xx),
+ * que son textos fijos. En cualquier otro caso, uno genérico, por si la respuesta trae datos sensibles.
+ */
+function backendMessage(status: number, body: unknown): string {
   const message = (body as { message?: unknown } | undefined)?.message;
-  return typeof message === "string" ? message : "El servidor de cuentas ha devuelto un error inesperado.";
+  return status >= 400 && status < 500 && typeof message === "string" ? message : UNEXPECTED;
 }
