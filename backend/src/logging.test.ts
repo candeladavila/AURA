@@ -74,3 +74,23 @@ describe("logs sin datos sensibles (CP-09)", () => {
     }
   });
 });
+
+describe("peticiones mal formadas", () => {
+  it.each([
+    ["un JSON roto", "{", 400],
+    ["un cuerpo JSON vacío", "", 400],
+    ["un cuerpo de más de 1 MB", JSON.stringify({ email: "a".repeat(1_100_000), password: PASSWORD }), 413],
+  ])("responde %s con un error del cliente y no lo registra como error interno", async (_case, payload, status) => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      headers: { "content-type": "application/json" },
+      payload,
+    });
+
+    expect(response.statusCode).toBe(status);
+    expect(response.json()).toEqual({ message: "La petición no es válida." });
+    expect(logs).not.toContain("Error interno");
+    expect(logs).toContain(`"statusCode":${status}`);
+  });
+});
