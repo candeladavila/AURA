@@ -1,0 +1,105 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AccountApiError } from "./accountClient";
+import { AccountSession, type AccountApi, type SecretStorageLike } from "./accountSession";
+
+// Datos inventados: ninguna contraseña ni token corresponde a una cuenta real.
+const PASSWORD = "contraseña-inventada-segura";
+const TOKEN = "token-inventado-de-prueba-0000000000000000000";
+const NOW = new Date("2026-12-04T10:00:00.000Z");
+
+class FakeSecretStorage implements SecretStorageLike {
+  readonly entries = new Map<string, string>();
+  async get(key: string) {
+    return this.entries.get(key);
+  }
+  async store(key: string, value: string) {
+    this.entries.set(key, value);
+  }
+  async delete(key: string) {
+    this.entries.delete(key);
+  }
+}
+
+let secrets: FakeSecretStorage;
+let api: { [K in keyof AccountApi]: ReturnType<typeof vi.fn> };
+let clock: Date;
+let session: AccountSession;
+
+beforeEach(() => {
+  secrets = new FakeSecretStorage();
+  clock = NOW;
+  api = {
+    register: vi.fn(),
+    login: vi.fn(async () => ({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" })),
+    logout: vi.fn(async () => undefined),
+    me: vi.fn(),
+  };
+  session = new AccountSession({ api: api as unknown as AccountApi, secrets, now: () => clock });
+});
+
+describe("iniciar sesión (CP-06)", () => {
+  it("guarda el token y su caducidad solo en SecretStorage", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    expect(api.login).toHaveBeenCalledWith("ada@example.com", PASSWORD);
+    expect([...secrets.entries.keys()]).toEqual(["aura.session"]);
+    expect(JSON.parse(secrets.entries.get("aura.session")!)).toEqual({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" });
+    await expect(session.currentToken()).resolves.toBe(TOKEN);
+  });
+
+  it("no guarda nada si el backend rechaza las credenciales", async () => {
+    api.login.mockRejectedValueOnce(new AccountApiError(401, "Correo o contraseña incorrectos."));
+
+    await expect(session.login("ada@example.com", "otra-contraseña-inventada")).rejects.toMatchObject({ status: 401 });
+    expect(secrets.entries.size).toBe(0);
+  });
+});
+
+describe("cerrar sesión (CP-07)", () => {
+  it("avisa al backend con el token y borra la sesión local", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await session.logout();
+
+    expect(api.logout).toHaveBeenCalledWith(TOKEN);
+    expect(secrets.entries.size).toBe(0);
+    await expect(session.currentToken()).resolves.toBeUndefined();
+  });
+
+  it("borra la sesión local aunque el backend no responda", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.logout.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await session.logout();
+
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it("sin sesión guardada no llama al backend", async () => {
+    await session.logout();
+
+    expect(api.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe("sesión caducada (CP-08)", () => {
+  it("la considera cerrada y la borra", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    clock = new Date("2026-12-04T11:00:00.000Z");
+
+    await expect(session.currentToken()).resolves.toBeUndefined();
+    expect(secrets.entries.size).toBe(0);
+  });
+});
+
+describe("registro", () => {
+  it("crea la cuenta en el backend sin guardar nada en local", async () => {
+    const account = { id: "1", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" };
+    api.register.mockResolvedValueOnce(account);
+
+    await expect(
+      session.register({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: PASSWORD }),
+    ).resolves.toEqual(account);
+    expect(secrets.entries.size).toBe(0);
+  });
+});
