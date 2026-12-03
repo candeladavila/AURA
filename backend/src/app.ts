@@ -50,6 +50,10 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
       const { invalidMessage } = request.routeOptions.config as { invalidMessage?: string };
       return reply.code(400).send({ message: invalidMessage, field: invalidField(error) });
     }
+    // JSON roto, cuerpo vacío o demasiado grande: error del cliente con su código, sin registrarlo como interno.
+    if (error.statusCode && error.statusCode < 500) {
+      return reply.code(error.statusCode).send({ message: "La petición no es válida." });
+    }
     // Nunca se devuelve ni se registra el mensaje o el DETAIL del error original.
     request.log.error({ err: error }, "Error interno");
     return reply.code(500).send({ message: "Se ha producido un error interno." });
