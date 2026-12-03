@@ -5,10 +5,12 @@ import {
   EmailAlreadyRegisteredError,
   findActiveSession,
   findCredentialsByEmail,
+  findUserById,
   revokeSession,
   type Queryable,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
+import { requireSession } from "./requireSession";
 import { bearerToken, generateToken, hashToken } from "./tokens";
 
 /** Duración de una sesión: token de corta duración, sin renovación (ADR-002). */
@@ -103,5 +105,14 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     }
     await revokeSession(pool, session.id, now());
     return reply.code(204).send();
+  });
+
+  // Operación que exige sesión activa: la extensión la usa para saber si su token sigue valiendo.
+  app.get("/auth/me", { preHandler: requireSession({ pool, now }) }, async (request, reply) => {
+    const user = await findUserById(pool, request.session!.userId);
+    if (!user) {
+      return reply.code(401).send({ message: "La sesión no es válida." });
+    }
+    return reply.code(200).send(user);
   });
 }
