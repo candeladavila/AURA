@@ -130,6 +130,6 @@ function addAlert(report) {
 function busy() { error.hidden = true; retry.hidden = true; send.disabled = true; }
 document.getElementById('form').addEventListener('submit', event => { event.preventDefault(); const text = prompt.value; if (!text.trim()) return; prompt.value = ''; add(text, 'user'); busy(); vscode.postMessage({ type: 'send', text }); });
 retry.addEventListener('click', () => { busy(); vscode.postMessage({ type: 'retry' }); });
-window.addEventListener('message', event => { const data = event.data; if (data.type === 'error') { error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; send.disabled = false; } else if (data.type === 'reply') { if (data.report) addAlert(data.report); add(data.text, 'assistant'); send.disabled = false; } });
+window.addEventListener('message', event => { const data = event.data; if (data.type === 'error') { error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; send.disabled = false; } else if (data.type === 'reply') { if (data.report?.detections?.length > 0) addAlert(data.report); add(data.text, 'assistant'); send.disabled = false; } });
 </script></body></html>`;
 }
