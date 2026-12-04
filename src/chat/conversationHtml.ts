@@ -97,7 +97,7 @@ window.addEventListener('message', (event) => {
   const data = event.data;
   if (typeof data !== 'object' || data === null) return;
   if (data.type === 'selection') render(data);
-  else if (data.type === 'accepted') { add(sentText, 'user'); prompt.value = ''; status = add('Enviando…', 'status'); }
+  else if (data.type === 'accepted') { add(sentText, 'user'); if (prompt.value === sentText) prompt.value = ''; status = add('Enviando…', 'status'); }
   else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
   else if (data.type === 'reply') { finish(); add(data.text, 'assistant'); }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
