@@ -60,7 +60,7 @@ export async function logIn(session: Session, ui: AccountUi): Promise<void> {
 
 export async function logOut(session: Session, ui: AccountUi): Promise<void> {
   await run(ui, async () => {
-    await session.logout();
-    ui.info("Has cerrado sesión.");
+    const closed = await session.logout();
+    ui.info(closed === false ? "No hay ninguna sesión abierta." : "Has cerrado sesión.");
   });
 }

@@ -27,16 +27,20 @@ export class AccountSession {
     await this.secrets.store(SESSION_KEY, JSON.stringify(session));
   }
 
-  /** Cierra la sesión en el backend y la borra en local, aunque el backend falle. */
-  async logout(): Promise<void> {
-    const session = await this.readSession();
-    if (!session) return;
+  /**
+   * Cierra la sesión en el backend y la borra en local, aunque el backend falle.
+   * Devuelve false si no había una sesión vigente (no hay sesión o ya caducó).
+   */
+  async logout(): Promise<boolean> {
+    const token = await this.currentToken();
+    if (!token) return false;
     try {
-      await this.api.logout(session.token);
+      await this.api.logout(token);
     } catch {
       // Si el backend no responde, el token caducará allí solo; en local la sesión se cierra igual.
     }
     await this.secrets.delete(SESSION_KEY);
+    return true;
   }
 
   /** Token de la sesión si sigue vigente; si caducó, la sesión se borra. */
