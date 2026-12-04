@@ -32,6 +32,8 @@ export interface ConversationSession extends ConversationDeps {
   shown?: ModelPair | undefined;
   /** Última lista de parejas que se pudo leer. */
   lastOptions?: PairOption[] | undefined;
+  /** Actualización de la lista en curso: las siguientes esperan a que termine. */
+  listUpdate?: Promise<void> | undefined;
 }
 
 const auto = { enabled: false, reason: "Disponible próximamente" };
@@ -40,6 +42,13 @@ async function readOptions(session: ConversationSession): Promise<PairOption[]> 
   const options = listPairOptions(await session.providers.listProviders(), session.chatEndpoints);
   session.lastOptions = options;
   return options;
+}
+
+/** Encola una actualización de la lista para que una lectura antigua no pise a una más nueva. */
+function updateList(session: ConversationSession, update: () => Promise<void>): Promise<void> {
+  const next = (session.listUpdate ?? Promise.resolve()).catch(() => undefined).then(update);
+  session.listUpdate = next;
+  return next;
 }
 
 /** Lista para el selector. Si no se pueden leer los proveedores, usa la última leída para no dejarlo cargando. */
@@ -102,14 +111,15 @@ export async function handleConversationMessage(message: unknown, session: Conve
   if (!parsed) return;
   switch (parsed.type) {
     case "ready":
-      await postSelection(session, await readOptionsForList(session));
+      await updateList(session, async () => { await postSelection(session, await readOptionsForList(session)); });
       return;
-    case "select": {
-      const options = await readOptionsForList(session);
-      if (isAvailablePair(parsed, options)) await session.selections.remember(session.chatId, parsed);
-      await postSelection(session, options);
+    case "select":
+      await updateList(session, async () => {
+        const options = await readOptionsForList(session);
+        if (isAvailablePair(parsed, options)) await session.selections.remember(session.chatId, parsed);
+        await postSelection(session, options);
+      });
       return;
-    }
     case "send": {
       session.pending = undefined;
       const provider = await resolvePair(session, parsed);
@@ -171,6 +181,6 @@ export async function openConversation(options: ConversationDeps & {
   });
   return {
     dispose: () => listener.dispose(),
-    refresh: async () => { await postSelection(session, await readOptionsForList(session)); },
+    refresh: () => updateList(session, async () => { await postSelection(session, await readOptionsForList(session)); }),
   };
 }
