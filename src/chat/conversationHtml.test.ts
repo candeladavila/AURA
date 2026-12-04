@@ -164,6 +164,19 @@ describe("página de la conversación", () => {
     expect(view.messages.textContent).toContain("Enviando…");
   });
 
+  it("al aceptar el envío conserva lo que el usuario haya escrito mientras esperaba", async () => {
+    const view = await load();
+    view.receive({ type: "selection", pairs: [openai], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
+    view.prompt.value = "Hola";
+    view.send.click();
+
+    view.prompt.value = "Hola, y otra pregunta";
+    view.receive({ type: "accepted" });
+
+    expect(view.prompt.value).toBe("Hola, y otra pregunta");
+    expect(view.messages.textContent).toContain("Hola");
+  });
+
   it("si la pareja no está disponible conserva el texto, muestra el aviso y deja elegir otra", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [openai, openaiMini], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
