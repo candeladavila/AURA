@@ -89,3 +89,12 @@ it("HU10-T04: muestra la alerta cerrada entre el mensaje del usuario y la respue
   expect(alert?.textContent).toContain("Podrás ver los valores originales en este chat hasta el 1 ene 2027, 16:30.");
   expect(messages[2]?.textContent).toBe("Usa variables de entorno.");
 });
+
+it("HU10-T04: resume en singular una sola detección", async () => {
+  const page = await load();
+  page.receive({ type: "reply", text: "Respuesta", report: { ...report, detections: report.detections.slice(0, 1) } });
+
+  const alert = page.document.querySelector("#messages details");
+  expect(alert?.querySelector("summary")?.textContent?.trim()).toBe("AURA ocultó 1 dato sensible antes de enviar");
+  expect(alert?.querySelectorAll("tbody tr")).toHaveLength(1);
+});
