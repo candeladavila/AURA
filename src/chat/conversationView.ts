@@ -115,7 +115,7 @@ function add(text, className) { const item = document.createElement('p'); item.c
 function element(tag, text) { const item = document.createElement(tag); if (text !== undefined) item.textContent = text; return item; }
 function addAlert(report) {
   const alert = element('details'); alert.className = 'alert';
-  const summary = element('summary', 'AURA ocultó ' + report.detections.length + ' datos sensibles antes de enviar');
+  const summary = element('summary', report.detections.length === 1 ? 'AURA ocultó 1 dato sensible antes de enviar' : 'AURA ocultó ' + report.detections.length + ' datos sensibles antes de enviar');
   const table = element('table'); const head = element('tr'); head.append(element('th', 'Tipo'), element('th', 'Ubicación'), element('th', 'Marcador'));
   const thead = element('thead'); const tbody = element('tbody'); thead.append(head); table.append(thead, tbody);
   for (const detection of report.detections) {
