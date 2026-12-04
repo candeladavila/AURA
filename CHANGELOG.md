@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU10-T04 (#74). La respuesta del chat llega acompañada de la alerta de detecciones cuando el prompt tenía secretos: resumen en singular o plural, tipo, línea y columna y marcador abreviado de cada uno, y fecha de recuperación, sin el valor original. Sin detecciones no aparece alerta. Las pruebas de la webview usan `happy-dom` (RF-13, RNF-01, RNF-11).
 - P10 (#97): informe comparativo, modelos de seguridad y experimentos reproducibles sobre HU10-T02 (#72) en docs/practicas/p10.
 - HU01-T02 (#60). API del backend de cuentas con registro, inicio y cierre de sesión: contraseñas con argon2id, tokens de 60 minutos de los que solo se guarda el SHA-256, el mismo error para correo inexistente y contraseña incorrecta, servidor solo por HTTPS y logs sin contraseñas, tokens ni detalles de PostgreSQL. Contrato en `docs/backend/api-cuentas.md` (RF-01, RF-02, RNF-02, RNF-03).
 - ADR-010: el backend de cuentas es un paquete npm propio en `backend/`, verificado también por la CI.

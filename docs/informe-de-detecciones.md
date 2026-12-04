@@ -138,6 +138,10 @@ Ni `AKIAEXAMPLE000000000` ni `fake-Pa55-w0rd-9xQ`, ni ninguna parte de ellos, ap
 
 La [prueba de contrato](../src/chat/detectionReport.test.ts) usa la salida real de `maskRequest` y comprueba la correspondencia con los marcadores, la lista vacía y la exclusión de campos adicionales. HU10-T04 se encarga de adjuntar el informe a la respuesta.
 
+## Adjuntar el informe a la respuesta en HU10-T04
+
+[`ChatHistory.prepareRequest`](../src/chat/chatHistory.ts) guarda el prompt enmascarado y devuelve sus metadatos de detección, que se conservan con la petición pendiente para que un reintento muestre el mismo informe. Tras guardar la respuesta, [`sendConversation`](../src/chat/conversation.ts) genera el informe con la hora de ese guardado como última actividad del chat y lo entrega por `onReport` solo si hay alguna detección. La vista lo envía en el mensaje `reply` y la webview pinta la alerta según el [diseño de HU10-T03](ui/hu10-alerta-detecciones.md).
+
 ## Acuerdo
 
 | Tarea | Estado |
