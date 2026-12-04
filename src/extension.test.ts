@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import * as extension from "./extension";
 
 type Open = (
-  createPanel: () => unknown,
+  createPanel: (options: unknown) => unknown,
   open: (webview: unknown) => Promise<{ dispose(): unknown }>,
   showError: (message: string) => unknown,
   onProvidersChanged?: (listener: () => unknown) => { dispose(): unknown },
@@ -105,4 +105,13 @@ it("actualiza la lista de la conversación cuando cambian los proveedores, hasta
 
   expect(changes.subscription.dispose).toHaveBeenCalledOnce();
   expect(conversation.refresh).toHaveBeenCalledOnce();
+});
+
+it("crea el panel conservando su contenido al ocultarlo, para no perder el borrador ni los mensajes", async () => {
+  const panel = fakePanel();
+  const createPanel = vi.fn((_options: unknown) => panel);
+
+  await openPanel()(createPanel, async () => ({ dispose: vi.fn(), refresh: vi.fn(async () => {}) }), vi.fn());
+
+  expect(createPanel).toHaveBeenCalledWith({ enableScripts: true, retainContextWhenHidden: true });
 });
