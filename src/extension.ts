@@ -69,7 +69,15 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         credentials,
         createConnectionChecker(),
       );
-      context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), { service, checkableProviders }));
+      const providersChanged = new Set<() => unknown>();
+      const onProvidersChanged = (listener: () => unknown) => {
+        providersChanged.add(listener);
+        return { dispose: () => { providersChanged.delete(listener); } };
+      };
+      context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), {
+        service, checkableProviders,
+        onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
+      }));
       const selections = new ChatSelections(context.globalState);
       context.subscriptions.push(registerConversationView(vscode.commands, {
         open: () => openConversationPanel(
@@ -84,6 +92,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             webview,
           }),
           (message) => vscode.window.showErrorMessage(message),
+          onProvidersChanged,
         ),
       }));
     }
@@ -93,28 +102,51 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
 
 interface ConversationPanel<W> {
   readonly webview: W;
+  readonly visible: boolean;
   dispose(): unknown;
   onDidDispose(listener: () => unknown): unknown;
+  onDidChangeViewState(listener: () => unknown): unknown;
 }
 
-/** Abre la conversación en un panel: si falla, lo cierra y avisa; al cerrarlo, deja de escuchar la webview. */
+interface OpenedConversation {
+  dispose(): unknown;
+  refresh(): Promise<void>;
+}
+
+type Subscribe = (listener: () => unknown) => { dispose(): unknown };
+
+/**
+ * Abre la conversación en un panel: si falla, lo cierra y avisa. Vuelve a enviar la lista de parejas cuando el panel
+ * vuelve a estar visible y cuando cambian los proveedores. Al cerrarlo, deja de escuchar la webview y esos cambios.
+ */
 export async function openConversationPanel<W>(
   createPanel: () => ConversationPanel<W>,
-  open: (webview: W) => Promise<{ dispose(): unknown }>,
+  open: (webview: W) => Promise<OpenedConversation>,
   showError: (message: string) => unknown,
+  onProvidersChanged?: Subscribe,
 ): Promise<void> {
   let panel: ConversationPanel<W> | undefined;
   let closed = false;
-  let listener: { dispose(): unknown } | undefined;
+  let conversation: OpenedConversation | undefined;
+  let providersSubscription: { dispose(): unknown } | undefined;
   try {
     panel = createPanel();
     // Se registra antes de esperar: el panel puede cerrarse mientras se abre la conversación.
     panel.onDidDispose(() => {
       closed = true;
-      listener?.dispose();
+      conversation?.dispose();
+      providersSubscription?.dispose();
     });
-    listener = await open(panel.webview);
-    if (closed) listener.dispose();
+    conversation = await open(panel.webview);
+    if (closed) {
+      conversation.dispose();
+      return;
+    }
+    const opened = conversation;
+    const refresh = () => { void opened.refresh().catch(() => undefined); };
+    const visiblePanel = panel;
+    visiblePanel.onDidChangeViewState(() => { if (visiblePanel.visible) refresh(); });
+    providersSubscription = onProvidersChanged?.(refresh);
   } catch {
     panel?.dispose();
     void showError("No se pudo abrir la conversación.");
