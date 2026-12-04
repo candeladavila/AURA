@@ -17,7 +17,7 @@ interface RegisteredTree {
   onDidChangeTreeData?: (listener: () => void) => { dispose(): void };
 }
 
-function setup() {
+function setup(extra: Record<string, unknown> = {}) {
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const trees = new Map<string, RegisteredTree>();
   const context = new Map<string, boolean>();
@@ -43,7 +43,7 @@ function setup() {
     delete: vi.fn(async (_deps: { onChanged(): void; ui: { withProgress(title: string, task: () => Promise<unknown>): PromiseLike<unknown> } }, _id: string) => undefined),
     testConnection: vi.fn(async (_deps: { onChanged(): void; editApiKey(id: string): Promise<void> }, _id: string) => undefined),
   };
-  const deps = { service, checkableProviders: ["openai"], flows } as unknown as ProvidersViewDeps;
+  const deps = { service, checkableProviders: ["openai"], flows, ...extra } as unknown as ProvidersViewDeps;
   const disposables = registerProvidersView(host as unknown as ProvidersViewHost, deps);
   const tree = () => {
     expect(trees.has("aura.providers"), "la vista aura.providers no está registrada").toBe(true);
@@ -119,6 +119,19 @@ describe("vista de proveedores en VS Code", () => {
     run("aura.providers.refresh");
 
     expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it("avisa de cada cambio de proveedores, también fuera de la vista", async () => {
+    const onProvidersChanged = vi.fn();
+    const { run, flows } = setup({ onProvidersChanged });
+
+    run("aura.providers.refresh");
+    await run("aura.providers.add");
+    flows.add.mock.calls[0]![0].onChanged();
+    await run("aura.providers.testConnection", { id: "openai" });
+    flows.testConnection.mock.calls[0]![0].onChanged();
+
+    expect(onProvidersChanged).toHaveBeenCalledTimes(3);
   });
 
   it("el comando Añadir lanza el alta solo con los proveedores comprobables y refresca al terminar con cambios", async () => {
