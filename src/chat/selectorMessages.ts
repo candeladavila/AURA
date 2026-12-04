@@ -8,6 +8,30 @@ export type SelectorMessage =
   | ({ type: "retry" } & ModelPair)
   | { type: "openProviders" };
 
-export function parseSelectorMessage(_message: unknown): SelectorMessage | undefined {
-  return undefined;
+function readText(message: object, field: string): string | undefined {
+  const value: unknown = Reflect.get(message, field);
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  return value;
+}
+
+function readPair(message: object): ModelPair | undefined {
+  const providerId = readText(message, "providerId");
+  const model = readText(message, "model");
+  if (providerId === undefined || model === undefined) return undefined;
+  return { providerId, model };
+}
+
+/** Interpreta un mensaje de la webview. Devuelve `undefined` si no es uno de los acordados o está mal formado. */
+export function parseSelectorMessage(message: unknown): SelectorMessage | undefined {
+  if (typeof message !== "object" || message === null) return undefined;
+  const type: unknown = Reflect.get(message, "type");
+  if (type === "ready" || type === "openProviders") return { type };
+  if (type !== "select" && type !== "send" && type !== "retry") return undefined;
+
+  const pair = readPair(message);
+  if (!pair) return undefined;
+  if (type !== "send") return { type, ...pair };
+  const text = readText(message, "text");
+  if (text === undefined) return undefined;
+  return { type, text, ...pair };
 }
