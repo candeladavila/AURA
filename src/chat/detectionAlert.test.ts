@@ -1,10 +1,6 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { Window } from "happy-dom" with { "resolution-mode": "import" };
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { activate, deactivate } from "../extension";
-import { openConversation } from "./conversationView";
+import { conversationHtml } from "./conversationHtml";
 
 const requestId = "9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90";
 const marker = (number: number) => `<SECRET_${requestId}_${number}>`;
@@ -19,52 +15,43 @@ const report = {
 };
 
 const originalTimeZone = process.env.TZ;
-let directory: string;
 let window: Window | undefined;
 
 beforeEach(async () => {
   process.env.TZ = "Europe/Madrid";
-  directory = await mkdtemp(join(tmpdir(), "aura-alerta-"));
 });
 
 afterEach(async () => {
   await window?.happyDOM.close();
   window = undefined;
-  await deactivate();
-  await rm(directory, { recursive: true, force: true });
   if (originalTimeZone === undefined) delete process.env.TZ;
   else process.env.TZ = originalTimeZone;
 });
 
 /** Abre la conversación, carga su página y ejecuta su script con una API de VS Code simulada. */
 async function load() {
-  const history = await activate({
-    globalStorageUri: { fsPath: directory },
-    secrets: { get: async () => undefined, store: async () => {}, delete: async () => {} },
-  });
-  const webview = { html: "", postMessage: async () => true, onDidReceiveMessage: () => ({ dispose() {} }) };
-  await openConversation({
-    history, model: "modelo-simulado", webview,
-    provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
-    credentials: { getApiKey: async () => undefined },
-  });
   const { Window } = await import("happy-dom");
   const page = new Window();
   window = page;
-  const parsed = new page.DOMParser().parseFromString(webview.html, "text/html");
+  const parsed = new page.DOMParser().parseFromString(conversationHtml("nonce-de-prueba"), "text/html");
   const script = parsed.querySelector("script")?.textContent ?? "";
   parsed.querySelectorAll("script").forEach((element) => element.remove());
   page.document.head.innerHTML = parsed.head.innerHTML;
   page.document.body.innerHTML = parsed.body.innerHTML;
   new Function("window", "document", "acquireVsCodeApi", script)(page, page.document, () => ({ postMessage() {} }));
   const prompt = page.document.getElementById("prompt") as unknown as { value: string };
+  const receive = (data: unknown) => { page.dispatchEvent(new page.MessageEvent("message", { data })); };
   return {
     document: page.document,
+    /** Envía el texto con la pareja elegida y simula que la extensión lo acepta. */
     send(text: string) {
+      const pair = { providerId: "simulado", model: "modelo-simulado" };
+      receive({ type: "selection", pairs: [{ ...pair, providerName: "Simulado", available: true }], selected: pair });
       prompt.value = text;
       page.document.getElementById("form")?.dispatchEvent(new page.Event("submit", { cancelable: true }));
+      receive({ type: "accepted" });
     },
-    receive(data: unknown) { page.dispatchEvent(new page.MessageEvent("message", { data })); },
+    receive,
   };
 }
 
