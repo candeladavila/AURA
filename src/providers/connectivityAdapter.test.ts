@@ -21,7 +21,7 @@ async function checkWithoutLeaks(run: () => Promise<ConnectionResult>): Promise<
 
 describe("contrato entre la comprobación de conectividad (HU09-T05) y el servicio de proveedores (HU09-T03)", () => {
   it("solo declara comprobables los proveedores con dirección de comprobación conocida", () => {
-    expect(checkableProviders).toEqual(["openai", "groq", "deepseek", "anthropic"]);
+    expect(checkableProviders).toEqual(["openai", "groq", "deepseek", "anthropic", "gemini"]);
   });
 
   it("comprueba OpenAI contra su listado de modelos con la clave como Bearer", async () => {
@@ -69,6 +69,18 @@ describe("contrato entre la comprobación de conectividad (HU09-T05) y el servic
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       new URL("https://api.anthropic.com/v1/models"),
       expect.objectContaining({ redirect: "error", headers: { "x-api-key": fakeKey, "anthropic-version": "2023-06-01" } }),
+    );
+  });
+
+  it("comprueba Gemini con la clave en su cabecera, sin incluirla en la URL", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const result = await checkWithoutLeaks(() => createConnectionChecker()("gemini", fakeKey));
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      new URL("https://generativelanguage.googleapis.com/v1beta/models"),
+      expect.objectContaining({ redirect: "error", headers: { "x-goog-api-key": fakeKey } }),
     );
   });
 
