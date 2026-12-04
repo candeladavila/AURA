@@ -25,11 +25,28 @@ export interface ResolvedPair {
   readonly level?: RoutingLevel;
 }
 
+function samePair(left: ModelPair, right: ModelPair): boolean {
+  return left.providerId === right.providerId && left.model === right.model;
+}
+
+/**
+ * Elige la pareja de un envío en modo automático. Si el enrutador no decide, falla o elige una pareja
+ * que no está disponible, se usa la pareja manual (ADR-006).
+ */
 export async function resolveAutoPair(
-  _choose: ChoosePair,
-  _maskedPrompt: MaskedText,
-  _availablePairs: readonly ModelPair[],
-  _manual: ModelPair,
+  choose: ChoosePair,
+  maskedPrompt: MaskedText,
+  availablePairs: readonly ModelPair[],
+  manual: ModelPair,
 ): Promise<ResolvedPair> {
-  return { pair: { providerId: "", model: "" } };
+  let choice: AutoChoice | undefined;
+  try {
+    choice = await choose(maskedPrompt, availablePairs);
+  } catch {
+    return { pair: manual };
+  }
+  if (!choice) return { pair: manual };
+  const chosen = choice;
+  if (!availablePairs.some((pair) => samePair(pair, chosen))) return { pair: manual };
+  return { pair: { providerId: chosen.providerId, model: chosen.model }, level: chosen.level };
 }
