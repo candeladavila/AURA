@@ -109,7 +109,9 @@ export async function validateConnectivity(
       signal: controller.signal,
       headers: provider.id === "anthropic"
         ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
-        : { Authorization: `Bearer ${key}` },
+        : provider.id === "gemini"
+          ? { "x-goog-api-key": key }
+          : { Authorization: `Bearer ${key}` },
     });
   } catch {
     return "network_error";

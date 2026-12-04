@@ -10,6 +10,7 @@ const defaultEndpoints: Readonly<Record<string, string>> = {
   groq: "https://api.groq.com/openai/v1/models",
   deepseek: "https://api.deepseek.com/models",
   anthropic: "https://api.anthropic.com/v1/models",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/models",
 };
 
 /** Proveedores cuya conexión se puede comprobar; la interfaz solo ofrece estos en el alta. */
