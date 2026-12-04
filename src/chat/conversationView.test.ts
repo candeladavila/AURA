@@ -5,7 +5,7 @@ import type { Memento } from "vscode";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
-import type { ProviderView } from "../providers/providersService";
+import type { CatalogEntry, ProviderView } from "../providers/providersService";
 import { ChatSelections } from "./chatSelections";
 import * as view from "./conversationView";
 
@@ -65,10 +65,17 @@ function fakeWebview() {
   return { webview, postMessage, receive: async (message: unknown) => { await receive?.(message); } };
 }
 
-function conversationDeps(providers: ProviderView[], chatEndpoints: Record<string, string> = endpoints) {
+function conversationDeps(
+  providers: ProviderView[],
+  chatEndpoints: Record<string, string> = endpoints,
+  catalog: CatalogEntry[] = providers.map(({ id, name, models }) => ({ id, name, models: [...models] })),
+) {
   return {
     credentials: { getApiKey: async () => "clave-ficticia" },
-    providers: { listProviders: async () => providers.map((item) => ({ ...item, models: [...item.models] })) },
+    providers: {
+      listProviders: async () => providers.map((item) => ({ ...item, models: [...item.models] })),
+      listCatalog: async () => catalog.map((item) => ({ ...item, models: [...item.models] })),
+    },
     chatEndpoints,
     selections: new ChatSelections(memoryState()),
     openProviders: vi.fn(),
@@ -433,6 +440,39 @@ it("deja la selección vacía si deja de estar disponible la pareja mostrada al 
 
   expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: "selection" }));
   expect(postMessage.mock.lastCall?.[0]).not.toHaveProperty("selected");
+});
+
+it("nombra con el catálogo al proveedor que ya no está configurado al avisar de que no está disponible", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  await view.openConversation({
+    ...conversationDeps([simulated], endpoints, [
+      { id: "simulado", name: "Simulado", models: ["modelo-simulado"] },
+      { id: "otro", name: "Otro proveedor", models: ["modelo-b"] },
+    ]),
+    history, webview,
+  });
+
+  await receive({ type: "send", text: "Hola", providerId: "otro", model: "modelo-b" });
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "unavailable",
+    message: "Otro proveedor · modelo-b ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.",
+  });
+});
+
+it("no muestra el identificador de un proveedor que no está en el catálogo al avisar de que no está disponible", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  await view.openConversation({ ...conversationDeps([simulated]), history, webview });
+
+  await receive({ type: "send", text: "Hola", providerId: "desconocido", model: "modelo-b" });
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "unavailable",
+    message: "El modelo que tenías elegido ya no está disponible. Elige otro.",
+  });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("desconocido");
 });
 
 it("abre la vista de proveedores cuando la webview lo pide", async () => {
