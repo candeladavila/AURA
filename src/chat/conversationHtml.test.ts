@@ -122,6 +122,19 @@ describe("página de la conversación", () => {
     expect(view.posted).toContainEqual({ type: "openProviders" });
   });
 
+  it("activa la lista y el envío cuando llega un proveedor a un chat abierto sin proveedores", async () => {
+    const view = await load();
+    view.receive({ type: "selection", pairs: [], auto });
+
+    view.receive({ type: "selection", pairs: [openai], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
+
+    expect(view.model.disabled).toBe(false);
+    expect(view.model.selectedOptions[0]?.textContent).toBe("gpt-4.1");
+    expect(view.send.disabled).toBe(false);
+    expect(view.notice.textContent).toBe("");
+    expect(view.configure.hidden).toBe(true);
+  });
+
   it("con todas las claves inválidas deja la lista en gris y el envío desactivado", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [anthropic], auto });

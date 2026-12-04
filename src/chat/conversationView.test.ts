@@ -388,6 +388,34 @@ it("al no estar disponible la pareja, vuelve a enviar la lista sin pareja elegid
   ] });
 });
 
+it("vuelve a enviar la lista al actualizarla y permite enviar en el mismo chat al añadir un proveedor", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const providers: ProviderView[] = [];
+  const conversation = await view.openConversation({ ...conversationDeps(providers), history, webview });
+  await receive({ type: "ready" });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "selection", pairs: [], auto });
+
+  providers.push(simulated);
+  const refresh: unknown = Reflect.get(conversation, "refresh");
+  expect(refresh).toBeTypeOf("function");
+  if (typeof refresh !== "function") throw new Error("La conversación no se puede actualizar.");
+  await refresh.call(conversation);
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "selection",
+    pairs: [{ providerId: "simulado", providerName: "Simulado", model: "modelo-simulado", available: true }],
+    selected: { providerId: "simulado", model: "modelo-simulado" },
+    auto,
+  });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+  expect(history.listChats()).toHaveLength(1);
+  provider.assertNoPendingInterceptors();
+});
+
 it("abre la vista de proveedores cuando la webview lo pide", async () => {
   const history = await activateWithSecrets();
   const { webview, receive } = fakeWebview();
