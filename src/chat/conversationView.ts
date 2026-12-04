@@ -40,20 +40,21 @@ function isAvailable(pair: ModelPair, options: readonly PairOption[]): boolean {
   return options.some((option) => option.available && samePair(option, pair));
 }
 
-async function postSelection(session: ConversationSession, options: PairOption[]): Promise<void> {
+async function postSelection(session: ConversationSession, options: PairOption[], keepSelection = true): Promise<void> {
   const remembered = session.selections.get(session.chatId);
-  const selected = remembered && !isAvailable(remembered, options)
+  const selected = !keepSelection || (remembered && !isAvailable(remembered, options))
     ? undefined
     : session.selections.initialPair(session.chatId, options);
   await session.postMessage({ type: "selection", pairs: options, ...(selected ? { selected } : {}), auto });
 }
 
-/** Comprueba la pareja justo antes de enviar. Si no está disponible, avisa (M-02) y devuelve `undefined`. */
+/** Comprueba la pareja justo antes de enviar. Si no está disponible, vacía la selección, avisa (M-02) y devuelve `undefined`. */
 async function resolvePair(session: ConversationSession, pair: ModelPair): Promise<SendOptions["provider"] | undefined> {
   const options = await readOptions(session);
   const address = session.chatEndpoints[pair.providerId];
   if (!isAvailable(pair, options) || address === undefined) {
     const name = options.find((option) => option.providerId === pair.providerId)?.providerName ?? pair.providerId;
+    await postSelection(session, options, false);
     await session.postMessage({
       type: "unavailable",
       message: `${name} · ${pair.model} ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.`,
