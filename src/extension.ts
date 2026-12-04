@@ -70,24 +70,46 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), { service, checkableProviders }));
       const selections = new ChatSelections(context.globalState);
       context.subscriptions.push(registerConversationView(vscode.commands, {
-        open: async () => {
-          try {
+        open: () => openConversationPanel(
+          () => {
             const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, { enableScripts: true });
             context.subscriptions?.push(panel);
-            const listener = await openConversation({
-              history, credentials, providers: service, chatEndpoints, selections,
-              openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
-              webview: panel.webview,
-            });
-            context.subscriptions?.push(listener);
-          } catch {
-            void vscode.window.showErrorMessage("No se pudo abrir la conversación.");
-          }
-        },
+            return panel;
+          },
+          (webview) => openConversation({
+            history, credentials, providers: service, chatEndpoints, selections,
+            openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
+            webview,
+          }),
+          (message) => vscode.window.showErrorMessage(message),
+        ),
       }));
     }
   }
   return history;
+}
+
+interface ConversationPanel<W> {
+  readonly webview: W;
+  dispose(): unknown;
+  onDidDispose(listener: () => unknown): unknown;
+}
+
+/** Abre la conversación en un panel: si falla, lo cierra y avisa; al cerrarlo, deja de escuchar la webview. */
+export async function openConversationPanel<W>(
+  createPanel: () => ConversationPanel<W>,
+  open: (webview: W) => Promise<{ dispose(): unknown }>,
+  showError: (message: string) => unknown,
+): Promise<void> {
+  let panel: ConversationPanel<W> | undefined;
+  try {
+    panel = createPanel();
+    const listener = await open(panel.webview);
+    panel.onDidDispose(() => listener.dispose());
+  } catch {
+    panel?.dispose();
+    void showError("No se pudo abrir la conversación.");
+  }
 }
 
 export async function deactivate(): Promise<void> {
