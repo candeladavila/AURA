@@ -2,7 +2,7 @@ import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
 import { createAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
-import { httpsTransport } from "./httpsTransport";
+import { selectTransport } from "./selectTransport";
 
 const DEFAULT_URL = "https://localhost:8443";
 
@@ -21,7 +21,7 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
   function currentSession(): AccountSession | undefined {
     const config = vscodeApi.workspace.getConfiguration("aura.accounts");
     try {
-      const client = new AccountClient(config.get<string>("url", DEFAULT_URL), httpsTransport());
+      const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
       return new AccountSession({ api: client, secrets });
     } catch (error) {
       // Mensaje fijo del cliente: la dirección debe usar HTTPS.
