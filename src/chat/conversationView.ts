@@ -103,6 +103,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled{opacity:.6}
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
+@media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
 </style></head><body><main><h1>AURA CHAT</h1><div id="messages" role="log" aria-live="polite"></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button><form id="form"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea><button id="send" type="submit">Enviar</button></form></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
