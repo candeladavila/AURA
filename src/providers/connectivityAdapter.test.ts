@@ -100,6 +100,34 @@ describe("contrato entre la comprobación de conectividad (HU09-T05) y el servic
       .toEqual({ ok: false, reason: "invalid-key" });
   });
 
+  it.each(["openai", "anthropic", "gemini", "groq", "deepseek"])(
+    "distingue errores de autenticación, proveedor y red sin revelar la clave para %s",
+    async (providerId) => {
+      const fetchMock = vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(fakeKey, { status: 401 }))
+        .mockResolvedValueOnce(new Response(fakeKey, { status: 403 }))
+        .mockResolvedValueOnce(new Response(fakeKey, { status: 503 }))
+        .mockRejectedValueOnce(new Error(fakeKey));
+      const check = createConnectionChecker();
+
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "invalid-key" });
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "invalid-key" });
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "provider-error" });
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "network" });
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    },
+  );
+
+  it.each([
+    JSON.stringify({ error: { details: [{ reason: "OTHER_ERROR" }], message: fakeKey } }),
+    fakeKey,
+  ])("no confunde otros errores 400 de Gemini con una clave inválida", async (body) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(body, { status: 400 }));
+
+    expect(await checkWithoutLeaks(() => createConnectionChecker()("gemini", fakeKey)))
+      .toEqual({ ok: false, reason: "provider-error" });
+  });
+
   it("traduce un error del proveedor (HTTP 503) a provider-error", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 503 }));
 
