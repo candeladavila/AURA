@@ -6,21 +6,99 @@ export function conversationHtml(nonce: string): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
 <style nonce="${nonce}">
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
-main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.error{color:var(--vscode-errorForeground)}
+main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status{color:var(--vscode-descriptionForeground)}.error{color:var(--vscode-errorForeground)}
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
-button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled{opacity:.6}
-</style></head><body><main><h1>AURA CHAT</h1><div id="messages" role="log" aria-live="polite"></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button><form id="form"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea><button id="send" type="submit">Enviar</button></form></main>
+select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
+.composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
+button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
+</style></head><body><main><h1>AURA CHAT</h1><div id="messages" role="log" aria-live="polite"></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
+<form id="form"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
+<div class="composer-row"><div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
+<label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select>
+<button id="send" type="submit" disabled>Enviar</button></div>
+<div class="composer-row"><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
-const messages = document.getElementById('messages');
-const error = document.getElementById('error');
-const retry = document.getElementById('retry');
-const prompt = document.getElementById('prompt');
-const send = document.getElementById('send');
-function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; messages.appendChild(item); }
-function busy() { error.hidden = true; retry.hidden = true; send.disabled = true; }
-document.getElementById('form').addEventListener('submit', event => { event.preventDefault(); const text = prompt.value; if (!text.trim()) return; prompt.value = ''; add(text, 'user'); busy(); vscode.postMessage({ type: 'send', text }); });
-retry.addEventListener('click', () => { busy(); vscode.postMessage({ type: 'retry' }); });
-window.addEventListener('message', event => { const data = event.data; if (data.type === 'error') { error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; send.disabled = false; } else if (data.type === 'reply') { add(data.text, 'assistant'); send.disabled = false; } });
+const byId = (id) => document.getElementById(id);
+const messages = byId('messages');
+const error = byId('error');
+const retry = byId('retry');
+const prompt = byId('prompt');
+const model = byId('model');
+const send = byId('send');
+const notice = byId('notice');
+const configure = byId('configure');
+const autoReason = byId('auto-reason');
+let pairs = [];
+let selected;
+let busy = false;
+let sentText = '';
+let status;
+const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
+const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
+function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; messages.appendChild(item); return item; }
+function clearStatus() { if (status) status.remove(); status = undefined; }
+function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
+function refresh() { model.disabled = busy || pairs.length === 0; send.disabled = !canSend(); }
+function showNotice(text, withConfigure) { notice.textContent = text; configure.hidden = !withConfigure; }
+function updateNotice() {
+  const unavailable = pairs.filter((pair) => !pair.available);
+  if (pairs.length === 0) showNotice('Todavía no has configurado ningún proveedor de IA.', true);
+  else if (unavailable.length === pairs.length) showNotice('Ninguno de tus proveedores está disponible. Revisa sus claves en Proveedores.', true);
+  else if (!selected) showNotice('El modelo que tenías elegido ya no está disponible. Elige otro.', false);
+  else if (unavailable.length > 0) showNotice([...new Set(unavailable.map((pair) => pair.providerName))].join(', ') + ': clave inválida, revísala en Proveedores.', true);
+  else showNotice('', false);
+}
+function option(text, value, disabled) { const item = document.createElement('option'); item.textContent = text; item.value = value; item.disabled = disabled; return item; }
+function render(data) {
+  pairs = Array.isArray(data.pairs) ? data.pairs : [];
+  selected = data.selected && isAvailable(data.selected) ? data.selected : undefined;
+  if (data.auto && typeof data.auto.reason === 'string') autoReason.textContent = data.auto.reason;
+  const groups = new Map();
+  for (const pair of pairs) {
+    if (!groups.has(pair.providerName)) { const group = document.createElement('optgroup'); group.label = pair.providerName; groups.set(pair.providerName, group); }
+    groups.get(pair.providerName).appendChild(option(pair.available ? pair.model : pair.model + ' — ' + pair.reason, keyOf(pair), !pair.available));
+  }
+  model.replaceChildren(option('Elige un modelo', '', true), ...groups.values());
+  model.value = selected ? keyOf(selected) : '';
+  updateNotice();
+  refresh();
+}
+function start() { busy = true; error.hidden = true; retry.hidden = true; refresh(); }
+function submit() {
+  const text = prompt.value;
+  if (!text.trim() || !canSend()) return;
+  sentText = text;
+  start();
+  vscode.postMessage({ type: 'send', text, providerId: selected.providerId, model: selected.model });
+}
+function finish() { clearStatus(); busy = false; refresh(); }
+byId('form').addEventListener('submit', (event) => { event.preventDefault(); submit(); });
+prompt.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } });
+model.addEventListener('change', () => {
+  const pair = pairs.find((item) => keyOf(item) === model.value);
+  if (!pair || !pair.available) return;
+  selected = { providerId: pair.providerId, model: pair.model };
+  updateNotice();
+  refresh();
+  vscode.postMessage({ type: 'select', providerId: pair.providerId, model: pair.model });
+});
+configure.addEventListener('click', () => vscode.postMessage({ type: 'openProviders' }));
+retry.addEventListener('click', () => {
+  if (!canSend()) return;
+  start();
+  status = add('Enviando…', 'status');
+  vscode.postMessage({ type: 'retry', providerId: selected.providerId, model: selected.model });
+});
+window.addEventListener('message', (event) => {
+  const data = event.data;
+  if (typeof data !== 'object' || data === null) return;
+  if (data.type === 'selection') render(data);
+  else if (data.type === 'accepted') { add(sentText, 'user'); prompt.value = ''; status = add('Enviando…', 'status'); }
+  else if (data.type === 'unavailable') { busy = false; refresh(); showNotice(data.message, false); }
+  else if (data.type === 'reply') { finish(); add(data.text, 'assistant'); }
+  else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
+});
+vscode.postMessage({ type: 'ready' });
 </script></body></html>`;
 }
