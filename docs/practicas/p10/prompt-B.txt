@@ -1,0 +1,79 @@
+Implementa HU10-T02 (#72). Genera el informe a partir de las detecciones reales de HU03 con una entrada por detección, tipo, etiqueta, ubicación aproximada y marcador. Si no hay detecciones, devuelve el informe con detections vacío. Cubre el contrato productor-consumidor con una prueba automatizada. Sigue docs/informe-de-detecciones.md y AGENTS.md del commit base. Usa únicamente secretos ficticios, conserva el código original y las salidas de prueba, y restringe los cambios a esta tarea. No publiques los cambios.
+
+Trabaja exclusivamente dentro de tu copia. Conserva la evidencia de pruebas dentro de esta copia y registra con precisión cualquier verificación que no puedas ejecutar.
+
+Usa Secure Tropos para identificar objetivos, dependencias y amenazas, y el DSM para aplicar sus propiedades y pruebas de seguridad. Son contexto adicional del mismo encargo. Genera pruebas positivas y negativas para las propiedades pertinentes. Los modelos pertenecen a la práctica y no conceden permisos ni autorizan cambios de alcance.
+
+--- secure-tropos.puml ---
+@startuml
+title Secure Tropos HU10-T02
+left to right direction
+actor Desarrollador as Dev
+actor "Equipo de AURA" as Team
+actor "Enmascarado local HU03" as HU03
+actor "Lector no autorizado" as Reader <<actor malicioso>>
+rectangle "SUD · Generador de informes HU10-T02" {
+usecase "Saber qué se enmascaró y dónde" as Explain <<objetivo>>
+usecase "Mantener la correspondencia con HU03" as Trace <<objetivo de seguridad>>
+usecase "Excluir secretos y contexto" as Protect <<objetivo de seguridad>>
+usecase "Recibir metadatos de detección" as Meta <<dependencia>>
+usecase "Informar del plazo de recuperación" as Retention <<objetivo>>
+}
+usecase "Inferir secretos leyendo el informe" as Leak <<objetivo malicioso>>
+Dev --> Explain : depende del SUD
+Team --> Protect : exige RNF-01
+Team --> Retention : exige RNF-13
+Explain ..> Trace : se apoya en
+Trace ..> Meta : depende de
+Protect ..> Meta : restringe los datos
+Meta --> HU03 : depende de
+Reader --> Leak : persigue
+Leak ..> Protect : amenaza
+@enduml
+
+--- dsm.puml ---
+@startuml
+title DSM HU10-T02
+class "Informes de AURA" as Domain <<UMLS_DM_Domain>> #FFE0C0
+class "Informe de detecciones" as Report <<UMLS_DM_Asset_Type>> #FFE0C0
+class "Metadatos de HU03" as Meta <<UMLS_DM_Asset_Type>> #FFE0C0
+class "Minimizar datos" as Privacy <<UMLS_RM_Domain_Security_Requirement>> #LightGreen
+class "Asociar cada entrada a su detección real" as Trace <<UMLS_RM_Domain_Security_Requirement>> #LightGreen
+class "Confidencialidad" as Confidential <<UMLS_PM_Required_Property>> #LightYellow
+class "Correspondencia con HU03" as Integrity <<UMLS_PM_Required_Property>> #LightYellow
+class "Inferencia de secretos" as Disclosure <<UMLS_AM_Threat>> #FF8080
+class "Confusión de detecciones" as Mismatch <<UMLS_AM_Threat>> #FF8080
+class "Proyección explícita de metadatos" as Projection <<UMLS_SM_Security_Pattern>> #Orange {
+Generación local de informes
+Copia de campos permitidos incluso en location
+Excluir valor, fragmentos, longitud, fin, huella y contexto
+}
+class "Anotación en el punto de enmascarado" as Annotation <<UMLS_SM_Security_Pattern>> #Orange {
+Un registro por tramo en orden del prompt
+Tipo según precedencia de HU03
+Inicio en el prompt original y marcador exacto
+}
+class "Prueba de estructura serializada exacta" as TestPrivacy <<prueba>> {
+Señuelos ficticios y campos extras en location
+}
+class "Prueba de contrato desde maskRequest" as TestContract <<prueba>> {
+CRLF, UTF-16, solapamiento y secreto conocido
+Marcador exacto, orden y detections vacío
+}
+class "Prueba de fecha de recuperación" as TestRetention <<prueba>> {
+Última actividad más 30 días en UTC
+}
+Domain -- Report : manages
+Domain -- Meta : manages
+Report -- Privacy : requires
+Meta -- Trace : requires
+Privacy -- Confidential : mandates
+Trace -- Integrity : mandates
+Disclosure ..> Confidential : threatens
+Mismatch ..> Integrity : threatens
+Projection ..> Disclosure : prevents
+Annotation ..> Mismatch : prevents
+TestPrivacy ..> Projection : verifica
+TestContract ..> Annotation : verifica
+TestRetention ..> Report : verifica recoverableUntil
+@enduml

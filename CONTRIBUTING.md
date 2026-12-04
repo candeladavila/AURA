@@ -135,4 +135,4 @@ cd backend
 npm ci && npm run check && npm run build
 ```
 
-`npm run test:integration` descarga VS Code (la versión mínima que admite la extensión) en `.vscode-test/`, que no se versiona, y ejecuta las pruebas de `src/test/integration/` con la extensión cargada. Necesita conexión para la primera descarga y una pantalla: en Linux sin entorno gráfico, ejecútalo con xvfb (`xvfb-run -a npm run test:integration`).
+`npm run test:integration` descarga VS Code (la versión mínima que admite la extensión) en `.vscode-test/`, que no se versiona, y ejecuta las pruebas de `src/test/integration/` con la extensión cargada. Necesita Node.js 22 o superior, conexión para la primera descarga y una pantalla: en Linux sin entorno gráfico, ejecútalo con xvfb (`xvfb-run -a npm run test:integration`); en Windows y macOS, directamente. Funciona aunque la ruta del repositorio tenga espacios.
