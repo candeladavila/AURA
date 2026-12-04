@@ -103,3 +103,24 @@ describe("registro", () => {
     expect(secrets.entries.size).toBe(0);
   });
 });
+
+describe("cerrar sesión sin una sesión vigente (revisión de la #100)", () => {
+  it("devuelve true si había una sesión abierta y la cierra", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await expect(session.logout()).resolves.toBe(true);
+  });
+
+  it("devuelve false si no hay sesión guardada", async () => {
+    await expect(session.logout()).resolves.toBe(false);
+  });
+
+  it("con una sesión caducada, la borra sin llamar al backend y devuelve false", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    clock = new Date("2026-12-04T11:00:00.000Z");
+
+    await expect(session.logout()).resolves.toBe(false);
+    expect(api.logout).not.toHaveBeenCalled();
+    expect(secrets.entries.size).toBe(0);
+  });
+});

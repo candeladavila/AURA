@@ -96,3 +96,14 @@ describe("errores inesperados", () => {
     expect(ui.error).toHaveBeenCalledWith("No se pudo completar la operación.");
   });
 });
+
+describe("AURA: Cerrar sesión sin sesión abierta (revisión de la #100)", () => {
+  it("avisa de que no hay ninguna sesión abierta", async () => {
+    session.logout.mockResolvedValueOnce(false);
+
+    await logOut(session, ui);
+
+    expect(ui.info).toHaveBeenCalledWith("No hay ninguna sesión abierta.");
+    expect(ui.info).not.toHaveBeenCalledWith("Has cerrado sesión.");
+  });
+});
