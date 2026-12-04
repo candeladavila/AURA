@@ -113,6 +113,12 @@ export function registerConversationView(
   return host.registerCommand("aura.chat.open", () => deps.open());
 }
 
+/** Conversación abierta: `refresh` vuelve a leer los proveedores y envía la lista a la webview. */
+export interface OpenConversation {
+  dispose(): unknown;
+  refresh(): Promise<void>;
+}
+
 /** Abre un chat nuevo en la webview, con el selector de modo, proveedor y modelo. */
 export async function openConversation(options: ConversationDeps & {
   webview: {
@@ -120,13 +126,13 @@ export async function openConversation(options: ConversationDeps & {
     postMessage(message: unknown): PromiseLike<boolean>;
     onDidReceiveMessage(listener: (message: unknown) => unknown): { dispose(): unknown };
   };
-}): Promise<{ dispose(): unknown }> {
+}): Promise<OpenConversation> {
   const { webview, ...deps } = options;
   const chat = await deps.history.createChat("Nuevo chat");
   webview.html = conversationHtml(randomUUID());
   const session: ConversationSession = { ...deps, chatId: chat.id, postMessage: (value) => webview.postMessage(value) };
   let sending = false;
-  return webview.onDidReceiveMessage(async (message) => {
+  const listener = webview.onDidReceiveMessage(async (message) => {
     const delivers = parseSelectorMessage(message)?.type;
     const isSend = delivers === "send" || delivers === "retry";
     if (isSend && sending) return;
@@ -140,4 +146,8 @@ export async function openConversation(options: ConversationDeps & {
       if (isSend) sending = false;
     }
   });
+  return {
+    dispose: () => listener.dispose(),
+    refresh: async () => { await postSelection(session, await readOptions(session)); },
+  };
 }
