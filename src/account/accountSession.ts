@@ -54,8 +54,23 @@ export class AccountSession {
     return session.token;
   }
 
+  /** Sesión guardada; si el valor está dañado, se borra para que el usuario no se quede bloqueado. */
   private async readSession(): Promise<SessionToken | undefined> {
     const raw = await this.secrets.get(SESSION_KEY);
-    return raw === undefined ? undefined : (JSON.parse(raw) as SessionToken);
+    if (raw === undefined) return undefined;
+    const session = parseSession(raw);
+    if (!session) await this.secrets.delete(SESSION_KEY);
+    return session;
+  }
+}
+
+function parseSession(raw: string): SessionToken | undefined {
+  try {
+    const value = JSON.parse(raw) as Partial<SessionToken> | null;
+    return typeof value?.token === "string" && typeof value.expiresAt === "string"
+      ? { token: value.token, expiresAt: value.expiresAt }
+      : undefined;
+  } catch {
+    return undefined;
   }
 }
