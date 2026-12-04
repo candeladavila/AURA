@@ -10,7 +10,7 @@ Reducir tokens de entrada cuando pueda hacerse sin cambiar la petición. El fluj
 
 Aplicar exclusivamente estas reglas a texto que pueda identificarse con seguridad como prosa, fuera de bloques de código y de contenido con formato sensible:
 
-1. Eliminar espacios y tabuladores al final de una línea de prosa.
+1. Eliminar espacios y tabuladores al final de una línea de prosa solo cuando no expresen un salto significativo ni otro formato protegido.
 2. Reducir a una línea vacía una secuencia de dos o más líneas vacías consecutivas entre párrafos de prosa.
 
 Estas reglas eliminan separación redundante sin reescribir palabras. No se modifican indentación, espacios internos, saltos dentro de párrafos, bloques de código delimitados, código en línea, listas, tablas, citas, texto preformateado, JSON, YAML, Markdown ambiguo ni instrucciones cuyo formato no pueda clasificarse con seguridad. Ante una delimitación incompleta o dudas sobre si el formato es significativo, se conserva el prompt completo sin cambios. No se eliminan frases, ejemplos ni contexto, y no se reformula con un modelo. Incluso una reducción de espacios puede cambiar el significado: las reglas solo se aplican si el análisis identifica inequívocamente las zonas seguras.
@@ -28,6 +28,13 @@ Salida:   Explica este error.
 ```
 
 Los espacios, las líneas y el contenido de un bloque de código se conservan exactamente. Un prompt vacío o sin oportunidades válidas se devuelve idéntico.
+
+Un salto explícito de Markdown se conserva: si `Primera línea··` va seguida inmediatamente de `Segunda línea`, los dos puntos representan dos espacios finales significativos. La entrada y la salida mantienen ambos espacios y el salto entre líneas:
+
+```text
+Primera línea··
+Segunda línea
+```
 
 ## Salvaguardas y aceptación del resultado
 
