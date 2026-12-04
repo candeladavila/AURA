@@ -416,6 +416,25 @@ it("vuelve a enviar la lista al actualizarla y permite enviar en el mismo chat a
   provider.assertNoPendingInterceptors();
 });
 
+it("deja la selección vacía si deja de estar disponible la pareja mostrada al abrir, sin cambiar a otra", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const providers: ProviderView[] = [simulated, { ...simulated, id: "otro", name: "Otro" }];
+  const conversation = await view.openConversation({
+    ...conversationDeps(providers, { ...endpoints, otro: "https://otro.invalid/chat" }), history, webview,
+  });
+  await receive({ type: "ready" });
+  expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({
+    selected: { providerId: "simulado", model: "modelo-simulado" },
+  }));
+
+  providers[0] = { ...simulated, status: "invalid" };
+  await conversation.refresh();
+
+  expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: "selection" }));
+  expect(postMessage.mock.lastCall?.[0]).not.toHaveProperty("selected");
+});
+
 it("abre la vista de proveedores cuando la webview lo pide", async () => {
   const history = await activateWithSecrets();
   const { webview, receive } = fakeWebview();
