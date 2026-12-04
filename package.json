@@ -58,15 +58,18 @@
       },
       {
         "command": "aura.account.create",
-        "title": "AURA: Crear cuenta"
+        "title": "Crear cuenta",
+        "category": "AURA"
       },
       {
         "command": "aura.account.login",
-        "title": "AURA: Iniciar sesión"
+        "title": "Iniciar sesión",
+        "category": "AURA"
       },
       {
         "command": "aura.account.logout",
-        "title": "AURA: Cerrar sesión"
+        "title": "Cerrar sesión",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {

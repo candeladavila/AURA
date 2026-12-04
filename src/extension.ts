@@ -1,6 +1,6 @@
-import { registerAccountCommands } from "./account/registerAccountCommands";
 import { join } from "node:path";
 import type * as vscode from "vscode";
+import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
 import { openConfiguredConversation, registerConversationView } from "./chat/conversationView";
