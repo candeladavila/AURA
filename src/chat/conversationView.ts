@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ProviderView } from "../providers/providersService";
+import type { CatalogEntry, ProviderView } from "../providers/providersService";
 import { isAvailablePair, listPairOptions, type PairOption } from "./availablePairs";
 import type { ChatSelections } from "./chatSelections";
 import { sendConversation } from "./conversation";
@@ -14,7 +14,10 @@ type PreparedPrompt = NonNullable<SendOptions["preparedPrompt"]>;
 export interface ConversationDeps {
   history: SendOptions["history"];
   credentials: SendOptions["credentials"];
-  providers: { listProviders(): Promise<readonly ProviderView[]> };
+  providers: {
+    listProviders(): Promise<readonly ProviderView[]>;
+    listCatalog(): Promise<readonly CatalogEntry[]>;
+  };
   chatEndpoints: Readonly<Record<string, string>>;
   selections: Pick<ChatSelections, "get" | "remember" | "initialPair">;
   openProviders(): unknown;
@@ -44,17 +47,21 @@ async function postSelection(session: ConversationSession, options: PairOption[]
   await session.postMessage({ type: "selection", pairs: options, ...(selected ? { selected } : {}), auto });
 }
 
+/** M-02 con el nombre del proveedor en el catálogo, aunque ya no esté configurado. Nunca usa su identificador. */
+async function unavailableMessage(session: ConversationSession, pair: ModelPair): Promise<string> {
+  const catalog = await session.providers.listCatalog().catch(() => []);
+  const name = catalog.find((entry) => entry.id === pair.providerId)?.name;
+  if (name === undefined) return "El modelo que tenías elegido ya no está disponible. Elige otro.";
+  return `${name} · ${pair.model} ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.`;
+}
+
 /** Comprueba la pareja justo antes de enviar. Si no está disponible, vacía la selección, avisa (M-02) y devuelve `undefined`. */
 async function resolvePair(session: ConversationSession, pair: ModelPair): Promise<SendOptions["provider"] | undefined> {
   const options = await readOptions(session);
   const address = session.chatEndpoints[pair.providerId];
   if (!isAvailablePair(pair, options) || address === undefined) {
-    const name = options.find((option) => option.providerId === pair.providerId)?.providerName ?? pair.providerId;
     await postSelection(session, options, false);
-    await session.postMessage({
-      type: "unavailable",
-      message: `${name} · ${pair.model} ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.`,
-    });
+    await session.postMessage({ type: "unavailable", message: await unavailableMessage(session, pair) });
     return undefined;
   }
   await session.selections.remember(session.chatId, pair);

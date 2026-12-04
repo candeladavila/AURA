@@ -66,7 +66,7 @@ const checks: Check[] = [
     try {
       const listener = await openConversation({
         history, webview: panel.webview,
-        providers: { listProviders: async () => [] },
+        providers: { listProviders: async () => [], listCatalog: async () => [] },
         chatEndpoints: { simulado: "https://proveedor.invalid/chat" },
         selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
         openProviders: () => undefined,
