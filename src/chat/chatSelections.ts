@@ -4,6 +4,7 @@ import type { PairOption } from "./availablePairs";
 import type { ModelPair } from "./pairChooser";
 
 const selectionsKey = "aura.chat.selections";
+const lastSelectionKey = "aura.chat.lastSelection";
 
 type StoredSelections = Record<string, unknown>;
 
@@ -13,6 +14,10 @@ function toPair(value: unknown): ModelPair | undefined {
   const model: unknown = Reflect.get(value, "model");
   if (typeof providerId !== "string" || typeof model !== "string") return undefined;
   return { providerId, model };
+}
+
+function isAvailable(pair: ModelPair, available: readonly PairOption[]): boolean {
+  return available.some((option) => option.providerId === pair.providerId && option.model === pair.model);
 }
 
 /** Pareja elegida en cada chat, guardada en `globalState` solo con el proveedor y el modelo. */
@@ -26,7 +31,9 @@ export class ChatSelections {
   }
 
   async remember(chatId: string, pair: ModelPair): Promise<void> {
-    await this.state.update(selectionsKey, { ...this.read(), [chatId]: { providerId: pair.providerId, model: pair.model } });
+    const stored = { providerId: pair.providerId, model: pair.model };
+    await this.state.update(selectionsKey, { ...this.read(), [chatId]: stored });
+    await this.state.update(lastSelectionKey, stored);
   }
 
   async forgetChat(chatId: string): Promise<void> {
@@ -36,8 +43,12 @@ export class ChatSelections {
   }
 
   /** Pareja con la que empieza el chat. */
-  initialPair(_chatId: string, _options: readonly PairOption[]): ModelPair | undefined {
-    return undefined;
+  initialPair(chatId: string, options: readonly PairOption[]): ModelPair | undefined {
+    const available = options.filter((option) => option.available);
+    const candidates = [this.get(chatId), toPair(this.state.get(lastSelectionKey)), ...available];
+    const chosen = candidates.find((pair) => pair !== undefined && isAvailable(pair, available));
+    if (!chosen) return undefined;
+    return { providerId: chosen.providerId, model: chosen.model };
   }
 
   private read(): StoredSelections {
