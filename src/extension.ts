@@ -102,10 +102,17 @@ export async function openConversationPanel<W>(
   showError: (message: string) => unknown,
 ): Promise<void> {
   let panel: ConversationPanel<W> | undefined;
+  let closed = false;
+  let listener: { dispose(): unknown } | undefined;
   try {
     panel = createPanel();
-    const listener = await open(panel.webview);
-    panel.onDidDispose(() => listener.dispose());
+    // Se registra antes de esperar: el panel puede cerrarse mientras se abre la conversación.
+    panel.onDidDispose(() => {
+      closed = true;
+      listener?.dispose();
+    });
+    listener = await open(panel.webview);
+    if (closed) listener.dispose();
   } catch {
     panel?.dispose();
     void showError("No se pudo abrir la conversación.");
