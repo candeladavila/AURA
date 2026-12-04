@@ -112,7 +112,8 @@ Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AUR
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
-- Una sesión caducada o un valor dañado en `aura.session` se tratan como «sin sesión» y se borran al iniciar o cerrar sesión. Cerrar sesión sin una sesión vigente avisa de que no hay ninguna abierta.
+- La sesión guarda también el origen HTTPS del servidor que la emitió. Si cambia `aura.accounts.url`, la sesión anterior se borra en local sin enviar su token al servidor nuevo.
+- Una sesión caducada, con una fecha no válida o con un valor dañado en `aura.session` se trata como «sin sesión» y se borra al iniciar o cerrar sesión. Cerrar sesión sin una sesión vigente avisa de que no hay ninguna abierta.
 - Si se inicia sesión con otra ya abierta, la anterior se revoca en el backend después de abrir la nueva; si el nuevo inicio falla, se conserva la anterior.
 - Tras `mkcert -install`, VS Code confía en el certificado del backend sin configurar nada más. El transporte se elige según la versión de VS Code ([`selectTransport.ts`](../../src/account/selectTransport.ts)), porque ninguno de los dos funciona en todas:
 
