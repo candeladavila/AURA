@@ -81,8 +81,8 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       const selections = new ChatSelections(context.globalState);
       context.subscriptions.push(registerConversationView(vscode.commands, {
         open: () => openConversationPanel(
-          () => {
-            const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, { enableScripts: true });
+          (options) => {
+            const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, options);
             context.subscriptions?.push(panel);
             return panel;
           },
@@ -115,12 +115,15 @@ interface OpenedConversation {
 
 type Subscribe = (listener: () => unknown) => { dispose(): unknown };
 
+/** El panel conserva su contenido al ocultarlo: el borrador, los mensajes y el reintento siguen ahí al volver. */
+const conversationPanelOptions = { enableScripts: true, retainContextWhenHidden: true } as const;
+
 /**
  * Abre la conversación en un panel: si falla, lo cierra y avisa. Vuelve a enviar la lista de parejas cuando el panel
  * vuelve a estar visible y cuando cambian los proveedores. Al cerrarlo, deja de escuchar la webview y esos cambios.
  */
 export async function openConversationPanel<W>(
-  createPanel: () => ConversationPanel<W>,
+  createPanel: (options: typeof conversationPanelOptions) => ConversationPanel<W>,
   open: (webview: W) => Promise<OpenedConversation>,
   showError: (message: string) => unknown,
   onProvidersChanged?: Subscribe,
@@ -130,7 +133,7 @@ export async function openConversationPanel<W>(
   let conversation: OpenedConversation | undefined;
   let providersSubscription: { dispose(): unknown } | undefined;
   try {
-    panel = createPanel();
+    panel = createPanel(conversationPanelOptions);
     // Se registra antes de esperar: el panel puede cerrarse mientras se abre la conversación.
     panel.onDidDispose(() => {
       closed = true;
