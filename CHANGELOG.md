@@ -11,6 +11,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Added
 
 - HU05-T01 (#62): propuesta de estrategia de optimización local y medición de calidad y tokens, con ADR-011 propuesto (RF-10, RNF-01 y RNF-12).
+- HU01-T03 (#61). Verificación de la sesión: `GET /auth/me` y el pre-handler `requireSession` rechazan tokens caducados, cerrados o inventados. En la extensión, comandos para crear cuenta, iniciar y cerrar sesión, con el token cifrado en `SecretStorage`, que se borra al cerrar sesión o al caducar (RF-02, RNF-02, RNF-05).
+- P10 (#97): informe comparativo, modelos de seguridad y experimentos reproducibles sobre HU10-T02 (#72) en docs/practicas/p10.
+- HU01-T02 (#60). API del backend de cuentas con registro, inicio y cierre de sesión: contraseñas con argon2id, tokens de 60 minutos de los que solo se guarda el SHA-256, el mismo error para correo inexistente y contraseña incorrecta, servidor solo por HTTPS y logs sin contraseñas, tokens ni detalles de PostgreSQL. Contrato en `docs/backend/api-cuentas.md` (RF-01, RF-02, RNF-02, RNF-03).
+- ADR-010: el backend de cuentas es un paquete npm propio en `backend/`, verificado también por la CI.
+- HU10-T02 (#72). Generación del informe a partir de las detecciones reales de HU03, con los metadatos de cada marcador y la fecha de recuperación (RF-13, RNF-01 y RNF-13).
+- HU10-T03 (#73): diseño de la alerta de detecciones entre cada mensaje y su respuesta en la conversación, con el resumen, el tipo, la línea y columna y el marcador abreviado de cada secreto ocultado y la fecha de recuperación, sin el valor original (RF-13, RNF-11).
 - HU07-T01 (#68): diseño del selector de modo, proveedor y modelo en el compositor de la conversación, con los estados sin proveedores y con proveedor no disponible, el formato de los mensajes entre la webview y la extensión y el enganche del modo automático.
 - HU01-T01 (#59). Base de datos de usuarios del backend de cuentas: migración SQL de usuarios y sesiones, PostgreSQL local con Docker Compose y modelo ER en `docs/backend/modelo-er.md`. La base de datos solo admite hashes argon2id como contraseña y el correo es único sin distinguir mayúsculas. Las pruebas del esquema usan `pg-mem` (RF-01, RNF-02).
 - HU10-T01 (#71): estructura del informe de detecciones que acompaña a la respuesta, con tipo, ubicación aproximada, marcador y fecha de recuperación, sin el valor del secreto ni fragmentos de él, en `docs/informe-de-detecciones.md` (RF-13, RNF-01 y RNF-13).
@@ -59,6 +65,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Fixed
 
+- Las pruebas de integración (`npm run test:integration`) fallaban en Windows si la ruta del repositorio tenía espacios: `@vscode/test-electron` pasa a la versión 3, que lanza VS Code sin la consola de Windows. Ahora necesitan Node.js 22 o superior.
 - La extensión no se activaba en VS Code: al resolver conflictos con `develop` (commit `e82fb10`), el módulo `vscode` pasó a cargarse con un `import()` dinámico, que no funciona dentro del editor. Ahora se carga con `require` (HU09-T07).
 
 - HU03-T03 (#9, PR #37): los nuevos prompts también se enmascaran con los secretos conocidos del chat, asignando marcadores de la nueva petición aunque el valor repetido vaya pegado a otras letras. Se comprueba su ausencia en SQLite y en el cuerpo HTTP y la restauración aislada tras reabrir el historial (RF-11, RF-12 y RNF-01).

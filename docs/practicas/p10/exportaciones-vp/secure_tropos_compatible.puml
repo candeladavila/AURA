@@ -1,0 +1,23 @@
+@startuml
+rectangle "SUD · Generador de informes HU10-T02" {
+	usecase (Saber qué se enmascaró y dónde (objetivo)) as Saber_qu__se_enmascar__y_d_nde__objetivo_
+	usecase (Mantener la correspondencia con HU03 (objetivo de seguridad)) as Mantener_la_correspondencia_con_HU03__objetivo_de_seguridad_
+	usecase (Excluir secretos y contexto (objetivo de seguridad)) as Excluir_secretos_y_contexto__objetivo_de_seguridad_
+	usecase (Recibir metadatos de detección (dependencia)) as Recibir_metadatos_de_detecci_n__dependencia_
+	usecase (Informar del plazo de recuperación (objetivo)) as Informar_del_plazo_de_recuperaci_n__objetivo_
+}
+actor  :Desarrollador:
+actor  :Equipo de AURA: as Equipo_de_AURA
+actor  :Enmascarado local HU03: as Enmascarado_local_HU03
+actor  :Lector no autorizado (actor malicioso): as Lector_no_autorizado__actor_malicioso_
+usecase (Inferir secretos leyendo el informe (objetivo malicioso)) as Inferir_secretos_leyendo_el_informe__objetivo_malicioso_
+Saber_qu__se_enmascar__y_d_nde__objetivo_ -- Desarrollador : depende del SUD
+Excluir_secretos_y_contexto__objetivo_de_seguridad_ -- Equipo_de_AURA : exige RNF-01
+Informar_del_plazo_de_recuperaci_n__objetivo_ -- Equipo_de_AURA : exige RNF-13
+Saber_qu__se_enmascar__y_d_nde__objetivo_ ..> Mantener_la_correspondencia_con_HU03__objetivo_de_seguridad_ : se apoya en
+Mantener_la_correspondencia_con_HU03__objetivo_de_seguridad_ ..> Recibir_metadatos_de_detecci_n__dependencia_ : depende de
+Excluir_secretos_y_contexto__objetivo_de_seguridad_ ..> Recibir_metadatos_de_detecci_n__dependencia_ : restringe los datos
+Enmascarado_local_HU03 -- Recibir_metadatos_de_detecci_n__dependencia_ : depende de
+Inferir_secretos_leyendo_el_informe__objetivo_malicioso_ -- Lector_no_autorizado__actor_malicioso_ : persigue
+Inferir_secretos_leyendo_el_informe__objetivo_malicioso_ ..> Excluir_secretos_y_contexto__objetivo_de_seguridad_ : amenaza
+@enduml
