@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sendConversation } from "./conversation";
+import type { DetectionReport } from "./detectionReport";
 
 type Options = Omit<Parameters<typeof sendConversation>[0], "text"> & {
   postMessage(message: unknown): PromiseLike<boolean>;
@@ -11,12 +12,13 @@ export async function handleConversationMessage(message: unknown, options: Optio
   const text = "text" in message && typeof message.text === "string" ? message.text : "";
   if (!isRetry && (message.type !== "send" || !text.trim())) return;
 
-  const result = await sendConversation({ ...options, text });
+  let report: DetectionReport | undefined;
+  const result = await sendConversation({ ...options, text, onReport: (value) => { report = value; } });
   if (!result.ok) {
     await options.postMessage({ type: "error", message: result.message });
     return "error";
   }
-  await options.postMessage({ type: "reply", text: result.reply });
+  await options.postMessage({ type: "reply", text: result.reply, ...(report ? { report } : {}) });
   return "success";
 }
 
