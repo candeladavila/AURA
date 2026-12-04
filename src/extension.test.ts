@@ -5,16 +5,35 @@ type Open = (
   createPanel: () => unknown,
   open: (webview: unknown) => Promise<{ dispose(): unknown }>,
   showError: (message: string) => unknown,
+  onProvidersChanged?: (listener: () => unknown) => { dispose(): unknown },
 ) => Promise<void>;
 
 function fakePanel() {
   let onDispose: (() => unknown) | undefined;
+  let onViewState: (() => unknown) | undefined;
   const panel = {
     webview: { html: "" },
+    visible: true,
     dispose: vi.fn(() => { onDispose?.(); }),
     onDidDispose: vi.fn((listener: () => unknown) => { onDispose = listener; return { dispose() {} }; }),
+    onDidChangeViewState: vi.fn((listener: () => unknown) => { onViewState = listener; return { dispose() {} }; }),
+    changeVisibility(visible: boolean) { panel.visible = visible; onViewState?.(); },
   };
   return panel;
+}
+
+function providerChanges() {
+  const listeners = new Set<() => unknown>();
+  const subscription = { dispose: vi.fn() };
+  return {
+    subscribe: (listener: () => unknown) => {
+      listeners.add(listener);
+      subscription.dispose.mockImplementation(() => { listeners.delete(listener); });
+      return subscription;
+    },
+    fire() { for (const listener of listeners) listener(); },
+    subscription,
+  };
 }
 
 function openPanel(): Open {
@@ -59,4 +78,31 @@ it("libera la escucha si el panel se cierra mientras se abre la conversación", 
   await done;
 
   expect(listener.dispose).toHaveBeenCalledOnce();
+});
+
+it("actualiza la lista de la conversación cuando el panel vuelve a estar visible", async () => {
+  const panel = fakePanel();
+  const conversation = { dispose: vi.fn(), refresh: vi.fn(async () => {}) };
+
+  await openPanel()(() => panel, async () => conversation, vi.fn());
+  panel.changeVisibility(false);
+  expect(conversation.refresh).not.toHaveBeenCalled();
+  panel.changeVisibility(true);
+
+  expect(conversation.refresh).toHaveBeenCalledOnce();
+});
+
+it("actualiza la lista de la conversación cuando cambian los proveedores, hasta que se cierra el panel", async () => {
+  const panel = fakePanel();
+  const changes = providerChanges();
+  const conversation = { dispose: vi.fn(), refresh: vi.fn(async () => {}) };
+
+  await openPanel()(() => panel, async () => conversation, vi.fn(), changes.subscribe);
+  changes.fire();
+  expect(conversation.refresh).toHaveBeenCalledOnce();
+  panel.dispose();
+  changes.fire();
+
+  expect(changes.subscription.dispose).toHaveBeenCalledOnce();
+  expect(conversation.refresh).toHaveBeenCalledOnce();
 });
