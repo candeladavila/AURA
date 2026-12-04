@@ -22,9 +22,19 @@ export class AccountSession {
     return this.api.register(account);
   }
 
+  /**
+   * Abre una sesión nueva. Si ya había una vigente, la revoca en el backend después de abrir la nueva,
+   * para no dejarla viva hasta que caduque; si el nuevo inicio falla, la anterior se conserva.
+   */
   async login(email: string, password: string): Promise<void> {
+    const previous = await this.currentToken();
     const session = await this.api.login(email, password);
     await this.secrets.store(SESSION_KEY, JSON.stringify(session));
+    if (previous) {
+      await this.api.logout(previous).catch(() => {
+        // Si no se puede revocar, la sesión anterior caducará sola en el backend.
+      });
+    }
   }
 
   /**
