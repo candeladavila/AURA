@@ -66,6 +66,17 @@ const checks: Check[] = [
     }
   }],
 
+  ["el comando abre el chat con el selector de modelo, sin preguntar antes por la pareja", async () => {
+    await withTimeout(
+      vscode.commands.executeCommand("aura.chat.open"),
+      "aura.chat.open no terminó: no debe preguntar por la pareja antes de abrir el chat",
+    );
+    await pause();
+    const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((item) => item.label === "AURA Chat");
+    assert.ok(tab, "no se abrió la pestaña del chat");
+    await vscode.window.tabGroups.close(tab);
+  }],
+
   ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {
     await vscode.commands.executeCommand("workbench.view.extension.aura");
     await vscode.commands.executeCommand("aura.providers.focus");
