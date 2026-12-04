@@ -104,13 +104,22 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
    npm start
    ```
 
+> **En Windows**, no selecciones texto en la consola donde corre el backend. Con el modo de edición rápida activado, seleccionar texto congela el proceso en cuanto escribe una línea de log, y las peticiones se quedan esperando hasta que la extensión dice *«No se pudo conectar con el servidor de cuentas.»*. Pulsa `Esc` para quitar la selección, o desactiva *Modo de edición rápida* en las propiedades de la consola.
+
 ## Usar la cuenta desde la extensión
 
 Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)).
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda, y una sesión caducada se considera cerrada.
-- Las peticiones usan `node:https`, que VS Code adapta a los certificados del sistema desde la versión 1.95, así que confía en el certificado del backend después de `mkcert -install`. No se usa `fetch` porque en VS Code 1.95 no confía en los certificados del sistema.
+- Tras `mkcert -install`, VS Code confía en el certificado del backend sin configurar nada más. El transporte se elige según la versión de VS Code ([`selectTransport.ts`](../../src/account/selectTransport.ts)), porque ninguno de los dos funciona en todas:
+
+  | VS Code | Transporte | Por qué no el otro |
+  | :--- | :--- | :--- |
+  | Con el ajuste `http.fetchAdditionalSupport` (versiones recientes, por ejemplo 1.149) | `fetch` | En Windows, `node:https` recibe el código de la respuesta pero pierde el cuerpo: otra parte de VS Code lo lee antes. |
+  | Sin ese ajuste (1.95, la versión mínima) | `node:https` | `fetch` no usa los certificados del sistema y rechaza el certificado local. |
+
+  Comprobado en VS Code 1.95 y 1.149 en Linux y en 1.149 en Windows.
 - Si el backend responde correctamente pero sin los datos esperados (por ejemplo, un inicio de sesión sin token), la extensión lo trata como un error y no guarda ninguna sesión.
 
 Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, o con un `PORT` que no sea un entero entre 1 y 65535, el backend no arranca y lo indica con un mensaje.
