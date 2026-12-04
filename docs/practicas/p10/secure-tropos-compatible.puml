@@ -1,0 +1,25 @@
+@startuml
+title Secure Tropos HU10-T02
+left to right direction
+actor Desarrollador as Dev
+actor "Equipo de AURA" as Team
+actor "Enmascarado local HU03" as HU03
+actor "Lector no autorizado (actor malicioso)" as Reader
+rectangle "SUD · Generador de informes HU10-T02" {
+usecase "Saber qué se enmascaró y dónde (objetivo)" as Explain
+usecase "Mantener la correspondencia con HU03 (objetivo de seguridad)" as Trace
+usecase "Excluir secretos y contexto (objetivo de seguridad)" as Protect
+usecase "Recibir metadatos de detección (dependencia)" as Meta
+usecase "Informar del plazo de recuperación (objetivo)" as Retention
+}
+usecase "Inferir secretos leyendo el informe (objetivo malicioso)" as Leak
+Dev --> Explain : depende del SUD
+Team --> Protect : exige RNF-01
+Team --> Retention : exige RNF-13
+Explain ..> Trace : se apoya en
+Trace ..> Meta : depende de
+Protect ..> Meta : restringe los datos
+Meta --> HU03 : depende de
+Reader --> Leak : persigue
+Leak ..> Protect : amenaza
+@enduml
