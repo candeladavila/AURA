@@ -124,3 +124,20 @@ describe("cerrar sesión sin una sesión vigente (revisión de la #100)", () => 
     expect(secrets.entries.size).toBe(0);
   });
 });
+
+describe("sesión guardada dañada (revisión de la #100)", () => {
+  it.each(["no-es-json", '{"token":42}', "null"])("se trata como sin sesión y se borra (%j)", async (value) => {
+    secrets.entries.set("aura.session", value);
+
+    await expect(session.currentToken()).resolves.toBeUndefined();
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it("cerrar sesión con un valor dañado lo borra y devuelve false sin llamar al backend", async () => {
+    secrets.entries.set("aura.session", "no-es-json");
+
+    await expect(session.logout()).resolves.toBe(false);
+    expect(api.logout).not.toHaveBeenCalled();
+    expect(secrets.entries.size).toBe(0);
+  });
+});
