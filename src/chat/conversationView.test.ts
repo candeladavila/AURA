@@ -560,3 +560,25 @@ it("abre la vista de proveedores cuando la webview lo pide", async () => {
 
   expect(deps.openProviders).toHaveBeenCalledOnce();
 });
+
+it("gestiona el fallo al abrir la vista de proveedores sin dejar promesas rechazadas ni enviar un error", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  let opened = 0;
+  // Función normal y no vi.fn: vi.fn gestiona por su cuenta las promesas que devuelve.
+  const deps = { ...conversationDeps([]), openProviders: () => { opened += 1; return Promise.reject(new Error("fallo ficticio")); } };
+  await view.openConversation({ ...deps, history, webview });
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+
+  try {
+    await receive({ type: "openProviders" });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  } finally {
+    process.off("unhandledRejection", unhandled);
+  }
+
+  expect(opened).toBe(1);
+  expect(unhandled).not.toHaveBeenCalled();
+  expect(postMessage).not.toHaveBeenCalled();
+});
