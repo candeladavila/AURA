@@ -4,7 +4,7 @@
 
 ## Objetivo y ubicación
 
-Reducir tokens de entrada cuando pueda hacerse sin cambiar la petición. El flujo previsto es detección y enmascarado local → optimización local → selección de modelo → envío. El optimizador solo recibe el prompt enmascarado; no recibe el mapeo ni accede a secretos. La comparación conserva el original enmascarado y el resultado enmascarado. La recuperación de valores originales al mostrar el chat sigue las reglas de [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md) y el mapeo de cada petición.
+Reducir tokens de entrada cuando pueda hacerse sin cambiar la petición. El flujo previsto es detección y enmascarado local → selección de proveedor y modelo → optimización local → envío. En modo automático, el enrutador clasifica el prompt original ya enmascarado; si no decide, se usa la pareja manual según el [ADR-006](adr/006-enrutador-multinivel.md). En modo manual se usa la pareja elegida. Así se conoce el modelo antes de comprobar el ahorro; la optimización no vuelve a ejecutar el enrutamiento. El optimizador solo recibe el prompt enmascarado; no recibe el mapeo ni accede a secretos. La comparación conserva el original enmascarado y el resultado enmascarado. La recuperación de valores originales al mostrar el chat sigue las reglas de [ADR-005](adr/005-deteccion-y-enmascarado-de-secretos.md) y el mapeo de cada petición.
 
 ## Transformaciones propuestas
 
@@ -33,7 +33,7 @@ Los espacios, las líneas y el contenido de un bloque de código se conservan ex
 
 - Tratar los marcadores como texto opaco: conservar exactamente su contenido, número de apariciones y orden, incluidos los repetidos. En el flujo actual tienen la forma `<SECRET_<UUID>_<n>>`; también deben preservarse los marcadores literales que aparezcan en la entrada. No reconstruirlos ni acceder al mapeo.
 - Comparar entrada y candidato antes de aceptarlo: si cambia cualquier marcador, si se modifica una zona protegida o si el análisis es incierto, devolver la entrada enmascarada íntegra.
-- Aceptar el candidato solo si un contador apropiado para el modelo seleccionado confirma que tiene menos tokens. Con igual cantidad, resultado mayor, contador no disponible o fallo, devolver la entrada sin cambios. Dado que el enrutamiento va después, HU05-T02 debe acordar cómo disponer del contador del modelo finalmente elegido; mientras no sea posible verificarlo, no se acepta una transformación. No tratar caracteres o palabras como tokens exactos.
+- Aceptar el candidato solo si un contador apropiado para el proveedor y modelo seleccionados confirma que tiene menos tokens. Contar la entrada y el candidato con el mismo contador y configuración. Con igual cantidad, resultado mayor, contador no disponible o fallo, devolver la entrada sin cambios. Una estimación no garantiza una reducción real en el proveedor y debe identificarse como tal; no tratar caracteres o palabras como tokens exactos.
 - Si falla el optimizador, continuar con el prompt enmascarado sin optimizar y avisar al usuario, como exige [HU05-T05](https://github.com/candeladavila/AURA/issues/66). No registrar prompts, mapeos ni secretos en logs; el historial guarda solo texto enmascarado.
 
 ## Plan de medición para HU05-T06
@@ -47,4 +47,4 @@ Antes de declarar una mejora, preparar un conjunto versionado de ejemplos invent
 
 ## Entrega a HU05-T02
 
-Acordar con sus responsables y los de HU05-T05 y HU12-T02 la interfaz y el momento de validación del contador del modelo, el tratamiento de fallos y los datos de comparación. Las transformaciones aquí propuestas son una base para el diseño, no una interfaz ya acordada ni una implementación existente.
+Acordar con sus responsables y los de HU05-T05 y HU12-T02 la interfaz para recibir la pareja ya seleccionada, el contador correspondiente, el tratamiento de fallos y los datos de comparación. El enrutador recibe el original enmascarado y el optimizador usa la pareja resultante; esta secuencia no implica que esas interfaces estén ya acordadas ni implementadas.

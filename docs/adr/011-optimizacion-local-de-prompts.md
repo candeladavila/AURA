@@ -21,7 +21,7 @@ HU05 debe reducir el consumo de tokens sin alterar la intención del usuario ni 
 
 ## Decisión
 
-Se propone ejecutar en la extensión, después del enmascarado y antes del enrutamiento y envío, únicamente las reglas conservadoras y las salvaguardas descritas en [HU05-T01](../hu05-estrategia-optimizacion.md). El optimizador no utiliza ningún modelo ni servicio externo. Si no puede verificar sus condiciones de seguridad y de medición, devuelve el prompt enmascarado sin cambios.
+Se propone ejecutar en la extensión, después del enmascarado y de seleccionar la pareja de proveedor y modelo, y antes del envío, únicamente las reglas conservadoras y las salvaguardas descritas en [HU05-T01](../hu05-estrategia-optimizacion.md). En modo automático el enrutador clasifica el prompt original enmascarado; si no decide se usa la pareja manual. El optimizador recibe esa pareja para comprobar el ahorro con su contador, sin volver a enrutar el resultado. No utiliza ningún modelo ni servicio externo. Si no puede verificar sus condiciones de seguridad y de medición, devuelve el prompt enmascarado sin cambios.
 
 La implementación requiere aceptar este ADR o sustituirlo por otro antes de desarrollar la decisión. La interfaz concreta se acuerda en HU05-T02.
 
