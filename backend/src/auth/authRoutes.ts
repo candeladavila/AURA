@@ -3,13 +3,14 @@ import {
   createSession,
   createUser,
   EmailAlreadyRegisteredError,
-  findActiveSession,
   findCredentialsByEmail,
+  findUserById,
   revokeSession,
   type Queryable,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
-import { bearerToken, generateToken, hashToken } from "./tokens";
+import { requireSession } from "./requireSession";
+import { generateToken, hashToken } from "./tokens";
 
 /** Duración de una sesión: token de corta duración, sin renovación (ADR-002). */
 const SESSION_MINUTES = 60;
@@ -96,12 +97,17 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     },
   );
 
-  app.post("/auth/logout", async (request, reply) => {
-    const session = await findActiveSession(pool, hashToken(bearerToken(request.headers.authorization)), now());
-    if (!session) {
+  app.post("/auth/logout", { preHandler: requireSession({ pool, now }) }, async (request, reply) => {
+    await revokeSession(pool, request.session!.id, now());
+    return reply.code(204).send();
+  });
+
+  // Operación que exige sesión activa: la extensión la usa para saber si su token sigue valiendo.
+  app.get("/auth/me", { preHandler: requireSession({ pool, now }) }, async (request, reply) => {
+    const user = await findUserById(pool, request.session!.userId);
+    if (!user) {
       return reply.code(401).send({ message: "La sesión no es válida." });
     }
-    await revokeSession(pool, session.id, now());
-    return reply.code(204).send();
+    return reply.code(200).send(user);
   });
 }
