@@ -231,6 +231,25 @@ describe("página de la conversación", () => {
     expect(view.posted.at(-1)).toEqual({ type: "retry", providerId: "openai", model: "gpt-4.1-mini" });
   });
 
+  it("si la pareja no está disponible al reintentar, deja volver a reintentar con otra", async () => {
+    const view = await load();
+    view.receive({ type: "selection", pairs: [openai, openaiMini], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
+    view.prompt.value = "Hola";
+    view.send.click();
+    view.receive({ type: "accepted" });
+    view.receive({ type: "error", message: "El proveedor no devolvió una respuesta válida." });
+    view.retry.click();
+
+    view.receive({ type: "selection", pairs: [{ ...openai, available: false, reason: anthropic.reason }, openaiMini], auto });
+    view.receive({ type: "unavailable", message: "OpenAI · gpt-4.1 ya no está disponible. Elige otro modelo; tu mensaje sigue aquí." });
+
+    expect(view.messages.textContent).not.toContain("Enviando…");
+    expect(view.retry.hidden).toBe(false);
+    view.choose(JSON.stringify(["openai", "gpt-4.1-mini"]));
+    view.retry.click();
+    expect(view.posted.at(-1)).toEqual({ type: "retry", providerId: "openai", model: "gpt-4.1-mini" });
+  });
+
   it("no ofrece reintento si el error lo impide", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [openai], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
