@@ -51,8 +51,11 @@ const checks: Check[] = [
     const panel = vscode.window.createWebviewPanel("aura.chat.test", "Chat de prueba", vscode.ViewColumn.Active, { enableScripts: true });
     try {
       const listener = await openConversation({
-        history, webview: panel.webview, model: "modelo-simulado",
-        provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+        history, webview: panel.webview,
+        providers: { listProviders: async () => [] },
+        chatEndpoints: { simulado: "https://proveedor.invalid/chat" },
+        selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
+        openProviders: () => undefined,
         credentials: { getApiKey: async () => "clave-ficticia" },
       });
       assert.match(panel.webview.html, /AURA CHAT/);

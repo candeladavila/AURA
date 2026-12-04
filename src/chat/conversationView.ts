@@ -1,23 +1,115 @@
 import { randomUUID } from "node:crypto";
+import type { ProviderView } from "../providers/providersService";
+import { listPairOptions, type PairOption } from "./availablePairs";
+import type { ChatSelections } from "./chatSelections";
 import { sendConversation } from "./conversation";
+import type { ModelPair } from "./pairChooser";
+import { parseSelectorMessage } from "./selectorMessages";
 
-type Options = Omit<Parameters<typeof sendConversation>[0], "text"> & {
+type SendOptions = Parameters<typeof sendConversation>[0];
+type PreparedPrompt = NonNullable<SendOptions["preparedPrompt"]>;
+
+/** Lo que necesita la conversación con selector, sin claves: solo las lee `credentials` al enviar. */
+export interface ConversationDeps {
+  history: SendOptions["history"];
+  credentials: SendOptions["credentials"];
+  providers: { listProviders(): Promise<readonly ProviderView[]> };
+  chatEndpoints: Readonly<Record<string, string>>;
+  selections: Pick<ChatSelections, "get" | "remember" | "initialPair">;
+  openProviders(): unknown;
+}
+
+/** Estado de una conversación abierta. `pending` es el prompt ya guardado del último envío fallido. */
+export interface ConversationSession extends ConversationDeps {
+  chatId: string;
   postMessage(message: unknown): PromiseLike<boolean>;
-};
+  pending?: PreparedPrompt | undefined;
+}
 
-export async function handleConversationMessage(message: unknown, options: Options): Promise<"success" | "error" | undefined> {
-  if (typeof message !== "object" || message === null || !("type" in message)) return;
-  const isRetry = message.type === "retry" && options.preparedPrompt !== undefined;
-  const text = "text" in message && typeof message.text === "string" ? message.text : "";
-  if (!isRetry && (message.type !== "send" || !text.trim())) return;
+const auto = { enabled: false, reason: "Disponible próximamente" };
 
-  const result = await sendConversation({ ...options, text });
-  if (!result.ok) {
-    await options.postMessage({ type: "error", message: result.message });
-    return "error";
+function samePair(left: ModelPair, right: ModelPair): boolean {
+  return left.providerId === right.providerId && left.model === right.model;
+}
+
+async function readOptions(session: ConversationSession): Promise<PairOption[]> {
+  return listPairOptions(await session.providers.listProviders(), session.chatEndpoints);
+}
+
+function isAvailable(pair: ModelPair, options: readonly PairOption[]): boolean {
+  return options.some((option) => option.available && samePair(option, pair));
+}
+
+async function postSelection(session: ConversationSession, options: PairOption[]): Promise<void> {
+  const remembered = session.selections.get(session.chatId);
+  const selected = remembered && !isAvailable(remembered, options)
+    ? undefined
+    : session.selections.initialPair(session.chatId, options);
+  await session.postMessage({ type: "selection", pairs: options, ...(selected ? { selected } : {}), auto });
+}
+
+/** Comprueba la pareja justo antes de enviar. Si no está disponible, avisa (M-02) y devuelve `undefined`. */
+async function resolvePair(session: ConversationSession, pair: ModelPair): Promise<SendOptions["provider"] | undefined> {
+  const options = await readOptions(session);
+  const address = session.chatEndpoints[pair.providerId];
+  if (!isAvailable(pair, options) || address === undefined) {
+    const name = options.find((option) => option.providerId === pair.providerId)?.providerName ?? pair.providerId;
+    await session.postMessage({
+      type: "unavailable",
+      message: `${name} · ${pair.model} ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.`,
+    });
+    return undefined;
   }
-  await options.postMessage({ type: "reply", text: result.reply });
-  return "success";
+  await session.selections.remember(session.chatId, pair);
+  return { id: pair.providerId, chatCompletionsUrl: address };
+}
+
+async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
+  const result = await sendConversation({
+    history: session.history, credentials: session.credentials, chatId: session.chatId,
+    text, model: pair.model, provider,
+    ...(session.pending ? { preparedPrompt: session.pending } : {}),
+    onPrepared: (prompt) => { session.pending = prompt; },
+  });
+  if (!result.ok) {
+    await session.postMessage({ type: "error", message: result.message });
+    return;
+  }
+  session.pending = undefined;
+  await session.postMessage({ type: "reply", text: result.reply });
+}
+
+/** Atiende un mensaje de la webview de la conversación (diseño de HU07-T01). */
+export async function handleConversationMessage(message: unknown, session: ConversationSession): Promise<void> {
+  const parsed = parseSelectorMessage(message);
+  if (!parsed) return;
+  switch (parsed.type) {
+    case "ready":
+      await postSelection(session, await readOptions(session));
+      return;
+    case "select": {
+      const options = await readOptions(session);
+      if (isAvailable(parsed, options)) await session.selections.remember(session.chatId, parsed);
+      await postSelection(session, options);
+      return;
+    }
+    case "send": {
+      session.pending = undefined;
+      const provider = await resolvePair(session, parsed);
+      if (!provider) return;
+      await session.postMessage({ type: "accepted" });
+      await send(session, parsed, provider, parsed.text);
+      return;
+    }
+    case "retry": {
+      if (!session.pending) return;
+      const provider = await resolvePair(session, parsed);
+      if (provider) await send(session, parsed, provider, "");
+      return;
+    }
+    case "openProviders":
+      session.openProviders();
+  }
 }
 
 export function registerConversationView(
@@ -27,66 +119,32 @@ export function registerConversationView(
   return host.registerCommand("aura.chat.open", () => deps.open());
 }
 
-export async function openConversation(options: Omit<Options, "chatId" | "postMessage"> & {
+/** Abre un chat nuevo en la webview, con el selector de modo, proveedor y modelo. */
+export async function openConversation(options: ConversationDeps & {
   webview: {
     html: string;
     postMessage(message: unknown): PromiseLike<boolean>;
     onDidReceiveMessage(listener: (message: unknown) => unknown): { dispose(): unknown };
   };
 }): Promise<{ dispose(): unknown }> {
-  const chat = await options.history.createChat("Nuevo chat");
-  const nonce = randomUUID();
-  options.webview.html = conversationHtml(nonce);
+  const { webview, ...deps } = options;
+  const chat = await deps.history.createChat("Nuevo chat");
+  webview.html = conversationHtml(randomUUID());
+  const session: ConversationSession = { ...deps, chatId: chat.id, postMessage: (value) => webview.postMessage(value) };
   let sending = false;
-  let pending: Options["preparedPrompt"];
-  return options.webview.onDidReceiveMessage(async (message) => {
-    if (sending) return;
-    sending = true;
+  return webview.onDidReceiveMessage(async (message) => {
+    const delivers = parseSelectorMessage(message)?.type;
+    const isSend = delivers === "send" || delivers === "retry";
+    if (isSend && sending) return;
+    if (isSend) sending = true;
     try {
-      const retrying = typeof message === "object" && message !== null && "type" in message && message.type === "retry";
-      if (!retrying) pending = undefined;
-      const result = await handleConversationMessage(message, {
-        ...options, chatId: chat.id, postMessage: (value) => options.webview.postMessage(value),
-        ...(pending ? { preparedPrompt: pending } : {}), onPrepared: (prompt) => { pending = prompt; },
-      });
-      if (result === "success") pending = undefined;
+      await handleConversationMessage(message, session);
     } catch {
-      pending = undefined;
-      await options.webview.postMessage({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
+      session.pending = undefined;
+      await webview.postMessage({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
     } finally {
-      sending = false;
+      if (isSend) sending = false;
     }
-  });
-}
-
-type ConfiguredProvider = { id: string; name: string; models: string[] };
-type Selection = { label: string; providerId: string; model: string };
-type ConversationWebview = Parameters<typeof openConversation>[0]["webview"];
-
-export async function openConfiguredConversation(options: {
-  history: Options["history"];
-  credentials: Options["credentials"];
-  providers: ConfiguredProvider[];
-  select(items: Selection[]): PromiseLike<Selection | undefined>;
-  createWebview(): ConversationWebview;
-  showError(message: string): unknown;
-  endpoints?: Readonly<Record<string, string>>;
-}): Promise<{ dispose(): unknown } | undefined> {
-  const endpoints = options.endpoints ?? { openai: "https://api.openai.com/v1/chat/completions" };
-  const items = options.providers.flatMap((provider) =>
-    endpoints[provider.id] ? provider.models.map((model) => ({ label: `${provider.name} · ${model}`, providerId: provider.id, model })) : [],
-  );
-  if (items.length === 0) {
-    options.showError("Configura un proveedor compatible antes de iniciar un chat.");
-    return;
-  }
-  const selected = await options.select(items);
-  if (!selected) return;
-  const address = endpoints[selected.providerId];
-  if (!address || !items.some((item) => item.providerId === selected.providerId && item.model === selected.model)) return;
-  return openConversation({
-    history: options.history, credentials: options.credentials, model: selected.model,
-    provider: { id: selected.providerId, chatCompletionsUrl: address }, webview: options.createWebview(),
   });
 }
 

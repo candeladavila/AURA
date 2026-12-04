@@ -2,7 +2,8 @@ import { join } from "node:path";
 import type * as vscode from "vscode";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
-import { openConfiguredConversation, registerConversationView } from "./chat/conversationView";
+import { ChatSelections } from "./chat/chatSelections";
+import { openConversation, registerConversationView } from "./chat/conversationView";
 import { SecretStorageCredentialStore } from "./credentials/secretStorageCredentialStore";
 import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
@@ -12,6 +13,8 @@ import { registerProvidersView } from "./providers/ui/providersView";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 
 const cleanupIntervalMs = 60 * 60 * 1000;
+/** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
+const chatEndpoints: Readonly<Record<string, string>> = { openai: "https://api.openai.com/v1/chat/completions" };
 let chatHistory: ChatHistory | undefined;
 let cleanupTimer: NodeJS.Timeout | undefined;
 
@@ -65,21 +68,18 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         createConnectionChecker(),
       );
       context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), { service, checkableProviders }));
+      const selections = new ChatSelections(context.globalState);
       context.subscriptions.push(registerConversationView(vscode.commands, {
         open: async () => {
           try {
-            const providers = await service.listProviders();
-            const listener = await openConfiguredConversation({
-              history, credentials, providers,
-              select: (items) => vscode.window.showQuickPick(items, { title: "Selecciona proveedor y modelo" }),
-              showError: (message) => vscode.window.showErrorMessage(message),
-              createWebview: () => {
-                const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, { enableScripts: true });
-                context.subscriptions?.push(panel);
-                return panel.webview;
-              },
+            const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, { enableScripts: true });
+            context.subscriptions?.push(panel);
+            const listener = await openConversation({
+              history, credentials, providers: service, chatEndpoints, selections,
+              openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
+              webview: panel.webview,
             });
-            if (listener) context.subscriptions?.push(listener);
+            context.subscriptions?.push(listener);
           } catch {
             void vscode.window.showErrorMessage("No se pudo abrir la conversación.");
           }
