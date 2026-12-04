@@ -1,9 +1,21 @@
 {
-  "extends": "../tsconfig.json",
   "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "lib": ["ES2022"],
     "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
     "rootDir": ".",
-    "noEmit": true
+    "outDir": "out",
+    "sourceMap": true
   },
-  "include": ["."]
+  "include": ["."],
+  "exclude": ["out", "node_modules", "vitest.config.ts"]
 }

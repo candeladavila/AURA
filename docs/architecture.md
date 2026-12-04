@@ -37,9 +37,11 @@ AURA/
 │   ├── ui/                 # Diseño de las vistas de la extensión
 │   ├── backend/            # Modelo de datos del backend de cuentas
 │   └── adr/                # Decisiones de arquitectura
-├── backend/                # Backend de cuentas (ADR-002), fuera del paquete de la extensión
+├── backend/                # Backend de cuentas (ADR-002), paquete npm propio (ADR-010)
 │   ├── compose.yaml        # PostgreSQL local con las migraciones aplicadas
-│   └── db/migrations/      # Esquema de usuarios y sesiones, en SQL
+│   ├── db/migrations/      # Esquema de usuarios y sesiones, en SQL
+│   ├── src/                # API: registro, inicio y cierre de sesión, solo por HTTPS
+│   └── test/               # Base de datos en memoria para las pruebas
 └── src/
     ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
@@ -58,7 +60,7 @@ Módulos lógicos que se desprenden de los requisitos. No tienen por qué ser pr
 
 Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Valida contraseñas y unicidad de correo (RNF-04), exige sesión activa en operaciones críticas (RNF-05) y garantiza que la baja no deja datos huérfanos sin anonimizar (RNF-06).
 
-Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. Generar el hash corresponde al módulo de gestión de usuarios.
+Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. La [API](backend/api-cuentas.md) (Fastify) genera el hash con argon2id, abre sesiones con tokens de 60 minutos de los que solo guarda el SHA-256 y solo se sirve por HTTPS. Sus logs no incluyen cuerpos, cabeceras ni detalles de error.
 
 ### Proveedores y modelos
 
