@@ -7,6 +7,7 @@ import { httpsTransport } from "./httpsTransport";
 let server: Server;
 let cert: string;
 let base: string;
+let lastHeaders: import("node:http").IncomingHttpHeaders | undefined;
 const received: { method: string | undefined; url: string | undefined; authorization: string | undefined; body: string }[] = [];
 
 beforeAll(async () => {
@@ -16,6 +17,7 @@ beforeAll(async () => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
+      lastHeaders = request.headers;
       received.push({ method: request.method, url: request.url, authorization: request.headers.authorization, body });
       if (request.url === "/auth/logout") {
         response.writeHead(204).end();
@@ -60,5 +62,21 @@ describe("transporte HTTPS", () => {
 
   it("rechaza un certificado en el que no confía", async () => {
     await expect(httpsTransport()({ method: "GET", url: new URL("/auth/me", base), headers: {} })).rejects.toThrow();
+  });
+});
+
+describe("cabeceras del cuerpo (revisión de la #100)", () => {
+  it("envía content-length y no fragmenta el cuerpo", async () => {
+    const body = '{"email":"ada@example.com","password":"contraseña-inventada"}';
+
+    await httpsTransport({ ca: cert })({
+      method: "POST",
+      url: new URL("/auth/register", base),
+      headers: { "content-type": "application/json" },
+      body,
+    });
+
+    expect(lastHeaders?.["content-length"]).toBe(String(Buffer.byteLength(body)));
+    expect(lastHeaders?.["transfer-encoding"]).toBeUndefined();
   });
 });
