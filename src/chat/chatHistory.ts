@@ -26,13 +26,13 @@ export class ChatHistory {
   }
 
   async savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
-    const { message } = await this.prepareRequest(chatId, text);
+    const { detections: _detections, ...message } = await this.savePromptWithDetections(chatId, text);
     return message;
   }
 
-  /** Guarda el prompt enmascarado y devuelve también los metadatos de sus detecciones, sin valores originales. */
-  prepareRequest(chatId: string, text: string): Promise<{
-    message: Message & { requestId: string };
+  /** Como `savePrompt`, y devuelve también los metadatos de sus detecciones, sin valores originales. */
+  savePromptWithDetections(chatId: string, text: string): Promise<Message & {
+    requestId: string;
     detections: DetectionMetadata[];
   }> {
     return this.run(async () => {
@@ -41,7 +41,7 @@ export class ChatHistory {
       await this.discardExpiredMapping(chat);
       const { requestId, content, detections } = await this.secretMaps.maskPrompt(chatId, text);
       const message = await this.database.appendMessage(chatId, { role: "user", content, requestId });
-      return { message: { ...message, requestId }, detections };
+      return { ...message, requestId, detections };
     });
   }
 

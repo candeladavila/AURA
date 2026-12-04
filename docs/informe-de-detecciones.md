@@ -140,7 +140,7 @@ La [prueba de contrato](../src/chat/detectionReport.test.ts) usa la salida real 
 
 ## Adjuntar el informe a la respuesta en HU10-T04
 
-[`ChatHistory.prepareRequest`](../src/chat/chatHistory.ts) guarda el prompt enmascarado y devuelve sus metadatos de detección, que se conservan con la petición pendiente para que un reintento muestre el mismo informe. Tras guardar la respuesta, [`sendConversation`](../src/chat/conversation.ts) genera el informe con la hora de ese guardado como última actividad del chat y lo entrega por `onReport` solo si hay alguna detección. La vista lo envía en el mensaje `reply` y la webview pinta la alerta según el [diseño de HU10-T03](ui/hu10-alerta-detecciones.md).
+[`ChatHistory.savePromptWithDetections`](../src/chat/chatHistory.ts) guarda el prompt enmascarado y devuelve sus metadatos de detección, que se conservan con la petición pendiente para que un reintento muestre el mismo informe. Tras guardar la respuesta, [`sendConversation`](../src/chat/conversation.ts) genera el informe con la hora de ese guardado como última actividad del chat y lo entrega por `onReport` solo si hay alguna detección. La vista lo envía en el mensaje `reply` y la webview pinta la alerta según el [diseño de HU10-T03](ui/hu10-alerta-detecciones.md).
 
 ## Acuerdo
 

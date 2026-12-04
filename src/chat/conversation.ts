@@ -17,7 +17,7 @@ export async function sendConversation(options: {
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
 }): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
-  const prompt = options.preparedPrompt ?? await prepare(options.history, options.chatId, options.text);
+  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text);
   options.onPrepared?.(prompt);
   let reply: string;
   try {
@@ -31,9 +31,4 @@ export async function sendConversation(options: {
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
   const displayed = await options.history.getMessagesForDisplay(options.chatId);
   return { ok: true, reply: displayed.find((message) => message.id === saved.id)?.content ?? saved.content };
-}
-
-async function prepare(history: ChatHistory, chatId: string, text: string): Promise<PreparedPrompt> {
-  const { message: { content, requestId }, detections } = await history.prepareRequest(chatId, text);
-  return { content, requestId, detections };
 }
