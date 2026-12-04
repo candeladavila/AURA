@@ -261,3 +261,40 @@ it("HU10-T04: acompaña la respuesta con el informe de detecciones sin el valor 
     vi.useRealTimers();
   }
 });
+
+it("HU10-T04: acompaña con el informe la respuesta de un reintento", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  let receive: ((message: unknown) => Promise<void>) | undefined;
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const webview = {
+    html: "", postMessage,
+    onDidReceiveMessage: (listener: (message: unknown) => Promise<void>) => { receive = listener; return { dispose() {} }; },
+  };
+  await view.openConversation({ history, model: "modelo-simulado", webview,
+    provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+    credentials: { getApiKey: async () => "clave-ficticia" } });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" }).reply(503, {});
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  const fakeSecret = "AKIA" + "EXAMPLE000000000";
+
+  await receive?.({ type: "send", text: `AWS=${fakeSecret}` });
+  await receive?.({ type: "retry" });
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "reply", text: "Respuesta",
+    report: expect.objectContaining({
+      detections: [expect.objectContaining({ type: "aws-access-key-id", location: { line: 1, column: 5 } })],
+    }),
+  });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain(fakeSecret);
+  provider.assertNoPendingInterceptors();
+});
