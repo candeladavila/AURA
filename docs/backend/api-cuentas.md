@@ -56,7 +56,7 @@ Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
 ### `GET /auth/me`
 
-Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. La extensión lo usa para saber si su token sigue siendo válido.
+Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia; la extensión todavía no la usa.
 
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
@@ -111,7 +111,9 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)).
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
-- El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda, y una sesión caducada se considera cerrada.
+- El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
+- Una sesión caducada o un valor dañado en `aura.session` se tratan como «sin sesión» y se borran al iniciar o cerrar sesión. Cerrar sesión sin una sesión vigente avisa de que no hay ninguna abierta.
+- Si se inicia sesión con otra ya abierta, la anterior se revoca en el backend después de abrir la nueva; si el nuevo inicio falla, se conserva la anterior.
 - Tras `mkcert -install`, VS Code confía en el certificado del backend sin configurar nada más. El transporte se elige según la versión de VS Code ([`selectTransport.ts`](../../src/account/selectTransport.ts)), porque ninguno de los dos funciona en todas:
 
   | VS Code | Transporte | Por qué no el otro |
