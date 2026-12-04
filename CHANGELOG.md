@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU01-T03 (#61). Verificación de la sesión: `GET /auth/me` y el pre-handler `requireSession` rechazan tokens caducados, cerrados o inventados. En la extensión, comandos para crear cuenta, iniciar y cerrar sesión, con el token cifrado en `SecretStorage`, que se borra al cerrar sesión o al caducar (RF-02, RNF-02, RNF-05).
 - P10 (#97): informe comparativo, modelos de seguridad y experimentos reproducibles sobre HU10-T02 (#72) en docs/practicas/p10.
 - HU01-T02 (#60). API del backend de cuentas con registro, inicio y cierre de sesión: contraseñas con argon2id, tokens de 60 minutos de los que solo se guarda el SHA-256, el mismo error para correo inexistente y contraseña incorrecta, servidor solo por HTTPS y logs sin contraseñas, tokens ni detalles de PostgreSQL. Contrato en `docs/backend/api-cuentas.md` (RF-01, RF-02, RNF-02, RNF-03).
 - ADR-010: el backend de cuentas es un paquete npm propio en `backend/`, verificado también por la CI.

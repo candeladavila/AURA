@@ -39,6 +39,8 @@ npm run check
 npm run compile
 ```
 
+Para usar una cuenta, arranca el backend y ejecuta **AURA: Crear cuenta** e **AURA: Iniciar sesión** desde la paleta de comandos ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+
 El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
 
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).

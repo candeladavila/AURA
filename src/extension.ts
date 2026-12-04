@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type * as vscode from "vscode";
+import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
 import { openConfiguredConversation, registerConversationView } from "./chat/conversationView";
@@ -34,6 +35,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     // El módulo `vscode` solo existe para `require` dentro de VS Code: un `import()` dinámico falla
     // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
     const vscode: typeof import("vscode") = require("vscode");
+    context.subscriptions.push(...registerAccountCommands(vscode, context.secrets));
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({
         secrets: context.secrets,
