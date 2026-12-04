@@ -30,12 +30,25 @@ export interface ConversationSession extends ConversationDeps {
   pending?: PreparedPrompt | undefined;
   /** Pareja mostrada en el selector. La inicial cuenta como elegida aunque el usuario no la haya cambiado. */
   shown?: ModelPair | undefined;
+  /** Última lista de parejas que se pudo leer. */
+  lastOptions?: PairOption[] | undefined;
 }
 
 const auto = { enabled: false, reason: "Disponible próximamente" };
 
 async function readOptions(session: ConversationSession): Promise<PairOption[]> {
-  return listPairOptions(await session.providers.listProviders(), session.chatEndpoints);
+  const options = listPairOptions(await session.providers.listProviders(), session.chatEndpoints);
+  session.lastOptions = options;
+  return options;
+}
+
+/** Lista para el selector. Si no se pueden leer los proveedores, usa la última leída para no dejarlo cargando. */
+async function readOptionsForList(session: ConversationSession): Promise<PairOption[]> {
+  try {
+    return await readOptions(session);
+  } catch {
+    return session.lastOptions ?? [];
+  }
 }
 
 async function postSelection(session: ConversationSession, options: PairOption[], keepSelection = true): Promise<void> {
@@ -89,10 +102,10 @@ export async function handleConversationMessage(message: unknown, session: Conve
   if (!parsed) return;
   switch (parsed.type) {
     case "ready":
-      await postSelection(session, await readOptions(session));
+      await postSelection(session, await readOptionsForList(session));
       return;
     case "select": {
-      const options = await readOptions(session);
+      const options = await readOptionsForList(session);
       if (isAvailablePair(parsed, options)) await session.selections.remember(session.chatId, parsed);
       await postSelection(session, options);
       return;
@@ -158,6 +171,6 @@ export async function openConversation(options: ConversationDeps & {
   });
   return {
     dispose: () => listener.dispose(),
-    refresh: async () => { await postSelection(session, await readOptions(session)); },
+    refresh: async () => { await postSelection(session, await readOptionsForList(session)); },
   };
 }
