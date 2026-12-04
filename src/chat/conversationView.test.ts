@@ -367,6 +367,27 @@ it("deja la selección vacía si la pareja del chat ya no está disponible", asy
   expect(postMessage.mock.calls[0]?.[0]).not.toHaveProperty("selected");
 });
 
+it("al no estar disponible la pareja, vuelve a enviar la lista sin pareja elegida antes del aviso", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const providers = [simulated, { ...simulated, id: "otro", name: "Otro" }];
+  const deps = conversationDeps(providers, { ...endpoints, otro: "https://otro.invalid/chat" });
+  await view.openConversation({ ...deps, history, webview });
+  await receive({ type: "select", providerId: "otro", model: "modelo-simulado" });
+  providers[1] = { ...simulated, id: "otro", name: "Otro", status: "invalid" };
+  postMessage.mockClear();
+
+  await receive({ type: "send", text: "Hola", providerId: "otro", model: "modelo-simulado" });
+
+  expect(postedTypes(postMessage)).toEqual(["selection", "unavailable"]);
+  const [selection] = postMessage.mock.calls[0] ?? [];
+  expect(selection).not.toHaveProperty("selected");
+  expect(selection).toMatchObject({ pairs: [
+    { providerId: "simulado", available: true },
+    { providerId: "otro", available: false },
+  ] });
+});
+
 it("abre la vista de proveedores cuando la webview lo pide", async () => {
   const history = await activateWithSecrets();
   const { webview, receive } = fakeWebview();
