@@ -141,3 +141,35 @@ describe("sesión guardada dañada (revisión de la #100)", () => {
     expect(secrets.entries.size).toBe(0);
   });
 });
+
+describe("iniciar sesión con una sesión ya abierta (revisión de la #100)", () => {
+  const NEW_TOKEN = "token-inventado-nuevo-11111111111111111111111";
+
+  it("revoca la sesión anterior en el backend después de abrir la nueva", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.login.mockResolvedValueOnce({ token: NEW_TOKEN, expiresAt: "2026-12-04T11:30:00.000Z" });
+
+    await session.login("ada@example.com", PASSWORD);
+
+    expect(api.logout).toHaveBeenCalledWith(TOKEN);
+    await expect(session.currentToken()).resolves.toBe(NEW_TOKEN);
+  });
+
+  it("si el nuevo inicio de sesión falla, conserva la sesión anterior", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.login.mockRejectedValueOnce(new AccountApiError(401, "Correo o contraseña incorrectos."));
+
+    await expect(session.login("ada@example.com", "otra-contraseña-inventada")).rejects.toMatchObject({ status: 401 });
+    expect(api.logout).not.toHaveBeenCalled();
+    await expect(session.currentToken()).resolves.toBe(TOKEN);
+  });
+
+  it("si revocar la anterior falla, la nueva sesión queda guardada igualmente", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.login.mockResolvedValueOnce({ token: NEW_TOKEN, expiresAt: "2026-12-04T11:30:00.000Z" });
+    api.logout.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await expect(session.login("ada@example.com", PASSWORD)).resolves.toBeUndefined();
+    await expect(session.currentToken()).resolves.toBe(NEW_TOKEN);
+  });
+});
