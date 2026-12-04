@@ -25,7 +25,7 @@ export interface ResolvedPair {
   readonly level?: RoutingLevel;
 }
 
-function samePair(left: ModelPair, right: ModelPair): boolean {
+export function samePair(left: ModelPair, right: ModelPair): boolean {
   return left.providerId === right.providerId && left.model === right.model;
 }
 

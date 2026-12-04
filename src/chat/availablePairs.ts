@@ -1,5 +1,5 @@
 import type { ProviderView } from "../providers/providersService";
-import type { ModelPair } from "./pairChooser";
+import { samePair, type ModelPair } from "./pairChooser";
 
 /** Opción del selector: una pareja de proveedor y modelo, con su disponibilidad. */
 export interface PairOption extends ModelPair {
@@ -27,4 +27,9 @@ function toOption(provider: ProviderView, model: string): PairOption {
   const option = { providerId: provider.id, providerName: provider.name, model };
   if (provider.status === "invalid") return { ...option, available: false, reason: invalidKeyReason };
   return { ...option, available: true };
+}
+
+/** Indica si la pareja está entre las opciones que se pueden elegir. */
+export function isAvailablePair(pair: ModelPair, options: readonly PairOption[]): boolean {
+  return options.some((option) => option.available && samePair(option, pair));
 }

@@ -1,6 +1,6 @@
 import type { Memento } from "vscode";
 import type { ChatHistory } from "./chatHistory";
-import type { PairOption } from "./availablePairs";
+import { isAvailablePair, type PairOption } from "./availablePairs";
 import type { ModelPair } from "./pairChooser";
 
 const selectionsKey = "aura.chat.selections";
@@ -14,10 +14,6 @@ function toPair(value: unknown): ModelPair | undefined {
   const model: unknown = Reflect.get(value, "model");
   if (typeof providerId !== "string" || typeof model !== "string") return undefined;
   return { providerId, model };
-}
-
-function isAvailable(pair: ModelPair, available: readonly PairOption[]): boolean {
-  return available.some((option) => option.providerId === pair.providerId && option.model === pair.model);
 }
 
 /** Pareja elegida en cada chat, guardada en `globalState` solo con el proveedor y el modelo. */
@@ -44,9 +40,8 @@ export class ChatSelections {
 
   /** Pareja con la que empieza el chat. */
   initialPair(chatId: string, options: readonly PairOption[]): ModelPair | undefined {
-    const available = options.filter((option) => option.available);
-    const candidates = [this.get(chatId), toPair(this.state.get(lastSelectionKey)), ...available];
-    const chosen = candidates.find((pair) => pair !== undefined && isAvailable(pair, available));
+    const candidates = [this.get(chatId), toPair(this.state.get(lastSelectionKey)), ...options];
+    const chosen = candidates.find((pair) => pair !== undefined && isAvailablePair(pair, options));
     if (!chosen) return undefined;
     return { providerId: chosen.providerId, model: chosen.model };
   }

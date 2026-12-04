@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { ProviderView } from "../providers/providersService";
-import { conversationHtml } from "./conversationHtml";
-import { listPairOptions, type PairOption } from "./availablePairs";
+import { isAvailablePair, listPairOptions, type PairOption } from "./availablePairs";
 import type { ChatSelections } from "./chatSelections";
 import { sendConversation } from "./conversation";
+import { conversationHtml } from "./conversationHtml";
 import type { ModelPair } from "./pairChooser";
 import { parseSelectorMessage } from "./selectorMessages";
 
@@ -29,21 +29,13 @@ export interface ConversationSession extends ConversationDeps {
 
 const auto = { enabled: false, reason: "Disponible próximamente" };
 
-function samePair(left: ModelPair, right: ModelPair): boolean {
-  return left.providerId === right.providerId && left.model === right.model;
-}
-
 async function readOptions(session: ConversationSession): Promise<PairOption[]> {
   return listPairOptions(await session.providers.listProviders(), session.chatEndpoints);
 }
 
-function isAvailable(pair: ModelPair, options: readonly PairOption[]): boolean {
-  return options.some((option) => option.available && samePair(option, pair));
-}
-
 async function postSelection(session: ConversationSession, options: PairOption[], keepSelection = true): Promise<void> {
   const remembered = session.selections.get(session.chatId);
-  const selected = !keepSelection || (remembered && !isAvailable(remembered, options))
+  const selected = !keepSelection || (remembered && !isAvailablePair(remembered, options))
     ? undefined
     : session.selections.initialPair(session.chatId, options);
   await session.postMessage({ type: "selection", pairs: options, ...(selected ? { selected } : {}), auto });
@@ -53,7 +45,7 @@ async function postSelection(session: ConversationSession, options: PairOption[]
 async function resolvePair(session: ConversationSession, pair: ModelPair): Promise<SendOptions["provider"] | undefined> {
   const options = await readOptions(session);
   const address = session.chatEndpoints[pair.providerId];
-  if (!isAvailable(pair, options) || address === undefined) {
+  if (!isAvailablePair(pair, options) || address === undefined) {
     const name = options.find((option) => option.providerId === pair.providerId)?.providerName ?? pair.providerId;
     await postSelection(session, options, false);
     await session.postMessage({
@@ -91,7 +83,7 @@ export async function handleConversationMessage(message: unknown, session: Conve
       return;
     case "select": {
       const options = await readOptions(session);
-      if (isAvailable(parsed, options)) await session.selections.remember(session.chatId, parsed);
+      if (isAvailablePair(parsed, options)) await session.selections.remember(session.chatId, parsed);
       await postSelection(session, options);
       return;
     }
