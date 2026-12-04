@@ -98,3 +98,12 @@ it("HU10-T04: resume en singular una sola detección", async () => {
   expect(alert?.querySelector("summary")?.textContent?.trim()).toBe("AURA ocultó 1 dato sensible antes de enviar");
   expect(alert?.querySelectorAll("tbody tr")).toHaveLength(1);
 });
+
+it("HU10-T04: no muestra alerta si la respuesta no trae detecciones", async () => {
+  const page = await load();
+  page.receive({ type: "reply", text: "Sin informe" });
+  page.receive({ type: "reply", text: "Informe vacío", report: { ...report, detections: [] } });
+
+  const messages = [...page.document.getElementById("messages")?.children ?? []];
+  expect(messages.map((element) => element.textContent)).toEqual(["Sin informe", "Informe vacío"]);
+});
