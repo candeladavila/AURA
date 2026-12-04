@@ -21,7 +21,7 @@ async function checkWithoutLeaks(run: () => Promise<ConnectionResult>): Promise<
 
 describe("contrato entre la comprobación de conectividad (HU09-T05) y el servicio de proveedores (HU09-T03)", () => {
   it("solo declara comprobables los proveedores con dirección de comprobación conocida", () => {
-    expect(checkableProviders).toEqual(["openai", "groq"]);
+    expect(checkableProviders).toEqual(["openai", "groq", "deepseek"]);
   });
 
   it("comprueba OpenAI contra su listado de modelos con la clave como Bearer", async () => {
@@ -44,6 +44,18 @@ describe("contrato entre la comprobación de conectividad (HU09-T05) y el servic
     expect(result).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       new URL("https://api.groq.com/openai/v1/models"),
+      expect.objectContaining({ redirect: "error", headers: { Authorization: `Bearer ${fakeKey}` } }),
+    );
+  });
+
+  it("comprueba DeepSeek contra su listado de modelos con la clave como Bearer", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const result = await checkWithoutLeaks(() => createConnectionChecker()("deepseek", fakeKey));
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      new URL("https://api.deepseek.com/models"),
       expect.objectContaining({ redirect: "error", headers: { Authorization: `Bearer ${fakeKey}` } }),
     );
   });
