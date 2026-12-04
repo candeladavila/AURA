@@ -69,7 +69,7 @@ CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-
 
 [`ProvidersService`](../src/providers/providersService.ts) implementa el CRUD de HU09-T03 sobre `globalState` (`aura.providers`). El catálogo incluye OpenAI, Anthropic y Gemini. El alta y el cambio de clave delegan la comprobación de conectividad antes de escribir, y la edición de modelos comprueba que la selección pertenezca al catálogo sin repetir la comprobación de la clave. El listado solo consulta `getMaskedApiKey`. Si una escritura de configuración falla tras cambiar una clave, el servicio intenta restaurar ambos almacenes y comunica cualquier fallo de restauración con mensajes fijos.
 
-El servicio recibe el almacén de credenciales y la comprobación de conectividad como dependencias. La [prueba de contrato](../src/providers/providersService.test.ts) usa dobles de ambos y de `globalState`. El ensamblaje con el almacén de HU09-T04 y la interfaz de HU09-T07 queda para la integración.
+El servicio recibe el almacén de credenciales y la comprobación de conectividad como dependencias. La [prueba de contrato](../src/providers/connectivityAdapter.test.ts) comprueba el adaptador y el transporte con `fetch` simulado. La comprobación usa los listados de modelos de OpenAI, Anthropic, Gemini, Groq y DeepSeek por HTTPS, sin redirecciones: Anthropic usa `x-api-key` y su versión de API, Gemini `x-goog-api-key`, y los demás autorización Bearer. No incluye claves en resultados ni errores. El catálogo actual ofrece OpenAI, Anthropic y Gemini; Groq y DeepSeek dependen de HU09-T09 (#85).
 
 ### Enmascaramiento de secretos
 
