@@ -44,11 +44,13 @@ function refresh() { model.disabled = busy || pairs.length === 0; send.disabled 
 function showNotice(text, withConfigure) { notice.textContent = text; configure.hidden = !withConfigure; }
 function updateNotice() {
   const unavailable = pairs.filter((pair) => !pair.available);
+  const reason = unavailable.length > 0
+    ? [...new Set(unavailable.map((pair) => pair.providerName))].join(', ') + ': clave inválida, revísala en Proveedores.'
+    : '';
   if (pairs.length === 0) showNotice('Todavía no has configurado ningún proveedor de IA.', true);
   else if (unavailable.length === pairs.length) showNotice('Ninguno de tus proveedores está disponible. Revisa sus claves en Proveedores.', true);
-  else if (!selected) showNotice('El modelo que tenías elegido ya no está disponible. Elige otro.', false);
-  else if (unavailable.length > 0) showNotice([...new Set(unavailable.map((pair) => pair.providerName))].join(', ') + ': clave inválida, revísala en Proveedores.', true);
-  else showNotice('', false);
+  else if (!selected) showNotice(['El modelo que tenías elegido ya no está disponible. Elige otro.', reason].filter(Boolean).join(' '), reason !== '');
+  else showNotice(reason, reason !== '');
 }
 function option(text, value, disabled) { const item = document.createElement('option'); item.textContent = text; item.value = value; item.disabled = disabled; return item; }
 function render(data) {
