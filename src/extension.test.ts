@@ -46,3 +46,17 @@ it("libera la escucha de la conversación al cerrar el panel", async () => {
   panel.dispose();
   expect(listener.dispose).toHaveBeenCalledOnce();
 });
+
+it("libera la escucha si el panel se cierra mientras se abre la conversación", async () => {
+  const panel = fakePanel();
+  const listener = { dispose: vi.fn() };
+  let finishOpening: (value: { dispose(): unknown }) => void = () => {};
+  const opening = new Promise<{ dispose(): unknown }>((resolve) => { finishOpening = resolve; });
+
+  const done = openPanel()(() => panel, () => opening, vi.fn());
+  panel.dispose();
+  finishOpening(listener);
+  await done;
+
+  expect(listener.dispose).toHaveBeenCalledOnce();
+});
