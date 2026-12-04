@@ -113,7 +113,7 @@ La lista se vuelve a leer al abrir la conversación, cuando el panel vuelve a es
 | Sin proveedores configurados | Desactivado | Desactivado | M-01, con el botón **Configurar proveedores** |
 | Todos los proveedores con la clave inválida | Activo, todas las opciones en gris | Desactivado | M-04, con el botón **Configurar proveedores** |
 | La pareja elegida dejó de estar disponible | Activo, sin selección | Desactivado hasta elegir otra | M-03 |
-| Pareja no disponible al enviar | Activo | Activo | M-02; el campo conserva el texto |
+| Pareja no disponible al enviar | Activo | Desactivado hasta elegir otra | M-02; el campo conserva el texto |
 | Enviando | Desactivado | Desactivado | Estado de envío en la conversación |
 | Fallo al enviar | Activo | Activo | Error fijo del envío y **Reintentar** |
 | Modo Auto (antes de HU12) | Opción **Auto** desactivada | — | «Disponible próximamente» |

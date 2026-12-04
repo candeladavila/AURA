@@ -11,6 +11,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Added
 
 - HU05-T01 (#62): propuesta de estrategia de optimización local y medición de calidad y tokens, con ADR-011 propuesto (RF-10, RNF-01 y RNF-12).
+- HU07-T02 (#69). Selector de modo, proveedor y modelo en el compositor de la conversación: lista los proveedores configurados con clave y dirección de chat, muestra en gris y con su motivo los que tienen la clave inválida, comprueba la pareja antes de cada envío y reintento sin perder el texto y recuerda la pareja de cada chat en `globalState`. El modo automático aparece desactivado hasta HU12, con su enganche preparado (RF-07, RNF-09, RNF-10).
 - HU01-T03 (#61). Verificación de la sesión: `GET /auth/me` y el pre-handler `requireSession` rechazan tokens caducados, cerrados o inventados. En la extensión, comandos para crear cuenta, iniciar y cerrar sesión, con el token cifrado en `SecretStorage`, que se borra al cerrar sesión o al caducar (RF-02, RNF-02, RNF-05).
 - P10 (#97): informe comparativo, modelos de seguridad y experimentos reproducibles sobre HU10-T02 (#72) en docs/practicas/p10.
 - HU01-T02 (#60). API del backend de cuentas con registro, inicio y cierre de sesión: contraseñas con argon2id, tokens de 60 minutos de los que solo se guarda el SHA-256, el mismo error para correo inexistente y contraseña incorrecta, servidor solo por HTTPS y logs sin contraseñas, tokens ni detalles de PostgreSQL. Contrato en `docs/backend/api-cuentas.md` (RF-01, RF-02, RNF-02, RNF-03).
@@ -53,6 +54,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Changed
 
+- «AURA: Abrir chat» abre la conversación directamente, sin la lista previa de modelos: la pareja se elige en el compositor (HU07-T02).
 - ADR-002 pasa a `Aceptado`: el backend de cuentas se despliega en local con Docker Compose.
 - Instrucciones para agentes: proceso de desarrollo (TDD obligatorio, integración por `develop`, Definition of Done, trazabilidad con ClickUp y reglas de diseño) y reglas sobre el tratamiento local de secretos y el mapeo en memoria.
 - Guía de contribución: las ramas de trabajo salen de `develop` y se integran en ella; `develop` contiene solo cambios que funcionan y `main` solo versiones finales, que llegan desde `develop` siguiendo el proceso de publicación de versiones.

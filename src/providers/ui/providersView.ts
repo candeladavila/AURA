@@ -23,6 +23,8 @@ export interface ProvidersViewDeps {
   service: Pick<ProvidersService,
     "listCatalog" | "listProviders" | "addProvider" | "updateApiKey" | "updateModels" | "deleteProvider" | "testConnection">;
   checkableProviders: readonly string[];
+  /** Se llama cada vez que cambian los proveedores, para que otras vistas (la conversación) los vuelvan a leer. */
+  onProvidersChanged?: () => void;
   /** Flujos de la vista; se pueden sustituir en las pruebas. */
   flows?: {
     add(deps: AddProviderDeps): Promise<void>;
@@ -50,7 +52,10 @@ export function registerProvidersView(host: ProvidersViewHost, deps: ProvidersVi
   });
 
   let listeners: Array<() => void> = [];
-  const refresh = () => { for (const listener of [...listeners]) listener(); };
+  const refresh = () => {
+    for (const listener of [...listeners]) listener();
+    deps.onProvidersChanged?.();
+  };
   const treeDataProvider = {
     onDidChangeTreeData: (listener: () => void) => {
       listeners.push(listener);
