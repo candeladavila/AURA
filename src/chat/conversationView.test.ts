@@ -211,3 +211,53 @@ it("no ofrece reintento si no se pudo guardar el prompt", async () => {
   await receive?.({ type: "send", text: "Hola" });
   expect(postMessage).toHaveBeenCalledWith({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
 });
+
+it("HU10-T04: acompaña la respuesta con el informe de detecciones sin el valor original", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-02T15:30:00.000Z"));
+  try {
+    const secrets = new Map<string, string>();
+    const history = await activate({
+      globalStorageUri: { fsPath: directory },
+      secrets: {
+        get: async (key) => secrets.get(key),
+        store: async (key, value) => { secrets.set(key, value); },
+        delete: async (key) => { secrets.delete(key); },
+      },
+    });
+    const chat = await history.createChat("Prueba");
+    const fakeSecret = "AKIA" + "EXAMPLE000000000";
+    let marker = "";
+    provider.get("https://proveedor.invalid").intercept({
+      path: "/chat", method: "POST",
+      body: (body) => { marker = /<SECRET_[^>]+>/.exec(body)?.[0] ?? ""; return true; },
+    }).reply(200, { choices: [{ message: { content: "Usa variables de entorno." } }] });
+    const postMessage = vi.fn(async (_message: unknown) => true);
+
+    await view.handleConversationMessage({ type: "send", text: `Revisa:\nAWS=${fakeSecret}` }, {
+      history, chatId: chat.id, model: "modelo-simulado",
+      provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+      credentials: { getApiKey: async () => "clave-ficticia" }, postMessage,
+    });
+
+    expect(marker).toMatch(/^<SECRET_[0-9a-f-]{36}_1>$/);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: "reply",
+      text: "Usa variables de entorno.",
+      report: {
+        requestId: marker.slice("<SECRET_".length, -"_1>".length),
+        recoverableUntil: "2027-01-01T15:30:00.000Z",
+        detections: [{
+          type: "aws-access-key-id",
+          typeLabel: "ID de clave de acceso de AWS",
+          location: { line: 2, column: 5 },
+          marker,
+        }],
+      },
+    });
+    expect(JSON.stringify(postMessage.mock.calls)).not.toContain(fakeSecret);
+    provider.assertNoPendingInterceptors();
+  } finally {
+    vi.useRealTimers();
+  }
+});
