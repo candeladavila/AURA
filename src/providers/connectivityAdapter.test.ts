@@ -91,6 +91,15 @@ describe("contrato entre la comprobación de conectividad (HU09-T05) y el servic
       .toEqual({ ok: false, reason: "invalid-key" });
   });
 
+  it("reconoce una clave de Gemini inválida cuando devuelve HTTP 400 con API_KEY_INVALID", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({
+      error: { message: fakeKey, details: [{ reason: "API_KEY_INVALID" }] },
+    }), { status: 400 }));
+
+    expect(await checkWithoutLeaks(() => createConnectionChecker()("gemini", fakeKey)))
+      .toEqual({ ok: false, reason: "invalid-key" });
+  });
+
   it("traduce un error del proveedor (HTTP 503) a provider-error", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 503 }));
 
