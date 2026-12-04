@@ -31,7 +31,7 @@ describe("sin fugas del token ni de la contraseña (CP-09)", () => {
     ];
     const transport = vi.fn(async () => answers.shift() ?? Promise.reject(new Error(`ECONNRESET Bearer ${TOKEN}`)));
     const client = new AccountClient("https://localhost:8443", transport);
-    const session = new AccountSession({ api: client, secrets: secretsInMemory() });
+    const session = new AccountSession({ api: client, secrets: secretsInMemory(), origin: client.origin });
     const errors: unknown[] = [];
 
     await session.login("ada@example.com", PASSWORD);

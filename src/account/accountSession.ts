@@ -12,7 +12,7 @@ export class AccountSession {
   private readonly secrets: SecretStorageLike;
   private readonly now: () => Date;
 
-  constructor(options: { api: AccountApi; secrets: SecretStorageLike; now?: () => Date }) {
+  constructor(options: { api: AccountApi; secrets: SecretStorageLike; origin?: string; now?: () => Date }) {
     this.api = options.api;
     this.secrets = options.secrets;
     this.now = options.now ?? (() => new Date());

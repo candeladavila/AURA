@@ -114,3 +114,18 @@ describe("respuesta correcta sin el cuerpo esperado", () => {
     });
   });
 });
+
+describe("origen y fecha de caducidad (revisión de la #100)", () => {
+  it("expone el origen HTTPS del servidor de cuentas", () => {
+    expect(new AccountClient("https://localhost:8443/ruta/", vi.fn()).origin).toBe("https://localhost:8443");
+  });
+
+  it("rechaza un inicio de sesión cuya caducidad no es una fecha válida", async () => {
+    const { client } = clientAnswering(200, { token: TOKEN, expiresAt: "no-es-una-fecha" });
+
+    await expect(client.login("ada@example.com", PASSWORD)).rejects.toMatchObject({
+      name: "AccountApiError",
+      message: "El servidor de cuentas ha devuelto una respuesta no válida.",
+    });
+  });
+});

@@ -61,6 +61,11 @@ export class AccountClient {
     this.baseUrl = url;
   }
 
+  /** Origen HTTPS del servidor de cuentas, por ejemplo `https://localhost:8443`. */
+  get origin(): string {
+    return "";
+  }
+
   async register(user: NewAccount): Promise<Account> {
     return expected(await this.send<Account>("POST", "/auth/register", {}, user), isAccount);
   }

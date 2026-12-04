@@ -6,6 +6,7 @@ import { AccountSession, type AccountApi, type SecretStorageLike } from "./accou
 const PASSWORD = "contraseña-inventada-segura";
 const TOKEN = "token-inventado-de-prueba-0000000000000000000";
 const NOW = new Date("2026-12-04T10:00:00.000Z");
+const ORIGIN = "https://localhost:8443";
 
 class FakeSecretStorage implements SecretStorageLike {
   readonly entries = new Map<string, string>();
@@ -33,7 +34,7 @@ beforeEach(() => {
     login: vi.fn(async () => ({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" })),
     logout: vi.fn(async () => undefined),
   };
-  session = new AccountSession({ api: api as unknown as AccountApi, secrets, now: () => clock });
+  session = new AccountSession({ api: api as unknown as AccountApi, secrets, origin: ORIGIN, now: () => clock });
 });
 
 describe("iniciar sesión (CP-06)", () => {
@@ -42,7 +43,11 @@ describe("iniciar sesión (CP-06)", () => {
 
     expect(api.login).toHaveBeenCalledWith("ada@example.com", PASSWORD);
     expect([...secrets.entries.keys()]).toEqual(["aura.session"]);
-    expect(JSON.parse(secrets.entries.get("aura.session")!)).toEqual({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" });
+    expect(JSON.parse(secrets.entries.get("aura.session")!)).toEqual({
+      token: TOKEN,
+      expiresAt: "2026-12-04T11:00:00.000Z",
+      origin: ORIGIN,
+    });
     await expect(session.currentToken()).resolves.toBe(TOKEN);
   });
 
@@ -170,5 +175,44 @@ describe("iniciar sesión con una sesión ya abierta (revisión de la #100)", ()
 
     await expect(session.login("ada@example.com", PASSWORD)).resolves.toBeUndefined();
     await expect(session.currentToken()).resolves.toBe(NEW_TOKEN);
+  });
+});
+
+describe("sesión ligada al servidor que la emitió (revisión de la #100)", () => {
+  const OTHER_ORIGIN = "https://otro-servidor.invalid";
+
+  function sessionFor(origin: string) {
+    const otherApi = { register: vi.fn(), login: vi.fn(async () => ({ token: "token-inventado-del-otro-servidor-00000000000", expiresAt: "2026-12-04T11:00:00.000Z" })), logout: vi.fn(async () => undefined) };
+    return { otherApi, other: new AccountSession({ api: otherApi as unknown as AccountApi, secrets, origin, now: () => clock }) };
+  }
+
+  it("cerrar sesión contra otro servidor no le envía el token y borra la sesión local", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    const { other, otherApi } = sessionFor(OTHER_ORIGIN);
+
+    await expect(other.logout()).resolves.toBe(false);
+    expect(otherApi.logout).not.toHaveBeenCalled();
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it("iniciar sesión en otro servidor no le envía el token anterior", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    const { other, otherApi } = sessionFor(OTHER_ORIGIN);
+
+    await other.login("ada@example.com", PASSWORD);
+
+    expect(otherApi.logout).not.toHaveBeenCalled();
+    expect(api.logout).not.toHaveBeenCalled();
+    expect(JSON.parse(secrets.entries.get("aura.session")!).origin).toBe(OTHER_ORIGIN);
+  });
+
+  it.each([
+    ["sin origen (formato anterior)", { token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" }],
+    ["con una fecha no válida", { token: TOKEN, expiresAt: "no-es-una-fecha", origin: ORIGIN }],
+  ])("una sesión guardada %s se trata como dañada y se borra", async (_case, stored) => {
+    secrets.entries.set("aura.session", JSON.stringify(stored));
+
+    await expect(session.currentToken()).resolves.toBeUndefined();
+    expect(secrets.entries.size).toBe(0);
   });
 });
