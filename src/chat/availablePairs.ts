@@ -8,9 +8,23 @@ export interface PairOption extends ModelPair {
   readonly reason?: string;
 }
 
+const invalidKeyReason = "clave inválida, revísala en Proveedores";
+
+/**
+ * Parejas que ofrece el selector: los modelos de cada proveedor configurado con clave guardada y dirección
+ * de chat. Los de clave inválida se ofrecen como no disponibles, con su motivo. Nunca incluye la clave.
+ */
 export function listPairOptions(
-  _providers: readonly ProviderView[],
-  _chatEndpoints: Readonly<Record<string, string>>,
+  providers: readonly ProviderView[],
+  chatEndpoints: Readonly<Record<string, string>>,
 ): PairOption[] {
-  return [];
+  return providers
+    .filter((provider) => provider.maskedApiKey !== undefined && Object.hasOwn(chatEndpoints, provider.id))
+    .flatMap((provider) => provider.models.map((model) => toOption(provider, model)));
+}
+
+function toOption(provider: ProviderView, model: string): PairOption {
+  const option = { providerId: provider.id, providerName: provider.name, model };
+  if (provider.status === "invalid") return { ...option, available: false, reason: invalidKeyReason };
+  return { ...option, available: true };
 }
