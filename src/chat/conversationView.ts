@@ -25,6 +25,8 @@ export interface ConversationSession extends ConversationDeps {
   chatId: string;
   postMessage(message: unknown): PromiseLike<boolean>;
   pending?: PreparedPrompt | undefined;
+  /** Pareja mostrada en el selector. La inicial cuenta como elegida aunque el usuario no la haya cambiado. */
+  shown?: ModelPair | undefined;
 }
 
 const auto = { enabled: false, reason: "Disponible próximamente" };
@@ -34,10 +36,11 @@ async function readOptions(session: ConversationSession): Promise<PairOption[]> 
 }
 
 async function postSelection(session: ConversationSession, options: PairOption[], keepSelection = true): Promise<void> {
-  const remembered = session.selections.get(session.chatId);
-  const selected = !keepSelection || (remembered && !isAvailablePair(remembered, options))
-    ? undefined
-    : session.selections.initialPair(session.chatId, options);
+  const chosen = session.selections.get(session.chatId) ?? session.shown;
+  let selected: ModelPair | undefined;
+  if (keepSelection && chosen) selected = isAvailablePair(chosen, options) ? chosen : undefined;
+  else if (keepSelection) selected = session.selections.initialPair(session.chatId, options);
+  if (selected) session.shown = selected;
   await session.postMessage({ type: "selection", pairs: options, ...(selected ? { selected } : {}), auto });
 }
 
