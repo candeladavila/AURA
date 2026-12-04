@@ -63,7 +63,7 @@ export class AccountClient {
 
   /** Origen HTTPS del servidor de cuentas, por ejemplo `https://localhost:8443`. */
   get origin(): string {
-    return "";
+    return this.baseUrl.origin;
   }
 
   async register(user: NewAccount): Promise<Account> {
@@ -122,9 +122,12 @@ function isAccount(body: unknown): body is Account {
   return isText(account?.id) && isText(account?.email);
 }
 
+/** Texto que representa una fecha válida (Date.parse no devuelve NaN). */
+export const isDateText = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
+
 function isSessionToken(body: unknown): body is SessionToken {
   const session = body as Partial<SessionToken> | undefined;
-  return isText(session?.token) && isText(session?.expiresAt);
+  return isText(session?.token) && isDateText(session?.expiresAt);
 }
 
 /** Una respuesta 2xx sin los datos esperados no se da por buena: así no se guarda una sesión vacía. */

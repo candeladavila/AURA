@@ -22,7 +22,7 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
     const config = vscodeApi.workspace.getConfiguration("aura.accounts");
     try {
       const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
-      return new AccountSession({ api: client, secrets });
+      return new AccountSession({ api: client, secrets, origin: client.origin });
     } catch (error) {
       // Mensaje fijo del cliente: la dirección debe usar HTTPS.
       ui.error((error as Error).message);
