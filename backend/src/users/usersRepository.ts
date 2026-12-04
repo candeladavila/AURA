@@ -80,3 +80,12 @@ export async function findActiveSession(
 export async function revokeSession(db: Queryable, sessionId: string, now: Date): Promise<void> {
   await db.query("UPDATE sessions SET revoked_at = $2 WHERE id = $1", [sessionId, now]);
 }
+
+export async function findUserById(db: Queryable, id: string): Promise<User | undefined> {
+  const { rows } = await db.query<{ id: string; first_name: string; last_name: string; email: string }>(
+    "SELECT id, first_name, last_name, email FROM users WHERE id = $1",
+    [id],
+  );
+  const row = rows[0];
+  return row && { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email };
+}

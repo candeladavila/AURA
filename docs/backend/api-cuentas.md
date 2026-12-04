@@ -54,6 +54,19 @@ Cierra la sesión (RF-02). Lleva la cabecera `Authorization: Bearer <token>` y n
 
 Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
+### `GET /auth/me`
+
+Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia; la extensión todavía no la usa.
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `200` | Sesión activa | `{ "id", "firstName", "lastName", "email" }`, sin la contraseña ni el hash |
+| `401` | Sin cabecera, con otro esquema, con un token que no existe, caducado o ya cerrado | `{ "message": "La sesión no es válida." }` |
+
+### Operaciones que exigen sesión activa
+
+`/auth/logout` y `/auth/me` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06, HU08) deben usarlo también.
+
 ### Errores comunes
 
 | Respuesta | Cuándo | Cuerpo |
@@ -90,5 +103,26 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
    npm run build
    npm start
    ```
+
+> **En Windows**, no selecciones texto en la consola donde corre el backend. Con el modo de edición rápida activado, seleccionar texto congela el proceso en cuanto escribe una línea de log, y las peticiones se quedan esperando hasta que la extensión dice *«No se pudo conectar con el servidor de cuentas.»*. Pulsa `Esc` para quitar la selección, o desactiva *Modo de edición rápida* en las propiedades de la consola.
+
+## Usar la cuenta desde la extensión
+
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)).
+
+- La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
+- El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
+- La sesión guarda también el origen HTTPS del servidor que la emitió. Si cambia `aura.accounts.url`, la sesión anterior se borra en local sin enviar su token al servidor nuevo.
+- Una sesión caducada, con una fecha no válida o con un valor dañado en `aura.session` se trata como «sin sesión» y se borra al iniciar o cerrar sesión. Cerrar sesión sin una sesión vigente avisa de que no hay ninguna abierta.
+- Si se inicia sesión con otra ya abierta, la anterior se revoca en el backend después de abrir la nueva; si el nuevo inicio falla, se conserva la anterior.
+- Tras `mkcert -install`, VS Code confía en el certificado del backend sin configurar nada más. El transporte se elige según la versión de VS Code ([`selectTransport.ts`](../../src/account/selectTransport.ts)), porque ninguno de los dos funciona en todas:
+
+  | VS Code | Transporte | Por qué no el otro |
+  | :--- | :--- | :--- |
+  | Con el ajuste `http.fetchAdditionalSupport` (versiones recientes, por ejemplo 1.149) | `fetch` | En Windows, `node:https` recibe el código de la respuesta pero pierde el cuerpo: otra parte de VS Code lo lee antes. |
+  | Sin ese ajuste (1.95, la versión mínima) | `node:https` | `fetch` no usa los certificados del sistema y rechaza el certificado local. |
+
+  Comprobado en VS Code 1.95 y 1.149 en Linux y en 1.149 en Windows.
+- Si el backend responde correctamente pero sin los datos esperados (por ejemplo, un inicio de sesión sin token), la extensión lo trata como un error y no guarda ninguna sesión.
 
 Sin `DATABASE_URL`, `TLS_CERT_PATH` o `TLS_KEY_PATH`, o con un `PORT` que no sea un entero entre 1 y 65535, el backend no arranca y lo indica con un mensaje.

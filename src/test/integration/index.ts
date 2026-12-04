@@ -6,6 +6,7 @@ import { toProviderItem } from "../../providers/ui/providerItem";
 import { createProvidersViewHost } from "../../providers/ui/vscodeHost";
 import { openConversation } from "../../chat/conversationView";
 import type { ChatHistory } from "../../chat/chatHistory";
+import { transportKind } from "../../account/selectTransport";
 
 const manifest = JSON.parse(readFileSync(resolve(__dirname, "../../../package.json"), "utf8"));
 const extensionId = `${manifest.publisher ?? "undefined_publisher"}.${manifest.name}`;
@@ -42,6 +43,19 @@ const checks: Check[] = [
   ["la extensión registra el comando para abrir un chat", async () => {
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
+  }],
+
+  ["la extensión registra los comandos de cuenta (HU01-T03)", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout"]) {
+      assert.ok(commands.includes(command), `falta el comando ${command}`);
+    }
+  }],
+
+  ["los comandos de cuenta eligen el transporte que confía en los certificados del sistema (HU01-T03)", () => {
+    // VS Code 1.95 (la versión mínima) no adapta fetch a los certificados del sistema; las versiones recientes sí.
+    const expected = vscode.version === "1.95.0" ? "node:https" : "fetch";
+    assert.equal(transportKind(vscode.workspace.getConfiguration("http")), expected);
   }],
 
   ["la conversación se abre en una webview real de VS Code", async () => {

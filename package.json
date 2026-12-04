@@ -55,6 +55,21 @@
         "title": "Eliminar",
         "category": "AURA",
         "icon": "$(trash)"
+      },
+      {
+        "command": "aura.account.create",
+        "title": "Crear cuenta",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.account.login",
+        "title": "Iniciar sesión",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.account.logout",
+        "title": "Cerrar sesión",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {
@@ -145,6 +160,17 @@
           "when": "false"
         }
       ]
+    },
+    "configuration": {
+      "title": "AURA",
+      "properties": {
+        "aura.accounts.url": {
+          "type": "string",
+          "default": "https://localhost:8443",
+          "pattern": "^https://",
+          "markdownDescription": "Dirección del backend de cuentas. Solo se admite HTTPS."
+        }
+      }
     }
   },
   "scripts": {
@@ -164,6 +190,7 @@
     "@types/vscode": "^1.95.0",
     "@vscode/test-electron": "^3.1.0",
     "happy-dom": "^21.0.4",
+    "selfsigned": "^5.5.0",
     "typescript": "^5.9.3",
     "undici": "^6.29.1",
     "vitest": "^3.2.7"
