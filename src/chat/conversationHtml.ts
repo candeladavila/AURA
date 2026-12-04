@@ -33,6 +33,7 @@ let pairs = [];
 let selected;
 let busy = false;
 let sentText = '';
+let retrying = false;
 let status;
 const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
 const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
@@ -69,6 +70,7 @@ function submit() {
   const text = prompt.value;
   if (!text.trim() || !canSend()) return;
   sentText = text;
+  retrying = false;
   start();
   vscode.postMessage({ type: 'send', text, providerId: selected.providerId, model: selected.model });
 }
@@ -86,6 +88,7 @@ model.addEventListener('change', () => {
 configure.addEventListener('click', () => vscode.postMessage({ type: 'openProviders' }));
 retry.addEventListener('click', () => {
   if (!canSend()) return;
+  retrying = true;
   start();
   status = add('Enviando…', 'status');
   vscode.postMessage({ type: 'retry', providerId: selected.providerId, model: selected.model });
@@ -95,7 +98,7 @@ window.addEventListener('message', (event) => {
   if (typeof data !== 'object' || data === null) return;
   if (data.type === 'selection') render(data);
   else if (data.type === 'accepted') { add(sentText, 'user'); prompt.value = ''; status = add('Enviando…', 'status'); }
-  else if (data.type === 'unavailable') { busy = false; refresh(); showNotice(data.message, false); }
+  else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
   else if (data.type === 'reply') { finish(); add(data.text, 'assistant'); }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
 });
