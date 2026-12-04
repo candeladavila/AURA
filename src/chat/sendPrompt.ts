@@ -107,7 +107,9 @@ export async function validateConnectivity(
     response = await fetch(endpoint, {
       redirect: "error",
       signal: controller.signal,
-      headers: { Authorization: `Bearer ${key}` },
+      headers: provider.id === "anthropic"
+        ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
+        : { Authorization: `Bearer ${key}` },
     });
   } catch {
     return "network_error";
