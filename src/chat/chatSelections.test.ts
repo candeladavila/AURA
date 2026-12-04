@@ -87,3 +87,59 @@ describe("borrar un chat", () => {
     expect(selections.get("chat-1")).toEqual(openai);
   });
 });
+
+describe("pareja inicial de un chat", () => {
+  const options = [
+    { ...openai, providerName: "OpenAI", available: true },
+    { ...anthropic, providerName: "Anthropic", available: true },
+    { providerId: "gemini", model: "gemini-pro", providerName: "Gemini", available: false, reason: "clave inválida, revísala en Proveedores" },
+  ];
+
+  it("empieza con la pareja guardada del chat si sigue disponible", async () => {
+    const selections = new ChatSelections(memoryState().state);
+    await selections.remember("chat-1", anthropic);
+    await selections.remember("chat-2", openai);
+
+    expect(selections.initialPair("chat-1", options)).toEqual(anthropic);
+  });
+
+  it("en un chat nuevo empieza con la última pareja usada en cualquier chat", async () => {
+    const selections = new ChatSelections(memoryState().state);
+    await selections.remember("chat-1", openai);
+    await selections.remember("chat-2", anthropic);
+
+    expect(selections.initialPair("chat-nuevo", options)).toEqual(anthropic);
+  });
+
+  it("si la pareja del chat ya no está disponible, usa la última usada", async () => {
+    const selections = new ChatSelections(memoryState().state);
+    await selections.remember("chat-1", { providerId: "gemini", model: "gemini-pro" });
+    await selections.remember("chat-2", openai);
+
+    expect(selections.initialPair("chat-1", options)).toEqual(openai);
+  });
+
+  it("si ninguna pareja guardada está disponible, usa la primera disponible", async () => {
+    const selections = new ChatSelections(memoryState().state);
+    await selections.remember("chat-1", { providerId: "gemini", model: "gemini-pro" });
+
+    expect(selections.initialPair("chat-1", options)).toEqual(openai);
+  });
+
+  it("sin parejas disponibles no empieza con ninguna", async () => {
+    const selections = new ChatSelections(memoryState().state);
+    await selections.remember("chat-1", openai);
+
+    expect(selections.initialPair("chat-1", options.slice(2))).toBeUndefined();
+    expect(selections.initialPair("chat-1", [])).toBeUndefined();
+  });
+
+  it("borrar un chat no borra la última pareja usada", async () => {
+    const selections = new ChatSelections(memoryState().state);
+    await selections.remember("chat-1", anthropic);
+
+    await selections.forgetChat("chat-1");
+
+    expect(selections.initialPair("chat-nuevo", options)).toEqual(anthropic);
+  });
+});

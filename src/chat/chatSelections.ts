@@ -1,5 +1,6 @@
 import type { Memento } from "vscode";
 import type { ChatHistory } from "./chatHistory";
+import type { PairOption } from "./availablePairs";
 import type { ModelPair } from "./pairChooser";
 
 const selectionsKey = "aura.chat.selections";
@@ -32,6 +33,11 @@ export class ChatSelections {
     const stored = { ...this.read() };
     delete stored[chatId];
     await this.state.update(selectionsKey, stored);
+  }
+
+  /** Pareja con la que empieza el chat. */
+  initialPair(_chatId: string, _options: readonly PairOption[]): ModelPair | undefined {
+    return undefined;
   }
 
   private read(): StoredSelections {
