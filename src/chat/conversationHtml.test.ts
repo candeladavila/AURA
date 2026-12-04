@@ -160,6 +160,17 @@ describe("página de la conversación", () => {
     expect(view.notice.textContent).toBe("");
   });
 
+  it("sin pareja elegida y con opciones no disponibles muestra también su motivo y el botón para configurarlas", async () => {
+    const view = await load();
+    view.receive({ type: "selection", pairs: [openai, anthropic], auto });
+
+    expect(view.notice.textContent).toBe(
+      "El modelo que tenías elegido ya no está disponible. Elige otro. Anthropic: clave inválida, revísala en Proveedores.",
+    );
+    expect(view.configure.hidden).toBe(false);
+    expect(view.send.disabled).toBe(true);
+  });
+
   it("envía el texto con la pareja elegida y solo limpia el campo cuando la extensión lo acepta", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [openai], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
