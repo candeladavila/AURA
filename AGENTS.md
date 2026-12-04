@@ -26,7 +26,7 @@ npm test
 npm run check
 
 # Pruebas de integración: descargan VS Code y prueban la extensión dentro de él.
-# En Linux sin pantalla, ejecútalas con xvfb: xvfb-run -a npm run test:integration
+# Necesitan Node.js 22 o superior. En Linux sin pantalla, ejecútalas con xvfb: xvfb-run -a npm run test:integration
 npm run test:integration
 
 # Backend de cuentas (paquete propio, ADR-010): instalar, verificar y compilar
