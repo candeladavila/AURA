@@ -526,6 +526,30 @@ it("si no se pueden leer los proveedores al cargar por primera vez, envía una l
   expect(postMessage.mock.calls.map(([message]) => message)).toEqual([{ type: "selection", pairs: [], auto }]);
 });
 
+it("actualiza la lista en orden, de modo que una lectura antigua no pisa a una más nueva", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const deps = conversationDeps([simulated]);
+  let finishOldRead: (providers: ProviderView[]) => void = () => {};
+  const reads: Array<() => Promise<ProviderView[]>> = [
+    () => new Promise((resolve) => { finishOldRead = resolve; }),
+    async () => [simulated],
+  ];
+  deps.providers.listProviders = async () => (reads.shift() ?? (async () => [simulated]))();
+  const conversation = await view.openConversation({ ...deps, history, webview });
+
+  const oldUpdate = conversation.refresh();
+  const newUpdate = receive({ type: "ready" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  finishOldRead([]);
+  await Promise.all([oldUpdate, newUpdate]);
+
+  expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({
+    type: "selection",
+    pairs: [{ providerId: "simulado", providerName: "Simulado", model: "modelo-simulado", available: true }],
+  }));
+});
+
 it("abre la vista de proveedores cuando la webview lo pide", async () => {
   const history = await activateWithSecrets();
   const { webview, receive } = fakeWebview();
