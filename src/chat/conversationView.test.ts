@@ -475,6 +475,57 @@ it("no muestra el identificador de un proveedor que no está en el catálogo al 
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain("desconocido");
 });
 
+it("si no se pueden leer los proveedores al actualizar la lista, envía la última lista sin tocar el reintento pendiente", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const deps = conversationDeps([simulated]);
+  let failing = false;
+  const listProviders = deps.providers.listProviders;
+  deps.providers.listProviders = async () => {
+    if (failing) throw new Error("fallo ficticio");
+    return listProviders();
+  };
+  const conversation = await view.openConversation({ ...deps, history, webview });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" }).reply(503, {});
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" });
+  postMessage.mockClear();
+
+  failing = true;
+  await receive({ type: "ready" });
+  await receive({ type: "select", providerId: "simulado", model: "modelo-simulado" });
+  await conversation.refresh();
+
+  const lastList = {
+    type: "selection",
+    pairs: [{ providerId: "simulado", providerName: "Simulado", model: "modelo-simulado", available: true }],
+    selected: { providerId: "simulado", model: "modelo-simulado" },
+    auto,
+  };
+  expect(postMessage.mock.calls.map(([message]) => message)).toEqual([lastList, lastList, lastList]);
+
+  failing = false;
+  await receive({ type: "retry", providerId: "simulado", model: "modelo-simulado" });
+  const chat = history.listChats()[0];
+  if (!chat) throw new Error("No se creó el chat.");
+  expect((await history.getMessagesForDisplay(chat.id)).map(({ role, content }) => ({ role, content })))
+    .toEqual([{ role: "user", content: "Hola" }, { role: "assistant", content: "Respuesta" }]);
+  provider.assertNoPendingInterceptors();
+});
+
+it("si no se pueden leer los proveedores al cargar por primera vez, envía una lista vacía en vez de un error", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const deps = conversationDeps([simulated]);
+  deps.providers.listProviders = async () => { throw new Error("fallo ficticio"); };
+  await view.openConversation({ ...deps, history, webview });
+
+  await receive({ type: "ready" });
+
+  expect(postMessage.mock.calls.map(([message]) => message)).toEqual([{ type: "selection", pairs: [], auto }]);
+});
+
 it("abre la vista de proveedores cuando la webview lo pide", async () => {
   const history = await activateWithSecrets();
   const { webview, receive } = fakeWebview();
