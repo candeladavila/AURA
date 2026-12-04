@@ -1,7 +1,7 @@
 import type * as vscode from "vscode";
 import type { Account, AccountClient, NewAccount, SessionToken } from "./accountClient";
 
-export type AccountApi = Pick<AccountClient, "register" | "login" | "logout" | "me">;
+export type AccountApi = Pick<AccountClient, "register" | "login" | "logout">;
 export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "delete">;
 
 const SESSION_KEY = "aura.session";

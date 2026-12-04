@@ -35,7 +35,7 @@ describe("sin fugas del token ni de la contraseña (CP-09)", () => {
     const errors: unknown[] = [];
 
     await session.login("ada@example.com", PASSWORD);
-    await client.me(TOKEN).catch((error: unknown) => errors.push(error));
+    await client.logout(TOKEN).catch((error: unknown) => errors.push(error));
     await client.login("ada@example.com", PASSWORD).catch((error: unknown) => errors.push(error));
     await session.logout();
 

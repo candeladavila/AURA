@@ -51,17 +51,6 @@ describe("llamadas a la API de cuentas", () => {
     );
   });
 
-  it("consulta el usuario de la sesión con el token en la cabecera Authorization", async () => {
-    const { client, transport } = clientAnswering(200, USER);
-
-    await expect(client.me(TOKEN)).resolves.toEqual(USER);
-    expect(transport).toHaveBeenCalledWith({
-      method: "GET",
-      url: new URL("https://localhost:8443/auth/me"),
-      headers: { authorization: `Bearer ${TOKEN}` },
-    });
-  });
-
   it("cierra la sesión con el token en la cabecera Authorization", async () => {
     const { client, transport } = clientAnswering(204, undefined);
 
@@ -93,7 +82,7 @@ describe("llamadas a la API de cuentas", () => {
     });
     const client = new AccountClient("https://localhost:8443", transport);
 
-    const error = await client.me(TOKEN).catch((reason: unknown) => reason);
+    const error = await client.logout(TOKEN).catch((reason: unknown) => reason);
 
     expect(error).toMatchObject({ name: "AccountApiError", status: 0, message: "No se pudo conectar con el servidor de cuentas." });
     expect((error as Error).cause).toBeUndefined();
@@ -116,7 +105,6 @@ describe("respuesta correcta sin el cuerpo esperado", () => {
 
   it.each([
     ["register", (client: AccountClient) => client.register({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: PASSWORD })],
-    ["me", (client: AccountClient) => client.me(TOKEN)],
   ])("%s sin los datos del usuario lanza un AccountApiError", async (_case, call) => {
     const { client } = clientAnswering(200, undefined);
 

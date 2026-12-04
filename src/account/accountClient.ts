@@ -69,10 +69,6 @@ export class AccountClient {
     return expected(await this.send<SessionToken>("POST", "/auth/login", {}, { email, password }), isSessionToken);
   }
 
-  async me(token: string): Promise<Account> {
-    return expected(await this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` }), isAccount);
-  }
-
   async logout(token: string): Promise<void> {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }

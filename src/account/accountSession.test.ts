@@ -32,7 +32,6 @@ beforeEach(() => {
     register: vi.fn(),
     login: vi.fn(async () => ({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" })),
     logout: vi.fn(async () => undefined),
-    me: vi.fn(),
   };
   session = new AccountSession({ api: api as unknown as AccountApi, secrets, now: () => clock });
 });
