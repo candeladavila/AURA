@@ -135,7 +135,8 @@ export async function handleConversationMessage(message: unknown, session: Conve
       return;
     }
     case "openProviders":
-      session.openProviders();
+      // Si no se puede abrir la vista de proveedores, la conversación sigue igual: no hay nada que avisar en el chat.
+      await Promise.resolve(session.openProviders()).catch(() => undefined);
   }
 }
 
