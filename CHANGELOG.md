@@ -62,6 +62,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Fixed
 
+- Las pruebas de integración (`npm run test:integration`) fallaban en Windows si la ruta del repositorio tenía espacios: `@vscode/test-electron` pasa a la versión 3, que lanza VS Code sin la consola de Windows. Ahora necesitan Node.js 22 o superior.
 - La extensión no se activaba en VS Code: al resolver conflictos con `develop` (commit `e82fb10`), el módulo `vscode` pasó a cargarse con un `import()` dinámico, que no funciona dentro del editor. Ahora se carga con `require` (HU09-T07).
 
 - HU03-T03 (#9, PR #37): los nuevos prompts también se enmascaran con los secretos conocidos del chat, asignando marcadores de la nueva petición aunque el valor repetido vaya pegado a otras letras. Se comprueba su ausencia en SQLite y en el cuerpo HTTP y la restauración aislada tras reabrir el historial (RF-11, RF-12 y RNF-01).
