@@ -6,15 +6,17 @@ Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reg
 
 ## Visión general
 
-AURA se ejecuta como extensión de Visual Studio Code (RNF-09). Cada prompt del desarrollador pasa por una cadena de proxy local antes de llegar al proveedor de IA: se enmascaran los secretos, se optimiza el prompt y se elige el modelo. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. La optimización y el modo auto están pendientes de implementación y el ADR sigue propuesto. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+
+El siguiente diagrama representa ese flujo propuesto:
 
 ```mermaid
 flowchart LR
     Dev["Desarrollador<br/>(VS Code)"] --> Ext["Extensión AURA"]
     Ext --> Mask["Enmascaramiento<br/>de secretos"]
-    Mask --> Opt["Optimización<br/>de prompts"]
-    Opt --> Router["Enrutador<br/>(modo auto)"]
-    Router -->|"HTTPS"| Prov["Proveedores de IA"]
+    Mask --> Router["Selección de proveedor y modelo<br/>(manual o modo auto)"]
+    Router --> Opt["Optimización<br/>con el contador de la pareja"]
+    Opt -->|"HTTPS"| Prov["Proveedores de IA"]
     Ext --> DB[("Base de datos local")]
 ```
 
@@ -79,6 +81,8 @@ El envío y la persistencia reciben `MaskedText` después del enmascarado local 
 
 Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
 
+La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. Están pendientes de revisión y no describen una implementación existente.
+
 ### Enrutador (modo auto)
 
 Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).
@@ -135,10 +139,12 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 
 ### Envío de un prompt
 
+Los pasos de selección automática y optimización describen la propuesta del [ADR-011](adr/011-optimizacion-local-de-prompts.md), todavía no implementada.
+
 1. El desarrollador escribe un prompt en la extensión.
 2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo cifrado por petición, asociado al chat.
-3. El optimizador transforma el prompt y conserva el original.
-4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
+3. Si el modo auto está activo, el enrutador elige proveedor y modelo a partir del prompt original enmascarado; si no decide o se usa el modo manual, se emplea la pareja seleccionada manualmente.
+4. El optimizador transforma el prompt enmascarado y comprueba la reducción con el contador de la pareja elegida. Conserva el original enmascarado y lo usa si no puede verificar el resultado.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
 6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades ([estructura del informe](informe-de-detecciones.md)).
 7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.
