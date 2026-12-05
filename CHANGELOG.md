@@ -11,6 +11,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Added
 
 - HU05-T02 (#63): diseño de la interfaz del optimizador de prompts (`optimizePrompt`), con sus resultados, el tratamiento de fallos (aviso O-01) y su posición en el envío, acordada con HU10-T04 y HU12-T02, en `docs/hu05-modulo-optimizacion.md` (RF-10, RNF-01 y RNF-12).
+- HU10-T05 (#75). Pruebas del informe y la alerta de detecciones con el dataset sintético de HU03-T05: tipo y ubicación de cada detección y ausencia del valor original en el informe, la alerta, los logs y la petición. Resultado para el KPI 4 en `docs/sprints/HU10-T05-evidencia-informe.md` (RF-13, RNF-01).
 - HU10-T04 (#74). La respuesta del chat llega acompañada de la alerta de detecciones cuando el prompt tenía secretos: resumen en singular o plural, tipo, línea y columna y marcador abreviado de cada uno, y fecha de recuperación, sin el valor original. Sin detecciones no aparece alerta. Las pruebas de la webview usan `happy-dom` (RF-13, RNF-01, RNF-11).
 - HU05-T01 (#62): propuesta de estrategia de optimización local y medición de calidad y tokens, con ADR-011 propuesto (RF-10, RNF-01 y RNF-12).
 - HU07-T02 (#69). Selector de modo, proveedor y modelo en el compositor de la conversación: lista los proveedores configurados con clave y dirección de chat, muestra en gris y con su motivo los que tienen la clave inválida, comprueba la pareja antes de cada envío y reintento sin perder el texto y recuerda la pareja de cada chat en `globalState`. El modo automático aparece desactivado hasta HU12, con su enganche preparado (RF-07, RNF-09, RNF-10).
@@ -69,6 +70,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Fixed
 
+- Las pruebas con proveedor simulado fallaban en Node.js 26 (#94): `undici` pasa de la versión 6 a la 7, cuyo `MockAgent` también lo usa el `fetch` de Node 26. La CI prueba además con Node 26.
 - Las pruebas de integración (`npm run test:integration`) fallaban en Windows si la ruta del repositorio tenía espacios: `@vscode/test-electron` pasa a la versión 3, que lanza VS Code sin la consola de Windows. Ahora necesitan Node.js 22 o superior.
 - La extensión no se activaba en VS Code: al resolver conflictos con `develop` (commit `e82fb10`), el módulo `vscode` pasó a cargarse con un `import()` dinámico, que no funciona dentro del editor. Ahora se carga con `require` (HU09-T07).
 
