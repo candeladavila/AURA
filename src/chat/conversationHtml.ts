@@ -11,6 +11,8 @@ textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscod
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
+.alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
+@media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
 </style></head><body><main><h1>AURA CHAT</h1><div id="messages" role="log" aria-live="polite"></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
 <form id="form"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
 <div class="composer-row"><div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
@@ -38,6 +40,21 @@ let status;
 const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
 const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
 function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; messages.appendChild(item); return item; }
+function element(tag, text) { const item = document.createElement(tag); if (text !== undefined) item.textContent = text; return item; }
+function addAlert(report) {
+  const alert = element('details'); alert.className = 'alert';
+  const summary = element('summary', report.detections.length === 1 ? 'AURA ocultó 1 dato sensible antes de enviar' : 'AURA ocultó ' + report.detections.length + ' datos sensibles antes de enviar');
+  const table = element('table'); const head = element('tr'); head.append(element('th', 'Tipo'), element('th', 'Ubicación'), element('th', 'Marcador'));
+  const thead = element('thead'); const tbody = element('tbody'); thead.append(head); table.append(thead, tbody);
+  for (const detection of report.detections) {
+    const row = element('tr'); const marker = element('td', '[SECRET_' + detection.marker.slice(detection.marker.lastIndexOf('_') + 1, -1) + ']'); marker.title = detection.marker;
+    row.append(element('td', detection.typeLabel), element('td', 'Línea ' + detection.location.line + ', columna ' + detection.location.column), marker);
+    tbody.append(row);
+  }
+  const until = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(report.recoverableUntil));
+  alert.append(summary, table, element('p', 'Podrás ver los valores originales en este chat hasta el ' + until + '.'));
+  messages.appendChild(alert);
+}
 function clearStatus() { if (status) status.remove(); status = undefined; }
 function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
 function refresh() { model.disabled = busy || pairs.length === 0; send.disabled = !canSend(); }
@@ -101,7 +118,7 @@ window.addEventListener('message', (event) => {
   if (data.type === 'selection') render(data);
   else if (data.type === 'accepted') { add(sentText, 'user'); if (prompt.value === sentText) prompt.value = ''; status = add('Enviando…', 'status'); }
   else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
-  else if (data.type === 'reply') { finish(); add(data.text, 'assistant'); }
+  else if (data.type === 'reply') { finish(); if (data.report?.detections?.length > 0) addAlert(data.report); add(data.text, 'assistant'); }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
 });
 vscode.postMessage({ type: 'ready' });

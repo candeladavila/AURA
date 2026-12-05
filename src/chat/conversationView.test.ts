@@ -582,3 +582,63 @@ it("gestiona el fallo al abrir la vista de proveedores sin dejar promesas rechaz
   expect(unhandled).not.toHaveBeenCalled();
   expect(postMessage).not.toHaveBeenCalled();
 });
+
+it("HU10-T04: acompaña la respuesta con el informe de detecciones sin el valor original", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-02T15:30:00.000Z"));
+  try {
+    const history = await activateWithSecrets();
+    const fakeSecret = "AKIA" + "EXAMPLE000000000";
+    let marker = "";
+    provider.get("https://proveedor.invalid").intercept({
+      path: "/chat", method: "POST",
+      body: (body) => { marker = /<SECRET_[^>]+>/.exec(body)?.[0] ?? ""; return true; },
+    }).reply(200, { choices: [{ message: { content: "Usa variables de entorno." } }] });
+    const { webview, postMessage, receive } = fakeWebview();
+    await view.openConversation({ ...conversationDeps([simulated]), history, webview });
+
+    await receive({ type: "send", text: `Revisa:\nAWS=${fakeSecret}`, providerId: "simulado", model: "modelo-simulado" });
+
+    expect(marker).toMatch(/^<SECRET_[0-9a-f-]{36}_1>$/);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: "reply",
+      text: "Usa variables de entorno.",
+      report: {
+        requestId: marker.slice("<SECRET_".length, -"_1>".length),
+        recoverableUntil: "2027-01-01T15:30:00.000Z",
+        detections: [{
+          type: "aws-access-key-id",
+          typeLabel: "ID de clave de acceso de AWS",
+          location: { line: 2, column: 5 },
+          marker,
+        }],
+      },
+    });
+    expect(JSON.stringify(postMessage.mock.calls)).not.toContain(fakeSecret);
+    provider.assertNoPendingInterceptors();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("HU10-T04: acompaña con el informe la respuesta de un reintento", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  await view.openConversation({ ...conversationDeps([simulated]), history, webview });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" }).reply(503, {});
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  const fakeSecret = "AKIA" + "EXAMPLE000000000";
+
+  await receive({ type: "send", text: `AWS=${fakeSecret}`, providerId: "simulado", model: "modelo-simulado" });
+  await receive({ type: "retry", providerId: "simulado", model: "modelo-simulado" });
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "reply", text: "Respuesta",
+    report: expect.objectContaining({
+      detections: [expect.objectContaining({ type: "aws-access-key-id", location: { line: 1, column: 5 } })],
+    }),
+  });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain(fakeSecret);
+  provider.assertNoPendingInterceptors();
+});

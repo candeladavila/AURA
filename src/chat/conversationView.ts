@@ -4,6 +4,7 @@ import { isAvailablePair, listPairOptions, type PairOption } from "./availablePa
 import type { ChatSelections } from "./chatSelections";
 import { sendConversation } from "./conversation";
 import { conversationHtml } from "./conversationHtml";
+import type { DetectionReport } from "./detectionReport";
 import type { ModelPair } from "./pairChooser";
 import { parseSelectorMessage } from "./selectorMessages";
 
@@ -91,18 +92,20 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
 }
 
 async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
+  let report: DetectionReport | undefined;
   const result = await sendConversation({
     history: session.history, credentials: session.credentials, chatId: session.chatId,
     text, model: pair.model, provider,
     ...(session.pending ? { preparedPrompt: session.pending } : {}),
     onPrepared: (prompt) => { session.pending = prompt; },
+    onReport: (value) => { report = value; },
   });
   if (!result.ok) {
     await session.postMessage({ type: "error", message: result.message });
     return;
   }
   session.pending = undefined;
-  await session.postMessage({ type: "reply", text: result.reply });
+  await session.postMessage({ type: "reply", text: result.reply, ...(report ? { report } : {}) });
 }
 
 /** Atiende un mensaje de la webview de la conversación (diseño de HU07-T01). */
