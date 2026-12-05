@@ -8,6 +8,20 @@ El enrutador recibe el prompt original ya enmascarado y las parejas disponibles.
 
 La clasificación debe ejecutarse localmente. El nivel 2 solo usa Ollama local si está disponible; no debe llamar a un proveedor externo ni registrar prompts o secretos. Los marcadores de enmascarado deben tratarse como opacos. Si no queda ninguna pareja disponible, el llamador debe avisar y conservar el prompt en vez de enviar a una pareja inexistente.
 
+## Trabajo paralelo consultado
+
+Revisión de PR abiertas el 5 de diciembre de 2026; sus propuestas no forman parte de `develop` hasta que se integren:
+
+| PR | Relación con HU12-T01 |
+| :--- | :--- |
+| [#106](https://github.com/candeladavila/AURA/pull/106) | Propone la interfaz del optimizador y el orden enmascarado → enrutado → optimizado → envío. Señala que la posición está pendiente de acuerdo con HU12-T02 y HU10-T04 y que el código actual aún resuelve la pareja antes de enmascarar. |
+| [#88](https://github.com/candeladavila/AURA/pull/88) | Propuesta de transporte para cinco proveedores: direcciones y protocolos proceden del catálogo y la extensión mantiene las credenciales. Está en borrador y pendiente del catálogo de #85. |
+| [#107](https://github.com/candeladavila/AURA/pull/107) | Pruebas de integración de la selección manual y del envío enmascarado; no implementa el modo auto. |
+| [#89](https://github.com/candeladavila/AURA/pull/89) | Pruebas base de optimización y privacidad; está en borrador a la espera del optimizador. |
+| [#109](https://github.com/candeladavila/AURA/pull/109) | Comprobación de conectividad de cinco proveedores; Groq y DeepSeek quedan pendientes de incorporación al catálogo por #85. |
+
+En la [discusión de #106](https://github.com/candeladavila/AURA/pull/106#issuecomment-7436604821), el responsable de HU12-T02 confirmó que `ChoosePair` conserva su interfaz y clasifica el original enmascarado. Propone comprobar antes la disponibilidad de la pareja manual para no guardar un prompt rechazado: comprobar pareja manual → enmascarar y guardar → `resolveAutoPair` en modo auto → optimizar → enviar. Esta precisión aún debe reflejarse en el documento de la PR y no implica que el flujo esté implementado.
+
 ## Categorías para evaluar
 
 El ensayo inicial distingue **depuración**, **implementación**, **pruebas** y **explicación**. Son categorías de intención, no una medida directa de dificultad, calidad o coste. Una consulta con varias intenciones o sin información suficiente debe poder quedar sin clasificar. Las categorías y etiquetas necesitan validación con ejemplos representativos y con el responsable de HU12-T02 antes de fijarlas como contrato.
