@@ -81,7 +81,7 @@ El envío y la persistencia reciben `MaskedText` después del enmascarado local 
 
 Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
 
-La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. Están pendientes de revisión y no describen una implementación existente.
+La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. El [diseño de HU05-T02](hu05-modulo-optimizacion.md) define la interfaz `optimizePrompt`, qué pasa si falla y su posición en el envío. Están pendientes de revisión y no describen una implementación existente.
 
 ### Enrutador (modo auto)
 
