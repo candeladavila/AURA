@@ -192,7 +192,7 @@
     "happy-dom": "^21.0.4",
     "selfsigned": "^5.5.0",
     "typescript": "^5.9.3",
-    "undici": "^6.29.1",
+    "undici": "^7.30.5",
     "vitest": "^3.2.7"
   }
 }
