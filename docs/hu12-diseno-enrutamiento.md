@@ -1,0 +1,32 @@
+# HU12-T01: diseño inicial del enrutamiento automático
+
+**Estado:** borrador pendiente de medición y acuerdo con HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md) y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
+
+## Alcance e interfaz
+
+El enrutador recibe el prompt original ya enmascarado y las parejas disponibles. No recibe el mapeo ni credenciales. El contrato existente `ChoosePair` devuelve asíncronamente una pareja disponible y el nivel que decidió, o nada. Si devuelve nada, falla o devuelve una pareja fuera de la lista, `resolveAutoPair` utiliza la pareja manual; véase [`pairChooser.ts`](../src/chat/pairChooser.ts). La selección se realiza antes de optimizar, de acuerdo con la propuesta del ADR-011.
+
+La clasificación debe ejecutarse localmente. El nivel 2 solo usa Ollama local si está disponible; no debe llamar a un proveedor externo ni registrar prompts o secretos. Los marcadores de enmascarado deben tratarse como opacos. Si no queda ninguna pareja disponible, el llamador debe avisar y conservar el prompt en vez de enviar a una pareja inexistente.
+
+## Categorías para evaluar
+
+El ensayo inicial distingue **depuración**, **implementación**, **pruebas** y **explicación**. Son categorías de intención, no una medida directa de dificultad, calidad o coste. Una consulta con varias intenciones o sin información suficiente debe poder quedar sin clasificar. Las categorías y etiquetas necesitan validación con ejemplos representativos y con el responsable de HU12-T02 antes de fijarlas como contrato.
+
+## Secuencia y umbrales
+
+1. **Nivel 0: reglas locales.** En el [prototipo inicial](investigacion/hu12-prototipo-reglas.md), la regla de aceptación es exactamente una categoría coincidente; cero o varias coincidencias producen abstención. La prueba mostró cobertura limitada. No se propone usar estas reglas sin una evaluación independiente.
+2. **Nivel 1: embeddings y KNN.** Representar el prompt y las referencias etiquetadas con el mismo modelo local; comparar con el mismo preprocesado y métrica. Medir cobertura y errores por categoría y abstenerse por debajo del umbral de similitud o margen que se calibre. **Umbrales y valor de K pendientes de medición**: una similitud no equivale por sí sola a una probabilidad.
+3. **Nivel 2: LLM local opcional.** Solicitar una categoría de la lista o abstención, validar el formato y rechazar salidas fuera del vocabulario. La disponibilidad, tiempo máximo y umbral de aceptación deben medirse; una puntuación declarada por el propio modelo no se considera probabilidad calibrada. Si el nivel no está disponible, falla o no supera el umbral medido, no decide.
+4. **Respaldo.** Cuando ningún nivel decide, devuelve nada para que el contrato aplique la selección manual. No se envía el prompt a otra API para clasificarlo.
+
+No se fijan valores numéricos de los niveles 1 y 2 sin mediciones: inventarlos haría imposible justificar que se cumple RNF-12. Antes de aceptar el ADR hay que publicar el conjunto, el procedimiento y los resultados de calibración y evaluación independiente; la evaluación debe incluir precisión, cobertura y errores de clasificación por categoría e idioma.
+
+## Selección de la pareja
+
+La categoría por sí sola no acredita que un modelo tenga calidad suficiente. La decisión debe filtrar primero las parejas disponibles por capacidades necesarias y límites de contexto y, entre candidatas con calidad verificada para la tarea, comparar el coste estimado de entrada y salida. Las tarifas y capacidades de referencia, sus fuentes y fecha están en [modelos-precios-capacidades.md](investigacion/modelos-precios-capacidades.md); requieren actualización antes de usarse. Si faltan datos fiables para una comparación o no hay una candidata apta, se mantiene la selección manual. La política concreta y su evaluación quedan pendientes de acuerdo con HU12-T02.
+
+## Criterios todavía abiertos
+
+- Medir calidad, latencia y tamaño de los modelos de embeddings candidatos y elegir uno o documentar por qué ninguno cumple.
+- Calibrar los umbrales y evaluar el prototipo con ejemplos independientes; acordar categorías, métricas y política de selección.
+- Registrar la decisión medida en el ADR-006 o en su sustituto y actualizar su estado cuando se cumplan los criterios de aceptación de HU12-T01.
