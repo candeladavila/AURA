@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU10-T05 (#75). Pruebas del informe y la alerta de detecciones con el dataset sintético de HU03-T05: tipo y ubicación de cada detección y ausencia del valor original en el informe, la alerta, los logs y la petición. Resultado para el KPI 4 en `docs/sprints/HU10-T05-evidencia-informe.md` (RF-13, RNF-01).
 - HU10-T04 (#74). La respuesta del chat llega acompañada de la alerta de detecciones cuando el prompt tenía secretos: resumen en singular o plural, tipo, línea y columna y marcador abreviado de cada uno, y fecha de recuperación, sin el valor original. Sin detecciones no aparece alerta. Las pruebas de la webview usan `happy-dom` (RF-13, RNF-01, RNF-11).
 - HU05-T01 (#62): propuesta de estrategia de optimización local y medición de calidad y tokens, con ADR-011 propuesto (RF-10, RNF-01 y RNF-12).
 - HU07-T02 (#69). Selector de modo, proveedor y modelo en el compositor de la conversación: lista los proveedores configurados con clave y dirección de chat, muestra en gris y con su motivo los que tienen la clave inválida, comprueba la pareja antes de cada envío y reintento sin perder el texto y recuerda la pareja de cada chat en `globalState`. El modo automático aparece desactivado hasta HU12, con su enganche preparado (RF-07, RNF-09, RNF-10).
