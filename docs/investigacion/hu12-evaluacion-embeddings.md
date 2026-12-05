@@ -1,0 +1,30 @@
+# HU12-T01: evaluación exploratoria de embeddings locales
+
+**Fecha:** 5 de diciembre de 2026. **Resultado:** ningún candidato alcanzó la condición exploratoria de calibración; no hay umbral validado ni base suficiente para aceptar el ADR-006.
+
+## Protocolo
+
+Se compararon las versiones ONNX cuantizadas de [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/tree/main/onnx) y [multilingual-e5-small](https://huggingface.co/Xenova/multilingual-e5-small/tree/main/onnx). Ambas se ejecutaron localmente con ONNX Runtime en CPU; solo se descargaron pesos y tokenizadores. El corpus usa exclusivamente consultas inventadas, sin credenciales ni datos de usuario.
+
+El [corpus versionado](hu12-consultas-sinteticas.json) contiene 16 referencias KNN, 16 casos de calibración y 20 de evaluación, con cuatro categorías y casos que requieren abstenerse. Se usa el vecino más cercano por similitud coseno, truncamiento a 128 tokens y media de vectores con máscara. Para E5 se añade `query: ` tanto a referencias como a consultas, según la [ficha del modelo original](https://huggingface.co/intfloat/multilingual-e5-small). Se buscaron umbrales de similitud en calibración: al menos cuatro decisiones y 90 % de aciertos entre las decisiones tomadas. Es un criterio exploratorio, no una garantía de calidad ni un requisito acordado con el equipo.
+
+Los datos se redactaron para este experimento: son pequeños, tienen una sola etiqueta manual y no representan tráfico real. Las particiones son distintas pero no son un conjunto externo independiente. Los cuatro ejemplos con etiqueta `abstencion` no tienen una única categoría; clasificarlos se cuenta como error en la calibración. No se debe inferir rendimiento en producción a partir de estas cifras.
+
+## Resultados
+
+Medidos en macOS 27.2.1, Apple M5, arm64, Python 3.13.15, ONNX Runtime 1.32.0 y CPU. La carga incluye sesión ONNX y tokenizador; el primer cálculo y las latencias calientes incluyen tokenización e inferencia. Se calculó la mediana y el percentil 95 sobre solo 20 consultas, después de un calentamiento y de vectorizar las referencias. No se midió memoria ni consumo energético.
+
+| Candidato | Modelo + tokenizador | Carga | Primera consulta | Mediana caliente | P95 caliente | Aciertos del vecino más próximo en 16 consultas etiquetadas de evaluación | Umbral que satisface la calibración |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| MiniLM multilingüe | 135.391.039 bytes | 269,61 ms | 2,41 ms | 1,29 ms | 1,52 ms | 11/16 | Ninguno |
+| E5 multilingüe pequeño | 135.390.915 bytes | 336,39 ms | 1,60 ms | 1,55 ms | 2,08 ms | 13/16 | Ninguno |
+
+El tamaño suma los dos archivos utilizados, no el runtime, la extensión completa ni dependencias. Los aciertos del vecino más próximo se dan sin umbral y excluyen las consultas que requerían abstención: no representan una política segura de decisión. Al no encontrar umbral en calibración, la política ensayada se abstendría en 20/20 casos de evaluación para ambos modelos. Su precisión entre decisiones no es calculable porque no hubo decisiones. Contar las cuatro abstenciones esperadas como aciertos daría 4/20; las 16 abstenciones restantes no cumplen sus etiquetas esperadas.
+
+E5 obtuvo más aciertos de vecino en esta muestra, mientras MiniLM tardó menos en mediana y P95. La diferencia es demasiado pequeña y el corpus demasiado limitado para afirmar que un modelo sea mejor en general. Ninguno permite fijar un umbral fiable: el trabajo debe ampliar las referencias y calibrar con un conjunto independiente antes de elegir o aceptar el ADR.
+
+## Reproducibilidad y artefactos
+
+Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `01e4b4c`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
+
+Para una decisión posterior faltan ejemplos independientes y multilingües adicionales, revisión de etiquetas, condiciones de longitud y hardware variadas, medidas repetidas de frío y caliente, memoria, tamaño final empaquetado y evaluación de nivel 2. Los umbrales y el modelo se decidirán con el responsable de HU12-T02 después de esas mediciones.
