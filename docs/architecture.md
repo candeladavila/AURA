@@ -6,15 +6,17 @@ Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reg
 
 ## Visión general
 
-AURA se ejecuta como extensión de Visual Studio Code (RNF-09). Cada prompt del desarrollador pasa por una cadena de proxy local antes de llegar al proveedor de IA: se enmascaran los secretos, se optimiza el prompt y se elige el modelo. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. La optimización y el modo auto están pendientes de implementación y el ADR sigue propuesto. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+
+El siguiente diagrama representa ese flujo propuesto:
 
 ```mermaid
 flowchart LR
     Dev["Desarrollador<br/>(VS Code)"] --> Ext["Extensión AURA"]
     Ext --> Mask["Enmascaramiento<br/>de secretos"]
-    Mask --> Opt["Optimización<br/>de prompts"]
-    Opt --> Router["Enrutador<br/>(modo auto)"]
-    Router -->|"HTTPS"| Prov["Proveedores de IA"]
+    Mask --> Router["Selección de proveedor y modelo<br/>(manual o modo auto)"]
+    Router --> Opt["Optimización<br/>con el contador de la pareja"]
+    Opt -->|"HTTPS"| Prov["Proveedores de IA"]
     Ext --> DB[("Base de datos local")]
 ```
 
@@ -79,6 +81,8 @@ El envío y la persistencia reciben `MaskedText` después del enmascarado local 
 
 Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
 
+La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. Están pendientes de revisión y no describen una implementación existente.
+
 ### Enrutador (modo auto)
 
 Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).
@@ -87,7 +91,7 @@ Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-
 
 Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
 
-El comando `aura.chat.open` permite elegir un modelo configurado de OpenAI y abre la conversación en una webview ([ADR-009](adr/009-interfaz-conversacion.md)). `sendConversation` guarda y enmascara el prompt antes del envío, guarda la respuesta y obtiene el texto apto para mostrar desde `ChatHistory`. Un fallo del proveedor muestra un error fijo y permite reenviar el mismo prompt enmascarado sin duplicarlo. La webview no recibe API Keys ni mapeos; muestra contenido como texto. El envío de otros proveedores y la reapertura de conversaciones anteriores desde la vista están pendientes.
+El comando `aura.chat.open` abre la conversación en una webview ([ADR-009](adr/009-interfaz-conversacion.md)) sin preguntar antes por el modelo. El compositor incluye el selector de modo y de pareja de proveedor y modelo ([diseño de HU07](ui/hu07-seleccion-modelo.md)): solo ofrece los proveedores configurados con clave y con dirección de chat, y los que tienen la clave inválida aparecen en gris con su motivo. La extensión vuelve a leer los proveedores y comprueba la pareja antes de cada envío y de cada reintento; si ya no está disponible, avisa y el texto se conserva. También vuelve a enviar la lista cuando el panel vuelve a estar visible y cuando la vista de proveedores avisa de un cambio, así que un chat abierto sin proveedores se activa al añadir uno. La pareja de cada chat se guarda en `globalState` (`ChatSelections`) solo con el proveedor y el modelo, y se borra con el chat. El modo automático está desactivado hasta HU12; su enganche (`resolveAutoPair`) usa la pareja manual si el enrutador no decide ([ADR-006](adr/006-enrutador-multinivel.md)). `sendConversation` guarda y enmascara el prompt antes del envío, guarda la respuesta y obtiene el texto apto para mostrar desde `ChatHistory`. Un fallo del proveedor muestra un error fijo y permite reenviar el mismo prompt enmascarado sin duplicarlo. La webview no recibe API Keys ni mapeos; muestra contenido como texto. El envío de otros proveedores y la reapertura de conversaciones anteriores desde la vista están pendientes.
 
 La persistencia vive en `src/persistence/chatStore.ts` (`ChatStore`), el único módulo que accede a la base de datos (ADR-003). Guarda los chats en un fichero SQLite dentro del almacenamiento global de la extensión y lo vuelca a disco tras cada escritura, mediante un fichero temporal que se renombra, para no perder ni corromper datos si VS Code se cierra de golpe.
 
@@ -135,10 +139,12 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 
 ### Envío de un prompt
 
+Los pasos de selección automática y optimización describen la propuesta del [ADR-011](adr/011-optimizacion-local-de-prompts.md), todavía no implementada.
+
 1. El desarrollador escribe un prompt en la extensión.
 2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo cifrado por petición, asociado al chat.
-3. El optimizador transforma el prompt y conserva el original.
-4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
+3. Si el modo auto está activo, el enrutador elige proveedor y modelo a partir del prompt original enmascarado; si no decide o se usa el modo manual, se emplea la pareja seleccionada manualmente.
+4. El optimizador transforma el prompt enmascarado y comprueba la reducción con el contador de la pareja elegida. Conserva el original enmascarado y lo usa si no puede verificar el resultado.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
 6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades ([estructura del informe](informe-de-detecciones.md)).
 7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.

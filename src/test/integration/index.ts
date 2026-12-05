@@ -65,8 +65,11 @@ const checks: Check[] = [
     const panel = vscode.window.createWebviewPanel("aura.chat.test", "Chat de prueba", vscode.ViewColumn.Active, { enableScripts: true });
     try {
       const listener = await openConversation({
-        history, webview: panel.webview, model: "modelo-simulado",
-        provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+        history, webview: panel.webview,
+        providers: { listProviders: async () => [], listCatalog: async () => [] },
+        chatEndpoints: { simulado: "https://proveedor.invalid/chat" },
+        selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
+        openProviders: () => undefined,
         credentials: { getApiKey: async () => "clave-ficticia" },
       });
       assert.match(panel.webview.html, /AURA CHAT/);
@@ -75,6 +78,17 @@ const checks: Check[] = [
     } finally {
       panel.dispose();
     }
+  }],
+
+  ["el comando abre el chat con el selector de modelo, sin preguntar antes por la pareja", async () => {
+    await withTimeout(
+      vscode.commands.executeCommand("aura.chat.open"),
+      "aura.chat.open no terminó: no debe preguntar por la pareja antes de abrir el chat",
+    );
+    await pause();
+    const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((item) => item.label === "AURA Chat");
+    assert.ok(tab, "no se abrió la pestaña del chat");
+    await vscode.window.tabGroups.close(tab);
   }],
 
   ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {

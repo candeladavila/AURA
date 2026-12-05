@@ -3,7 +3,8 @@ import type * as vscode from "vscode";
 import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
-import { openConfiguredConversation, registerConversationView } from "./chat/conversationView";
+import { ChatSelections } from "./chat/chatSelections";
+import { openConversation, registerConversationView } from "./chat/conversationView";
 import { SecretStorageCredentialStore } from "./credentials/secretStorageCredentialStore";
 import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
@@ -13,6 +14,8 @@ import { registerProvidersView } from "./providers/ui/providersView";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 
 const cleanupIntervalMs = 60 * 60 * 1000;
+/** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
+const chatEndpoints: Readonly<Record<string, string>> = { openai: "https://api.openai.com/v1/chat/completions" };
 let chatHistory: ChatHistory | undefined;
 let cleanupTimer: NodeJS.Timeout | undefined;
 
@@ -66,30 +69,91 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         credentials,
         createConnectionChecker(),
       );
-      context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), { service, checkableProviders }));
+      const providersChanged = new Set<() => unknown>();
+      const onProvidersChanged = (listener: () => unknown) => {
+        providersChanged.add(listener);
+        return { dispose: () => { providersChanged.delete(listener); } };
+      };
+      context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), {
+        service, checkableProviders,
+        onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
+      }));
+      const selections = new ChatSelections(context.globalState);
       context.subscriptions.push(registerConversationView(vscode.commands, {
-        open: async () => {
-          try {
-            const providers = await service.listProviders();
-            const listener = await openConfiguredConversation({
-              history, credentials, providers,
-              select: (items) => vscode.window.showQuickPick(items, { title: "Selecciona proveedor y modelo" }),
-              showError: (message) => vscode.window.showErrorMessage(message),
-              createWebview: () => {
-                const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, { enableScripts: true });
-                context.subscriptions?.push(panel);
-                return panel.webview;
-              },
-            });
-            if (listener) context.subscriptions?.push(listener);
-          } catch {
-            void vscode.window.showErrorMessage("No se pudo abrir la conversación.");
-          }
-        },
+        open: () => openConversationPanel(
+          (options) => {
+            const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, options);
+            context.subscriptions?.push(panel);
+            return panel;
+          },
+          (webview) => openConversation({
+            history, credentials, providers: service, chatEndpoints, selections,
+            openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
+            webview,
+          }),
+          (message) => vscode.window.showErrorMessage(message),
+          onProvidersChanged,
+        ),
       }));
     }
   }
   return history;
+}
+
+interface ConversationPanel<W> {
+  readonly webview: W;
+  readonly visible: boolean;
+  dispose(): unknown;
+  onDidDispose(listener: () => unknown): unknown;
+  onDidChangeViewState(listener: () => unknown): unknown;
+}
+
+interface OpenedConversation {
+  dispose(): unknown;
+  refresh(): Promise<void>;
+}
+
+type Subscribe = (listener: () => unknown) => { dispose(): unknown };
+
+/** El panel conserva su contenido al ocultarlo: el borrador, los mensajes y el reintento siguen ahí al volver. */
+const conversationPanelOptions = { enableScripts: true, retainContextWhenHidden: true } as const;
+
+/**
+ * Abre la conversación en un panel: si falla, lo cierra y avisa. Vuelve a enviar la lista de parejas cuando el panel
+ * vuelve a estar visible y cuando cambian los proveedores. Al cerrarlo, deja de escuchar la webview y esos cambios.
+ */
+export async function openConversationPanel<W>(
+  createPanel: (options: typeof conversationPanelOptions) => ConversationPanel<W>,
+  open: (webview: W) => Promise<OpenedConversation>,
+  showError: (message: string) => unknown,
+  onProvidersChanged?: Subscribe,
+): Promise<void> {
+  let panel: ConversationPanel<W> | undefined;
+  let closed = false;
+  let conversation: OpenedConversation | undefined;
+  let providersSubscription: { dispose(): unknown } | undefined;
+  try {
+    panel = createPanel(conversationPanelOptions);
+    // Se registra antes de esperar: el panel puede cerrarse mientras se abre la conversación.
+    panel.onDidDispose(() => {
+      closed = true;
+      conversation?.dispose();
+      providersSubscription?.dispose();
+    });
+    conversation = await open(panel.webview);
+    if (closed) {
+      conversation.dispose();
+      return;
+    }
+    const opened = conversation;
+    const refresh = () => { void opened.refresh().catch(() => undefined); };
+    const visiblePanel = panel;
+    visiblePanel.onDidChangeViewState(() => { if (visiblePanel.visible) refresh(); });
+    providersSubscription = onProvidersChanged?.(refresh);
+  } catch {
+    panel?.dispose();
+    void showError("No se pudo abrir la conversación.");
+  }
 }
 
 export async function deactivate(): Promise<void> {
