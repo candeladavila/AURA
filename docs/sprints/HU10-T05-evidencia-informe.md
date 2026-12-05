@@ -33,7 +33,16 @@ Las cuatro alteraciones fueron temporales y no se commitearon. Al retirarlas, la
 
 | Métrica | Valor |
 | --- | --- |
-| Casos críticos de privacidad del informe y la alerta | **13/13 = 100 %**. No hay ningún aviso para la regla 4. |
+| Casos críticos de privacidad del informe y la alerta | **13/13 = 100 %**. Hubo cero fallos críticos y el aviso de la regla 4 queda sin activar. |
 | Detecciones con tipo y ubicación correctos | 10/10 en 8 prompts. |
 
-La suite no cubre el historial de chats, que es de HU11 (Sprint 3), ni los entornos iOS, Android y web, porque las pruebas se ejecutan en Node.js con una página simulada en happy-dom.
+## Entornos
+
+| Entorno | Resultado |
+| --- | --- |
+| VS Code de escritorio en Linux | Verificado: la suite se ejecutó en Linux con Node.js y la página de la conversación en happy-dom. |
+| VS Code de escritorio en Windows y macOS | Soportado, sin verificación automática. |
+| Web (vscode.dev) | No disponible: la extensión usa módulos de Node.js. |
+| iOS y Android | No aplica. |
+
+La suite no cubre el historial de chats, que es de HU11 (Sprint 3).
