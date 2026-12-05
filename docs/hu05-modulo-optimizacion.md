@@ -1,6 +1,6 @@
 # HU05-T02: diseño del módulo de optimización
 
-Este documento fija la interfaz del optimizador de prompts y su posición en el flujo de envío. Es la referencia de HU05-T03 (implementación), HU05-T04 (comparación) y HU05-T05 (integración), y el contrato que comparten HU10-T04 y HU12-T02.
+Este documento fija la interfaz del optimizador de prompts y su posición en el flujo de envío. Es la referencia de HU05-T03 (implementación), HU05-T04 (comparación) y HU05-T05 (integración), y la propuesta de contrato para HU10-T04 y HU12-T02, pendiente de que sus responsables la confirmen (ver [supuestos](#supuestos-del-diseño)).
 
 - **Tarea:** HU05-T02 ([#63](https://github.com/candeladavila/AURA/issues/63)), parte de HU05 ([#55](https://github.com/candeladavila/AURA/issues/55)).
 - **Requisitos:** RF-10, además de RNF-01 (ningún secreto en claro) y RNF-12.
@@ -62,7 +62,7 @@ type UnchangedReason =
   | "no_opportunity" // ninguna regla aplica
   | "unsafe"         // análisis incierto, zona protegida o marcador alterado
   | "no_reduction"   // el candidato no tiene menos tokens
-  | "no_counter";    // la pareja no tiene contador apropiado
+  | "no_counter";    // la pareja no tiene contador apropiado o el contador falla
 
 function optimizePrompt(input: OptimizationInput, counterFor: CounterFor): Promise<OptimizationResult>;
 ```
@@ -76,13 +76,13 @@ function optimizePrompt(input: OptimizationInput, counterFor: CounterFor): Promi
 
 - `original`: el prompt de entrada, sin cambios.
 - `optimized`: el prompt que se envía. Es igual a `original` salvo con `status: "optimized"`. Así el llamador siempre envía `result.optimized` sin mirar el estado.
-- `tokens`: el conteo antes y después con el mismo contador, su `id` y si es una estimación. Con `optimized` siempre existe y cumple `after < before`. Con `unchanged` existe si se llegó a contar (`no_reduction`). Con `failed` no existe.
+- `tokens`: el conteo antes y después con el mismo contador, su `id` y si es una estimación. Con `optimized` siempre existe y cumple `after < before`. Con `unchanged` existe solo si se llegó a contar (`no_reduction`), y con `failed` no existe: sin un conteo fiable no se inventa una medida, y la comparación lo indica como «no optimizado».
 
 Los tres textos son `MaskedText`: ninguno contiene un secreto en claro (RNF-01).
 
 ### Garantías del optimizador
 
-1. **No rechaza la promesa.** Cualquier excepción interna, también la del contador, se convierte en `status: "failed"`.
+1. **No rechaza la promesa.** Si el contador no existe o falla, devuelve `unchanged` con `no_counter`, como pide la estrategia (entrada sin cambios y sin aviso). Cualquier otra excepción interna se convierte en `status: "failed"`.
 2. **No modifica marcadores.** Si el candidato cambia el contenido, el número o el orden de los marcadores, devuelve `unchanged` con `unsafe`.
 3. **No escribe logs** ni guarda nada. Es una función pura salvo por la llamada al contador.
 4. **No llama a servicios externos** (ADR-011). El contador también es local.
@@ -115,32 +115,34 @@ flowchart LR
     Provider --> Reply["saveReply<br/>+ informe (HU10-T04)"]
 ```
 
+Este es el orden propuesto, no el del código actual: hoy `conversationView` resuelve la pareja antes de llamar a `sendConversation`, que es donde se enmascara, y `resolveAutoPair` todavía no se llama desde el envío. HU12-T02 y HU05-T05 deben mover la resolución de la pareja detrás del enmascarado.
+
 1. **Enmascarado.** `ChatHistory.savePromptWithDetections` guarda y enmascara el prompt y devuelve el original enmascarado, su `requestId` y las detecciones.
 2. **Pareja.** En modo manual, la pareja elegida. En modo automático, `resolveAutoPair` recibe el **original enmascarado**, no el optimizado, y si el enrutador no decide usa la pareja manual (ADR-006, ADR-011).
 3. **Optimización.** `optimizePrompt({ prompt: original, pair }, counterFor)`. HU05-T05 guarda `optimized_content` y `optimized` en el mensaje del usuario.
 4. **Envío.** `sendPrompt` recibe `result.optimized` y la pareja del paso 2.
 5. **Respuesta y alerta.** `saveReply` y el informe de detecciones siguen como en HU10-T04.
 
-### Acuerdo con HU12-T02
+### Propuesta para HU12-T02
 
 - El enrutador clasifica el original enmascarado y su firma (`ChoosePair`) no cambia.
 - El optimizador recibe la pareja que devuelve `resolveAutoPair` y no la cambia. Si el enrutador elige un modelo sin contador, el prompt se envía sin optimizar (`no_counter`) a esa pareja.
 
-### Acuerdo con HU10-T04
+### Propuesta para HU10-T04
 
 - El informe se sigue creando con las detecciones del paso 1. Sus ubicaciones se refieren al prompt que escribió el desarrollador y sus marcadores no cambian, porque el optimizador los conserva (garantía 2). El informe no depende del resultado de la optimización.
 - El aviso O-01 va aparte de la alerta de detecciones: no se mezcla con ella ni cambia su texto. Su posición en la conversación la decide HU05-T04.
 
 ### Reintento
 
-Al reintentar, la extensión reutiliza el original enmascarado guardado (no vuelve a enmascarar ni duplica el mensaje), resuelve otra vez la pareja y vuelve a optimizar con ella, porque el ahorro depende del contador de la pareja. El resultado sobrescribe `optimized_content` y `optimized` del mismo mensaje.
+Al reintentar, la extensión reutiliza el original enmascarado guardado (no vuelve a enmascarar ni duplica el mensaje), resuelve otra vez la pareja y vuelve a optimizar con ella, porque el ahorro depende del contador de la pareja. Cómo se guarda el resultado del reintento lo decide HU05-T05: hoy `ChatHistory` solo añade mensajes.
 
 ## Prueba de contrato
 
 HU05-T05 y HU12-T02 cubren esta interfaz con una prueba de contrato que compruebe, con un optimizador y un proveedor simulados:
 
 - el enrutador recibe el original enmascarado;
-- el optimizador recibe solo `{ prompt, pair }`, con el prompt enmascarado y la pareja resuelta;
+- el optimizador recibe solo `{ prompt, pair }`, con el prompt enmascarado y la pareja resuelta, y el `CounterFor`;
 - el proveedor recibe `result.optimized`;
 - con `failed` o una promesa rechazada se envía el original y se avisa con O-01;
 - el historial guarda solo texto enmascarado en `content` y `optimized_content`.
