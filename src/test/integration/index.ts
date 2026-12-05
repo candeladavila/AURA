@@ -35,7 +35,6 @@ async function withTimeout<T>(operation: Thenable<T>, message: string, ms = 5000
   }
 }
 
-
 /** Memento en memoria para no tocar el estado global del perfil de pruebas. */
 function memoryState(): { get<T>(key: string, fallback?: T): T | undefined; update(key: string, value: unknown): Promise<void> } {
   const values = new Map<string, unknown>();
@@ -85,6 +84,8 @@ const manualEndpoints = {
   anthropic: "https://anthropic.simulado.invalid/v1/chat/completions",
 };
 
+type ManualChoiceChat = Awaited<ReturnType<typeof manualChoiceConversation>>;
+
 /**
  * Conversación abierta en un panel real de VS Code con dos proveedores configurados (OpenAI y Anthropic).
  * `deliver` hace de webview: entrega a la conversación los mensajes que enviaría el selector.
@@ -97,28 +98,59 @@ async function manualChoiceConversation(history: ChatHistory) {
   const panel = vscode.window.createWebviewPanel("aura.chat.test", "Chat de prueba", vscode.ViewColumn.Active, { enableScripts: true });
   const posted: { type: string; [field: string]: unknown }[] = [];
   let listener: ((message: unknown) => unknown) | undefined;
-  const conversation = await openConversation({
-    history, credentials, providers: service, chatEndpoints: manualEndpoints,
-    selections: new ChatSelections(memoryState()),
-    openProviders: () => undefined,
-    webview: {
-      get html() { return panel.webview.html; },
-      set html(value: string) { panel.webview.html = value; },
-      postMessage: (message) => {
-        posted.push(message as (typeof posted)[number]);
-        return panel.webview.postMessage(message);
+  try {
+    const conversation = await openConversation({
+      history, credentials, providers: service, chatEndpoints: manualEndpoints,
+      selections: new ChatSelections(memoryState()),
+      openProviders: () => undefined,
+      webview: {
+        get html() { return panel.webview.html; },
+        set html(value: string) { panel.webview.html = value; },
+        postMessage: (message) => {
+          posted.push(message as (typeof posted)[number]);
+          return panel.webview.postMessage(message);
+        },
+        onDidReceiveMessage: (received) => {
+          listener = received;
+          return panel.webview.onDidReceiveMessage(received);
+        },
       },
-      onDidReceiveMessage: (received) => {
-        listener = received;
-        return panel.webview.onDidReceiveMessage(received);
-      },
-    },
-  });
-  return {
-    service, posted,
-    deliver: async (message: unknown) => { await listener?.(message); },
-    close: () => { conversation.dispose(); panel.dispose(); },
-  };
+    });
+    return {
+      service, posted,
+      deliver: async (message: unknown) => { await listener?.(message); },
+      close: () => { conversation.dispose(); panel.dispose(); },
+    };
+  } catch (error) {
+    panel.dispose();
+    throw error;
+  }
+}
+
+/**
+ * Abre la conversación de elección manual con el proveedor simulado, elige `pair` en el selector y ejecuta
+ * `body`. Al terminar, cierra el panel y devuelve `fetch` a su estado original, también si la prueba falla.
+ */
+async function withManualChoice(
+  reply: string,
+  pair: { providerId: string; model: string },
+  body: (chat: ManualChoiceChat, requests: ProviderRequest[]) => Promise<void>,
+): Promise<void> {
+  const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
+  assert.ok(extension, "no se encuentra la extensión");
+  const chat = await manualChoiceConversation(await extension.activate());
+  try {
+    const provider = simulatedProvider(reply);
+    try {
+      await chat.deliver({ type: "ready" });
+      await chat.deliver({ type: "select", ...pair });
+      await body(chat, provider.requests);
+    } finally {
+      provider.restore();
+    }
+  } finally {
+    chat.close();
+  }
 }
 
 const checks: Check[] = [
@@ -170,46 +202,31 @@ const checks: Check[] = [
   }],
 
   ["HU07-T03: la petición llega al proveedor y al modelo elegidos en el selector", async () => {
-    const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
-    assert.ok(extension, "no se encuentra la extensión");
-    const chat = await manualChoiceConversation(await extension.activate());
-    const provider = simulatedProvider("Respuesta de Anthropic simulada");
-    try {
-      const pair = { providerId: "anthropic", model: "claude-haiku-4-5-20251001" };
-      await chat.deliver({ type: "ready" });
-      await chat.deliver({ type: "select", ...pair });
+    const pair = { providerId: "anthropic", model: "claude-haiku-4-5-20251001" };
+    await withManualChoice("Respuesta de Anthropic simulada", pair, async (chat, requests) => {
       assert.deepEqual(chat.posted.filter((message) => message.type === "selection").at(-1)?.selected, pair);
 
       await chat.deliver({ type: "send", text: "Explica qué es un proxy", ...pair });
 
-      assert.equal(provider.requests.length, 1, "debe enviarse una sola petición");
-      const [request] = provider.requests;
+      assert.equal(requests.length, 1, "debe enviarse una sola petición");
+      const [request] = requests;
       assert.equal(request.url, manualEndpoints.anthropic);
       assert.equal(request.body.model, "claude-haiku-4-5-20251001");
       assert.equal(request.authorization, `Bearer ${anthropicKey}`);
       assert.deepEqual(chat.posted.find((message) => message.type === "reply"), {
         type: "reply", text: "Respuesta de Anthropic simulada",
       });
-    } finally {
-      provider.restore();
-      chat.close();
-    }
+    });
   }],
 
   ["HU07-T03: si el proveedor elegido deja de estar disponible, avisa y no envía nada", async () => {
-    const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
-    assert.ok(extension, "no se encuentra la extensión");
-    const chat = await manualChoiceConversation(await extension.activate());
-    const provider = simulatedProvider("No debe pedirse");
-    try {
-      const pair = { providerId: "openai", model: "gpt-4.1" };
-      await chat.deliver({ type: "ready" });
-      await chat.deliver({ type: "select", ...pair });
+    const pair = { providerId: "openai", model: "gpt-4.1" };
+    await withManualChoice("No debe pedirse", pair, async (chat, requests) => {
       await chat.service.deleteProvider("openai");
 
       await chat.deliver({ type: "send", text: "Explica qué es un proxy", ...pair });
 
-      assert.equal(provider.requests.length, 0, "no debe llegar ninguna petición al proveedor");
+      assert.equal(requests.length, 0, "no debe llegar ninguna petición al proveedor");
       assert.deepEqual(chat.posted.find((message) => message.type === "unavailable"), {
         type: "unavailable",
         message: "OpenAI · gpt-4.1 ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.",
@@ -218,35 +235,21 @@ const checks: Check[] = [
       assert.equal(selection?.selected, undefined, "la pareja no disponible sigue elegida");
       assert.ok(!JSON.stringify(selection?.pairs).includes("openai"), "OpenAI sigue en la lista");
       assert.equal(chat.posted.some((message) => message.type === "accepted" || message.type === "reply"), false);
-    } finally {
-      provider.restore();
-      chat.close();
-    }
+    });
   }],
 
   ["HU07-T03: lo que llega al proveedor elegido va enmascarado", async () => {
-    const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
-    assert.ok(extension, "no se encuentra la extensión");
-    const chat = await manualChoiceConversation(await extension.activate());
-    const provider = simulatedProvider("Revisado");
+    const pair = { providerId: "openai", model: "gpt-4.1" };
     const secret = "sk-proj-FAKEintegracionHU07T03000000000000";
-    try {
-      const pair = { providerId: "openai", model: "gpt-4.1" };
-      await chat.deliver({ type: "ready" });
-      await chat.deliver({ type: "select", ...pair });
-
+    await withManualChoice("Revisado", pair, async (chat, requests) => {
       await chat.deliver({ type: "send", text: `Mi clave es ${secret}, ¿está bien escrita?`, ...pair });
 
-      assert.equal(provider.requests.length, 1, "debe enviarse una sola petición");
-      const [request] = provider.requests;
+      assert.equal(requests.length, 1, "debe enviarse una sola petición");
+      const [request] = requests;
       assert.equal(request.url, manualEndpoints.openai);
-      const sent = JSON.stringify(request.body);
-      assert.ok(!sent.includes(secret), "el secreto llegó en claro al proveedor");
+      assert.ok(!JSON.stringify(request.body).includes(secret), "el secreto llegó en claro al proveedor");
       assert.match(request.body.messages[0].content, /^Mi clave es <SECRET_[0-9a-f-]{36}_1>, ¿está bien escrita\?$/);
-    } finally {
-      provider.restore();
-      chat.close();
-    }
+    });
   }],
 
   ["el comando abre el chat con el selector de modelo, sin preguntar antes por la pareja", async () => {
