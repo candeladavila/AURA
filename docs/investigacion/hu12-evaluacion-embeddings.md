@@ -75,6 +75,20 @@ La calibración se ha ejecutado con el programa experimental `38ff508`, usando �
 
 Los valores son experimentales y los tamaños de muestra siguen siendo pequeños. El modelo DistilUSE y el tokenizador se obtienen de la revisión `cad454171d918d9873a2701ba245054b6c1760dd` de Xenova; la proyección procede de `sentence-transformers/distiluse-base-multilingual-cased-v2`, revisión `bfe45d0732ca50787611c0fe107ba278c7f3f889`.
 
+## Evaluación reservada de la tercera versión
+
+La evaluación se ejecutó después de registrar los umbrales, con `--offline --precision 0.95 --min-coverage 0.20` y el programa experimental `38ff508`. Los [resultados completos](hu12-evaluacion-v3.json) incluyen hashes y tamaños. Las 40 consultas comprenden 32 con categoría conocida y ocho que requieren abstención.
+
+| Candidato | Modelo y archivos usados | Decisiones correctas / tomadas | Precisión de decisiones | Cobertura de conocidas | Abstenciones requeridas clasificadas incorrectamente |
+| :--- | ---: | :--- | :--- | :--- | :--- |
+| MiniLM multilingüe | 135.391.039 bytes | 4/5 | 80 % | 4/32 (12,5 %) | 1/8 |
+| E5 multilingüe pequeño | 135.390.915 bytes | 6/6 | 100 % | 6/32 (18,75 %) | 0/8 |
+| DistilUSE multilingüe | 139.811.747 bytes | 0/0 | No calculable | 0/32 (0 %) | 0/8 |
+
+DistilUSE se abstuvo siempre porque no encontró un umbral válido en calibración. E5 acertó las seis decisiones que tomó, pero quedó una consulta por debajo de la cobertura mínima del 20 %. MiniLM no alcanzó ni precisión ni cobertura. **Ninguno cumple ambos objetivos con el procedimiento fijado.** No se reajustaron los umbrales usando este conjunto. El resultado de E5 es prometedor, pero seis decisiones son insuficientes para demostrar que su precisión real sea al menos del 95 %; además, las consultas son sintéticas y no han sido etiquetadas por una persona independiente.
+
+En esta ejecución exploratoria, la carga fue de 324,25 ms para MiniLM, 417,17 ms para E5 y 237,37 ms para DistilUSE; el P95 caliente sobre solo 40 consultas fue de 2,99, 2,10 y 2,68 ms respectivamente. El tamaño suma los archivos usados para cada modelo, incluida la proyección de DistilUSE, pero no el runtime. Son medidas en el entorno Python/CPU ya descrito, no del paquete o proceso de VS Code.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.

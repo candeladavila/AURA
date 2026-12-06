@@ -41,7 +41,7 @@ El ensayo inicial distingue **depuración**, **implementación**, **pruebas** y 
 
 No se fijan valores numéricos de los niveles 1 y 2 sin mediciones: inventarlos haría imposible justificar que se cumple RNF-12. Antes de aceptar el ADR hay que publicar el conjunto, el procedimiento y los resultados de calibración y evaluación independiente; la evaluación debe incluir precisión, cobertura y errores de clasificación por categoría e idioma.
 
-El [primer ensayo de Ollama](investigacion/hu12-evaluacion-ollama.md) no se adopta: el modelo devolvió la misma categoría en las 16 consultas. Los dos umbrales de embeddings [también fallaron la evaluación reservada](investigacion/hu12-evaluacion-embeddings.md#evaluación-reservada-de-la-segunda-versión). Por ahora ningún nivel automático medido cumple el objetivo: si no decide uno validado, se usa la selección manual.
+El [primer ensayo de Ollama](investigacion/hu12-evaluacion-ollama.md) no se adopta: el modelo devolvió la misma categoría en las 16 consultas. Tras ampliar el corpus y comparar tres candidatos, [ninguno alcanzó simultáneamente los objetivos de precisión y cobertura](investigacion/hu12-evaluacion-embeddings.md#evaluación-reservada-de-la-tercera-versión). Por ahora ningún nivel automático medido cumple el objetivo: si no decide uno validado, se usa la selección manual.
 
 ## Selección de la pareja
 
