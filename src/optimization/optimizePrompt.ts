@@ -1,5 +1,6 @@
 import type { MaskedText } from "../masking/mask-secrets";
 import type { ModelPair } from "../chat/pairChooser";
+import { sameMarkers } from "./markers";
 import { applyRules } from "./promptRules";
 
 /** Cuenta tokens de un texto enmascarado para una pareja concreta. */
@@ -42,6 +43,7 @@ export async function optimizePrompt(input: OptimizationInput, counterFor: Count
   const candidate = applyRules(prompt) as MaskedText | undefined;
   if (candidate === undefined) return { status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe" };
   if (candidate === prompt) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" };
+  if (!sameMarkers(prompt, candidate)) return { status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe" };
   const counter = counterFor(pair) as TokenCounter;
   const tokens: TokenMeasure = {
     before: await counter.count(prompt),
