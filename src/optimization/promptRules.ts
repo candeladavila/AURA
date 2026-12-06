@@ -4,10 +4,13 @@
  *
  * Solo se toca la prosa. Cualquier otra línea (código, listas, tablas, citas, títulos, texto indentado,
  * JSON o YAML anidado) se conserva tal cual, y las líneas vacías junto a ella también.
+ *
+ * Devuelve `undefined` si el análisis es incierto (por ejemplo, un bloque de código sin cerrar).
  */
-export function applyRules(prompt: string): string {
+export function applyRules(prompt: string): string | undefined {
   const lines = prompt.split("\n");
   const prose = classifyProse(lines);
+  if (prose === undefined) return undefined;
   const blank = lines.map((line, index) => prose[index] === true && isBlank(line));
   const result: string[] = [];
   for (const [index, line] of lines.entries()) {
@@ -29,10 +32,10 @@ function isBlank(line: string): boolean {
   return /^[ \t]*$/.test(line);
 }
 
-/** `true` si la línea es prosa (o una línea vacía fuera de un bloque de código). */
-function classifyProse(lines: readonly string[]): boolean[] {
+/** `true` si la línea es prosa (o una línea vacía fuera de un bloque de código); `undefined` si un bloque no se cierra. */
+function classifyProse(lines: readonly string[]): boolean[] | undefined {
   let fence: string | undefined;
-  return lines.map((line) => {
+  const prose = lines.map((line) => {
     const opener = /^(```|~~~)/.exec(line)?.[1];
     if (fence !== undefined) {
       if (line.startsWith(fence)) fence = undefined;
@@ -44,6 +47,7 @@ function classifyProse(lines: readonly string[]): boolean[] {
     }
     return isBlank(line) || isProseLine(line);
   });
+  return fence === undefined ? prose : undefined;
 }
 
 function isProseLine(line: string): boolean {

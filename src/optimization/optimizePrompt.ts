@@ -39,7 +39,8 @@ export type OptimizationResult =
 export async function optimizePrompt(input: OptimizationInput, counterFor: CounterFor): Promise<OptimizationResult> {
   const { prompt, pair } = input;
   if (prompt === "") return { status: "unchanged", original: prompt, optimized: prompt, reason: "empty" };
-  const candidate = applyRules(prompt) as MaskedText;
+  const candidate = applyRules(prompt) as MaskedText | undefined;
+  if (candidate === undefined) return { status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe" };
   if (candidate === prompt) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" };
   const counter = counterFor(pair) as TokenCounter;
   const tokens: TokenMeasure = {
