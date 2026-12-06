@@ -27,4 +27,14 @@ describe("optimizePrompt (HU05-T03)", () => {
       status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity",
     });
   });
+
+  it("reduce a una línea vacía varias líneas vacías seguidas entre párrafos de prosa", async () => {
+    const prompt = masked("Explica este error.\n\n\n\nPropón una solución.");
+    const optimized = "Explica este error.\n\nPropón una solución.";
+
+    expect(await optimizePrompt({ prompt, pair }, counterFor)).toEqual({
+      status: "optimized", original: prompt, optimized,
+      tokens: { before: prompt.length, after: optimized.length, counterId: "prueba-caracteres", estimate: true },
+    });
+  });
 });
