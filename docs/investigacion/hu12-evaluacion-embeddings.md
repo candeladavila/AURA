@@ -87,6 +87,8 @@ La evaluación se ejecutó después de registrar los umbrales, con `--offline --
 
 DistilUSE se abstuvo siempre porque no encontró un umbral válido en calibración. E5 acertó las seis decisiones que tomó, pero quedó una consulta por debajo de la cobertura mínima del 20 %. MiniLM no alcanzó ni precisión ni cobertura. **Ninguno cumple ambos objetivos con el procedimiento fijado.** No se reajustaron los umbrales usando este conjunto. El resultado de E5 es prometedor, pero seis decisiones son insuficientes para demostrar que su precisión real sea al menos del 95 %; además, las consultas son sintéticas y no han sido etiquetadas por una persona independiente.
 
+La cobertura de E5 tampoco fue uniforme: decidió tres consultas de pruebas, dos de explicación y una de implementación, pero ninguna de las ocho de depuración. Los porcentajes globales no deben ocultar categorías o idiomas que el método no cubra.
+
 En esta ejecución exploratoria, la carga fue de 324,25 ms para MiniLM, 417,17 ms para E5 y 237,37 ms para DistilUSE; el P95 caliente sobre solo 40 consultas fue de 2,99, 2,10 y 2,68 ms respectivamente. El tamaño suma los archivos usados para cada modelo, incluida la proyección de DistilUSE, pero no el runtime. Son medidas en el entorno Python/CPU ya descrito, no del paquete o proceso de VS Code.
 
 ## Reproducibilidad y artefactos
