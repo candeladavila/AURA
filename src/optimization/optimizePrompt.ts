@@ -47,6 +47,7 @@ export async function optimizePrompt(input: OptimizationInput, counterFor: Count
   const counter = counterFor(pair);
   const tokens = counter && await measure(counter, prompt, candidate);
   if (tokens === undefined) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter" };
+  if (tokens.after >= tokens.before) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_reduction", tokens };
   return { status: "optimized", original: prompt, optimized: candidate, tokens };
 }
 
