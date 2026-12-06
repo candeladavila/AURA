@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { activate, deactivate } from "../extension";
+import { maskSecrets } from "../masking/mask-secrets";
 import * as conversation from "./conversation";
 
 const origin = "https://proveedor.invalid";
@@ -143,5 +144,39 @@ it("mantiene oculta la API Key aunque el proveedor devuelva el marcador correspo
     credentials: { getApiKey: async () => key },
   });
   expect(result).toEqual({ ok: true, reply: "AWS=<SECRET_API_KEY>" });
+  agent.assertNoPendingInterceptors();
+});
+
+it("elimina la clave sin patrón del historial SQLite antes de guardar el prompt", async () => {
+  const secrets = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (id) => secrets.get(id),
+      store: async (id, value) => { secrets.set(id, value); },
+      delete: async (id) => { secrets.delete(id); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  const key = "credencial-ficticia-sin-patron";
+  const text = `Revisa ${key}`;
+  expect(maskSecrets(text)).toBe(text);
+  agent.get(origin).intercept({
+    path: "/chat", method: "POST",
+    headers: { authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model: "modelo", messages: [{ role: "user", content: "Revisa <SECRET_API_KEY>" }] }),
+  }).reply(200, { choices: [{ message: { content: "Revisa <SECRET_API_KEY>" } }] });
+
+  const result = await conversation.sendConversation({
+    history, chatId: chat.id, text, model: "modelo",
+    provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
+    credentials: { getApiKey: async () => key },
+  });
+
+  expect(result).toEqual({ ok: true, reply: "Revisa <SECRET_API_KEY>" });
+  expect(JSON.stringify(history.getMaskedMessages(chat.id)).includes(key)).toBe(false);
+  expect((await history.getMessagesForDisplay(chat.id)).map(({ content }) => content))
+    .toEqual(["Revisa <SECRET_API_KEY>", "Revisa <SECRET_API_KEY>"]);
+  expect(JSON.stringify([...secrets.values()]).includes(key)).toBe(false);
   agent.assertNoPendingInterceptors();
 });
