@@ -37,4 +37,12 @@ describe("optimizePrompt (HU05-T03)", () => {
       tokens: { before: prompt.length, after: optimized.length, counterId: "prueba-caracteres", estimate: true },
     });
   });
+
+  it("elimina los espacios y tabuladores al final de una línea de prosa", async () => {
+    const prompt = masked("Explica este error. \t\n\nPropón una solución.  ");
+
+    const result = await optimizePrompt({ prompt, pair }, counterFor);
+
+    expect(result.optimized).toBe("Explica este error.\n\nPropón una solución.");
+  });
 });
