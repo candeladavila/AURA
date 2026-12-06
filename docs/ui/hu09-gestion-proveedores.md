@@ -97,7 +97,7 @@ flowchart TD
     C & D & E -- Esc --> X["Cancelado sin guardar"]
 ```
 
-1. **Elegir proveedor.** `QuickPick` con los proveedores del catálogo cuya conexión se puede comprobar y que aún no están configurados. El catálogo actual ofrece OpenAI, Anthropic y Gemini. Groq y DeepSeek ya se pueden comprobar, pero su incorporación al catálogo corresponde a HU09-T09 (#85). Hay una sola configuración por proveedor, porque su identificador es el del catálogo (ADR-007). Si no queda ninguno, se informa y el flujo termina.
+1. **Elegir proveedor.** `QuickPick` con los proveedores del catálogo cuya conexión se puede comprobar y que aún no están configurados. El catálogo y el adaptador de conectividad admiten OpenAI, Anthropic, Gemini, Groq y DeepSeek (HU09-T08 y HU09-T09). Hay una sola configuración por proveedor, porque su identificador es el del catálogo (ADR-007). Si no queda ninguno, se informa y el flujo termina.
 2. **Elegir modelos.** `QuickPick` de selección múltiple con los modelos del catálogo para ese proveedor, todos marcados por defecto. Hay que dejar al menos uno («Selecciona al menos un modelo.»).
 3. **Introducir la API Key.** `InputBox` con `password: true` e `ignoreFocusOut: true`, para que no se pierda lo escrito al cambiar de ventana. Título: «Añadir {proveedor}», y VS Code muestra el paso «3/3». Prompt: «Pega la API Key de {proveedor}. Se guardará cifrada en el almacén seguro del sistema.» El campo no puede quedar vacío ni con solo espacios («La API Key no puede estar vacía.»).
 4. **Comprobar y guardar.** Se muestra una notificación de progreso: «Comprobando la conexión con {proveedor}…». Según el orden del ADR-007, la clave se comprueba antes de guardar:

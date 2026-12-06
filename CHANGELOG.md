@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU09-T09 (#85). Groq y DeepSeek se incorporan al catálogo y la vista de gestión permite configurar y comprobar los cinco proveedores con las claves enmascaradas (RF-06, RNF-02 y RNF-10).
 - HU09-T08 (#84): comprobación de conectividad para OpenAI, Anthropic, Gemini, Groq y DeepSeek con la autenticación de cada proveedor y errores sin claves. Groq y DeepSeek se ofrecerán en la vista cuando se incorporen al catálogo en HU09-T09 (#85) (RF-06, RNF-01, RNF-02 y RNF-03).
 - HU07-T03 (#70). Pruebas de integración en VS Code del flujo de elección manual con un proveedor simulado: la petición llega a la pareja elegida, un proveedor que deja de estar disponible se avisa sin enviar nada y lo enviado va enmascarado (RF-07, RNF-01, RNF-09).
 - HU05-T02 (#63): diseño de la interfaz del optimizador de prompts (`optimizePrompt`), con sus resultados, el tratamiento de fallos (aviso O-01) y su posición en el envío, acordada con HU10-T04 y HU12-T02, en `docs/hu05-modulo-optimizacion.md` (RF-10, RNF-01 y RNF-12).

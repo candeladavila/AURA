@@ -36,6 +36,8 @@ const catalog: CatalogEntry[] = [
   { id: "openai", name: "OpenAI", models: ["gpt-4.1", "gpt-4.1-mini"] },
   { id: "anthropic", name: "Anthropic", models: ["claude-sonnet-5", "claude-haiku-4-5-20251001"] },
   { id: "gemini", name: "Gemini", models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"] },
+  { id: "groq", name: "Groq", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] },
+  { id: "deepseek", name: "DeepSeek", models: ["deepseek-flash", "deepseek-v4-pro"] },
 ];
 
 function catalogEntry(id: string): CatalogEntry {
