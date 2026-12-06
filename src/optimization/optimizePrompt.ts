@@ -38,5 +38,5 @@ export type OptimizationResult =
 export async function optimizePrompt(input: OptimizationInput, _counterFor: CounterFor): Promise<OptimizationResult> {
   const { prompt } = input;
   if (prompt === "") return { status: "unchanged", original: prompt, optimized: prompt, reason: "empty" };
-  return { status: "failed", original: prompt, optimized: prompt };
+  return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" };
 }
