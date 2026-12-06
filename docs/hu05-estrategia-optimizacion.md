@@ -54,4 +54,4 @@ Antes de declarar una mejora, preparar un conjunto versionado de ejemplos invent
 
 ## Entrega a HU05-T02
 
-Acordar con sus responsables y los de HU05-T05 y HU12-T02 la interfaz para recibir la pareja ya seleccionada, el contador correspondiente, el tratamiento de fallos y los datos de comparación. El enrutador recibe el original enmascarado y el optimizador usa la pareja resultante; esta secuencia no implica que esas interfaces estén ya acordadas ni implementadas.
+Acordar con sus responsables y los de HU05-T05 y HU12-T02 la interfaz para recibir la pareja ya seleccionada, el contador correspondiente, el tratamiento de fallos y los datos de comparación. El enrutador recibe el original enmascarado y el optimizador usa la pareja resultante; esta secuencia no implica que esas interfaces estén ya acordadas ni implementadas. La interfaz propuesta está en el [diseño del módulo de optimización](hu05-modulo-optimizacion.md).
