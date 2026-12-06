@@ -39,7 +39,7 @@ export class ProviderError extends Error {
   }
 }
 
-async function readApiKey(credentials: CredentialReader, providerId: string): Promise<string> {
+export async function readApiKey(credentials: CredentialReader, providerId: string): Promise<string> {
   let key: string | undefined;
   try {
     key = await credentials.getApiKey(providerId);

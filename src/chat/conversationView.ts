@@ -92,16 +92,25 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
 }
 
 async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
+  const pending = session.pending;
   let report: DetectionReport | undefined;
   const result = await sendConversation({
     history: session.history, credentials: session.credentials, chatId: session.chatId,
     text, model: pair.model, provider,
-    ...(session.pending ? { preparedPrompt: session.pending } : {}),
-    onPrepared: (prompt) => { session.pending = prompt; },
+    ...(pending ? { preparedPrompt: pending } : {}),
+    onPrepared: async (prompt, redactedText) => {
+      session.pending = prompt;
+      if (!pending) {
+        await session.postMessage({
+          type: "accepted",
+          ...(redactedText === text ? {} : { text: redactedText }),
+        });
+      }
+    },
     onReport: (value) => { report = value; },
   });
   if (!result.ok) {
-    await session.postMessage({ type: "error", message: result.message });
+    await session.postMessage({ type: "error", message: result.message, ...(session.pending ? {} : { canRetry: false }) });
     return;
   }
   session.pending = undefined;
@@ -127,7 +136,6 @@ export async function handleConversationMessage(message: unknown, session: Conve
       session.pending = undefined;
       const provider = await resolvePair(session, parsed);
       if (!provider) return;
-      await session.postMessage({ type: "accepted" });
       await send(session, parsed, provider, parsed.text);
       return;
     }

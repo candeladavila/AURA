@@ -1,7 +1,7 @@
 import type { DetectionMetadata } from "../masking/mask-secrets";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
-import { hideApiKey, ProviderError, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
+import { hideApiKey, ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
 
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
@@ -13,20 +13,25 @@ export async function sendConversation(options: {
   provider: PromptRequest["provider"];
   credentials: CredentialReader;
   preparedPrompt?: PreparedPrompt;
-  onPrepared?: (prompt: PreparedPrompt) => void;
+  onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
 }): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
-  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text);
-  options.onPrepared?.(prompt);
-  let apiKey: string | undefined;
+  let apiKey: string;
+  try {
+    apiKey = await readApiKey(options.credentials, options.provider.id);
+  } catch (error) {
+    if (error instanceof ProviderError) return { ok: false, message: error.message };
+    throw error;
+  }
+
+  const redactedText = hideApiKey(options.text, apiKey);
+  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, redactedText);
+  await options.onPrepared?.(prompt, redactedText);
   let reply: string;
   try {
     reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: prompt.content }, {
-      getApiKey: async (id) => {
-        apiKey = await options.credentials.getApiKey(id);
-        return apiKey;
-      },
+      getApiKey: async () => apiKey,
     });
   } catch (error) {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
