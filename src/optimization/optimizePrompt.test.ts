@@ -73,4 +73,12 @@ describe("optimizePrompt (HU05-T03)", () => {
 
     expect(result.optimized).toBe(`Explica esto.\n\nPropón algo.\n\n${protectedText}`);
   });
+
+  it("devuelve sin cambios todo el prompt si un bloque de código no se cierra", async () => {
+    const prompt = masked("Explica esto.  \n\n\nRevisa:\n\n```js\nconst a = 1;  \n\n\nconst b = 2;");
+
+    expect(await optimizePrompt({ prompt, pair }, counterFor)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe",
+    });
+  });
 });
