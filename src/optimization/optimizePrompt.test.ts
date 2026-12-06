@@ -81,4 +81,15 @@ describe("optimizePrompt (HU05-T03)", () => {
       status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe",
     });
   });
+
+  it.each<[string, CounterFor]>([
+    ["no hay contador para la pareja", () => undefined],
+    ["el contador falla", () => ({ ...byCharacter, count: async () => { throw new Error("fallo del contador"); } })],
+  ])("devuelve el prompt sin cambios si %s", async (_case, failingCounterFor) => {
+    const prompt = masked("Explica este error.\n\n\n\nPropón una solución.");
+
+    expect(await optimizePrompt({ prompt, pair }, failingCounterFor)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter",
+    });
+  });
 });
