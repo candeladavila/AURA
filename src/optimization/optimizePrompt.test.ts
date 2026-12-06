@@ -45,4 +45,12 @@ describe("optimizePrompt (HU05-T03)", () => {
 
     expect(result.optimized).toBe("Explica este error.\n\nPropón una solución.");
   });
+
+  it("conserva los espacios finales que marcan un salto de línea de Markdown", async () => {
+    const prompt = masked("Primera línea  \nSegunda línea\n\n\nFin.");
+
+    const result = await optimizePrompt({ prompt, pair }, counterFor);
+
+    expect(result.optimized).toBe("Primera línea  \nSegunda línea\n\nFin.");
+  });
 });
