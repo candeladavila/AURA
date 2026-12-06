@@ -1,0 +1,83 @@
+{
+  "descripcion": "Tres procesos independientes por candidato, con pesos en caché y CPU.",
+  "runs": [
+    {
+      "modelo": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "ejecucion": 1,
+      "carga_ms": 479.403916047886,
+      "primera_ms": 7.288917084224522,
+      "mediana_ms": 2.3006044793874025,
+      "p95_ms": 4.0843749884516,
+      "pico_proceso_bytes": 608993280,
+      "umbral": null,
+      "decisiones": 0,
+      "correctas": 0
+    },
+    {
+      "modelo": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "ejecucion": 2,
+      "carga_ms": 232.00095898937434,
+      "primera_ms": 1.8565839855000377,
+      "mediana_ms": 1.8462505540810525,
+      "p95_ms": 2.779125003144145,
+      "pico_proceso_bytes": 609124352,
+      "umbral": null,
+      "decisiones": 0,
+      "correctas": 0
+    },
+    {
+      "modelo": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "ejecucion": 3,
+      "carga_ms": 233.11091703362763,
+      "primera_ms": 1.7671668902039528,
+      "mediana_ms": 1.3641870464198291,
+      "p95_ms": 1.5121250180527568,
+      "pico_proceso_bytes": 608976896,
+      "umbral": null,
+      "decisiones": 0,
+      "correctas": 0
+    },
+    {
+      "modelo": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "ejecucion": 1,
+      "carga_ms": 224.68620806466788,
+      "primera_ms": 1.839917036704719,
+      "mediana_ms": 1.5039789723232388,
+      "p95_ms": 1.961125060915947,
+      "pico_proceso_bytes": 608485376,
+      "umbral": null,
+      "decisiones": 0,
+      "correctas": 0
+    },
+    {
+      "modelo": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "ejecucion": 2,
+      "carga_ms": 217.23712503444403,
+      "primera_ms": 1.739957951940596,
+      "mediana_ms": 1.5931875095702708,
+      "p95_ms": 2.1650829585269094,
+      "pico_proceso_bytes": 608976896,
+      "umbral": null,
+      "decisiones": 0,
+      "correctas": 0
+    },
+    {
+      "modelo": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "ejecucion": 3,
+      "carga_ms": 216.69204195495695,
+      "primera_ms": 1.7750000115484,
+      "mediana_ms": 1.4969585463404655,
+      "p95_ms": 1.7344590742141008,
+      "pico_proceso_bytes": 608813056,
+      "umbral": null,
+      "decisiones": 0,
+      "correctas": 0
+    }
+  ]
+}
