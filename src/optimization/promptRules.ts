@@ -3,7 +3,10 @@
  * aceptarlo o no lo decide `optimizePrompt` con el contador de la pareja.
  */
 export function applyRules(prompt: string): string {
-  const lines = prompt.split("\n").map((line) => line.replace(/[ \t]+$/, ""));
+  const original = prompt.split("\n");
+  const blank = original.map((line) => /^[ \t]*$/.test(line));
+  // Los espacios finales solo se quitan si no van seguidos de otra línea de texto: así se conserva el salto de Markdown.
+  const lines = original.map((line, index) => (blank[index + 1] ?? true) ? line.replace(/[ \t]+$/, "") : line);
   const kept: string[] = [];
   for (const [index, line] of lines.entries()) {
     const isBlank = line === "";
