@@ -131,6 +131,8 @@ MiniLM y DistilUSE superan los dos objetivos numéricos **en esta muestra**. Min
 
 Los 10 y 14 aciertos no prueban una precisión real del 95 %: las muestras de decisiones son muy pequeñas y las consultas sintéticas de calibración y evaluación fueron redactadas por la misma persona. Antes de desplegar hace falta evaluación externa, revisión independiente de etiquetas y medición en Node/VS Code. La evaluación v4 ya se ha observado y no debe reutilizarse como conjunto reservado para ajustar otro umbral.
 
+Se repetirá el control de abstención MASSIVE con los márgenes fijados en v4, la misma muestra y los tres modelos. El control ya fue observado con el método anterior de similitud y no es una muestra nueva; se presenta como regresión exploratoria, sin recalibrar sobre él.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
