@@ -44,12 +44,17 @@ export async function optimizePrompt(input: OptimizationInput, counterFor: Count
   if (candidate === undefined) return { status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe" };
   if (candidate === prompt) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" };
   if (!sameMarkers(prompt, candidate)) return { status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe" };
-  const counter = counterFor(pair) as TokenCounter;
-  const tokens: TokenMeasure = {
-    before: await counter.count(prompt),
-    after: await counter.count(candidate),
-    counterId: counter.id,
-    estimate: counter.estimate,
-  };
+  const counter = counterFor(pair);
+  const tokens = counter && await measure(counter, prompt, candidate);
+  if (tokens === undefined) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter" };
   return { status: "optimized", original: prompt, optimized: candidate, tokens };
+}
+
+/** Cuenta la entrada y el candidato con el mismo contador; `undefined` si el contador falla. */
+async function measure(counter: TokenCounter, prompt: MaskedText, candidate: MaskedText): Promise<TokenMeasure | undefined> {
+  try {
+    return { before: await counter.count(prompt), after: await counter.count(candidate), counterId: counter.id, estimate: counter.estimate };
+  } catch {
+    return undefined;
+  }
 }
