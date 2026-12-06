@@ -53,4 +53,24 @@ describe("optimizePrompt (HU05-T03)", () => {
 
     expect(result.optimized).toBe("Primera línea  \nSegunda línea\n\nFin.");
   });
+
+  it.each([
+    ["un bloque de código con ```", "```js\nconst a = 1;  \n\n\n\nconst b = 2;\n```"],
+    ["un bloque de código con ~~~", "~~~\nlínea  \n\n\notra\n~~~"],
+    ["código en línea", "Ejecuta `npm  test`.  \n\n\nY `npm run check`."],
+    ["una lista", "- uno  \n\n\n- dos"],
+    ["una lista numerada", "1. uno  \n\n\n2. dos"],
+    ["una tabla", "| a | b |  \n\n\n| c | d |"],
+    ["una cita", "> cita  \n\n\n> otra"],
+    ["un título", "# Título  \n\n\nTexto"],
+    ["texto indentado", "    código  \n\n\n    más"],
+    ["JSON", "{\n  \"a\": 1  \n}\n\n\n[1, 2]"],
+    ["un bloque de YAML", "clave: |\n  línea  \n\n\n  otra"],
+  ])("no modifica %s y optimiza el resto del prompt", async (_zone, protectedText) => {
+    const prompt = masked(`Explica esto.  \n\n\nPropón algo.\n\n${protectedText}`);
+
+    const result = await optimizePrompt({ prompt, pair }, counterFor);
+
+    expect(result.optimized).toBe(`Explica esto.\n\nPropón algo.\n\n${protectedText}`);
+  });
 });
