@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU09-T08 (#84): comprobación de conectividad para OpenAI, Anthropic, Gemini, Groq y DeepSeek con la autenticación de cada proveedor y errores sin claves. Groq y DeepSeek se ofrecerán en la vista cuando se incorporen al catálogo en HU09-T09 (#85) (RF-06, RNF-01, RNF-02 y RNF-03).
 - HU07-T03 (#70). Pruebas de integración en VS Code del flujo de elección manual con un proveedor simulado: la petición llega a la pareja elegida, un proveedor que deja de estar disponible se avisa sin enviar nada y lo enviado va enmascarado (RF-07, RNF-01, RNF-09).
 - HU05-T02 (#63): diseño de la interfaz del optimizador de prompts (`optimizePrompt`), con sus resultados, el tratamiento de fallos (aviso O-01) y su posición en el envío, acordada con HU10-T04 y HU12-T02, en `docs/hu05-modulo-optimizacion.md` (RF-10, RNF-01 y RNF-12).
 - HU10-T05 (#75). Pruebas del informe y la alerta de detecciones con el dataset sintético de HU03-T05: tipo y ubicación de cada detección y ausencia del valor original en el informe, la alerta, los logs y la petición. Resultado para el KPI 4 en `docs/sprints/HU10-T05-evidencia-informe.md` (RF-13, RNF-01).
