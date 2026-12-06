@@ -39,6 +39,8 @@ El ensayo inicial distingue **depuración**, **implementación**, **pruebas** y 
 
 No se fijan valores numéricos de los niveles 1 y 2 sin mediciones: inventarlos haría imposible justificar que se cumple RNF-12. Antes de aceptar el ADR hay que publicar el conjunto, el procedimiento y los resultados de calibración y evaluación independiente; la evaluación debe incluir precisión, cobertura y errores de clasificación por categoría e idioma.
 
+El [primer ensayo de Ollama](investigacion/hu12-evaluacion-ollama.md) no se adopta: el modelo devolvió la misma categoría en las 16 consultas. Si el nivel 1 tampoco decide, se usa la selección manual.
+
 ## Selección de la pareja
 
 La categoría por sí sola no acredita que un modelo tenga calidad suficiente. La decisión debe filtrar primero las parejas disponibles por capacidades necesarias y límites de contexto y, entre candidatas con calidad verificada para la tarea, comparar el coste estimado de entrada y salida. Las tarifas y capacidades de referencia, sus fuentes y fecha están en [modelos-precios-capacidades.md](investigacion/modelos-precios-capacidades.md); requieren actualización antes de usarse. Si faltan datos fiables para una comparación o no hay una candidata apta, se mantiene la selección manual. La política concreta y su evaluación quedan pendientes de acuerdo con HU12-T02.
