@@ -1,18 +1,64 @@
 /**
  * Reglas conservadoras de HU05-T01 (docs/hu05-estrategia-optimizacion.md). Devuelven un candidato;
  * aceptarlo o no lo decide `optimizePrompt` con el contador de la pareja.
+ *
+ * Solo se toca la prosa. Cualquier otra línea (código, listas, tablas, citas, títulos, texto indentado,
+ * JSON o YAML anidado) se conserva tal cual, y las líneas vacías junto a ella también.
  */
 export function applyRules(prompt: string): string {
-  const original = prompt.split("\n");
-  const blank = original.map((line) => /^[ \t]*$/.test(line));
-  // Los espacios finales solo se quitan si no van seguidos de otra línea de texto: así se conserva el salto de Markdown.
-  const lines = original.map((line, index) => (blank[index + 1] ?? true) ? line.replace(/[ \t]+$/, "") : line);
-  const kept: string[] = [];
+  const lines = prompt.split("\n");
+  const prose = classifyProse(lines);
+  const blank = lines.map((line, index) => prose[index] === true && isBlank(line));
+  const result: string[] = [];
   for (const [index, line] of lines.entries()) {
-    const isBlank = line === "";
-    const previousBlank = index > 0 && lines[index - 1] === "";
-    if (isBlank && previousBlank) continue;
-    kept.push(line);
+    if (!prose[index]) {
+      result.push(line);
+    } else if (blank[index]) {
+      // Una secuencia de líneas vacías entre dos líneas de prosa se queda en una.
+      if (blank[index - 1] === true || !betweenProse(lines, prose, index)) {
+        if (blank[index - 1] === true && betweenProse(lines, prose, index)) continue;
+      }
+      result.push(line);
+    } else {
+      // Los espacios finales solo se quitan si no siguen más líneas de texto: así se conserva el salto de Markdown.
+      result.push(lines[index + 1] === undefined || isBlank(lines[index + 1] ?? "") ? line.replace(/[ \t]+$/, "") : line);
+    }
   }
-  return kept.join("\n");
+  return result.join("\n");
+}
+
+function isBlank(line: string): boolean {
+  return /^[ \t]*$/.test(line);
+}
+
+/** `true` si la línea es prosa (o una línea vacía fuera de un bloque de código). */
+function classifyProse(lines: readonly string[]): boolean[] {
+  let fence: string | undefined;
+  return lines.map((line) => {
+    const opener = /^(```|~~~)/.exec(line)?.[1];
+    if (fence !== undefined) {
+      if (line.startsWith(fence)) fence = undefined;
+      return false;
+    }
+    if (opener !== undefined) {
+      fence = opener;
+      return false;
+    }
+    return isBlank(line) || isProseLine(line);
+  });
+}
+
+function isProseLine(line: string): boolean {
+  if (/^[ \t]/.test(line)) return false; // texto indentado o anidado
+  if (/^([-*+]\s|\d+[.)]\s|>|#|[{}[\]"])/.test(line)) return false; // listas, citas, títulos y JSON
+  return !line.includes("`") && !line.includes("|"); // código en línea y tablas
+}
+
+/** `true` si la línea vacía `index` está entre dos líneas de prosa con texto. */
+function betweenProse(lines: readonly string[], prose: readonly boolean[], index: number): boolean {
+  let before = index - 1;
+  while (before >= 0 && prose[before] === true && isBlank(lines[before] ?? "")) before--;
+  let after = index + 1;
+  while (after < lines.length && prose[after] === true && isBlank(lines[after] ?? "")) after++;
+  return prose[before] === true && prose[after] === true;
 }
