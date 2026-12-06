@@ -65,6 +65,16 @@ El [corpus v3](hu12-consultas-sinteticas-v3.json) se registró antes de esta eva
 
 Se compararán MiniLM multilingüe y E5 con el candidato adicional [distiluse-base-multilingual-cased-v2](https://huggingface.co/sentence-transformers/distiluse-base-multilingual-cased-v2). Para este último se medirá la versión ONNX cuantizada [Xenova](https://huggingface.co/Xenova/distiluse-base-multilingual-cased-v2/tree/main/onnx), con media enmascarada y la capa oficial `2_Dense` de 768 a 512 dimensiones con activación `tanh`; omitir esta proyección no reproduce el modelo original. Modelo, tokenizador y capa deben caber juntos en el presupuesto de 150 MB. Se usan las mismas reglas de calibración ya acordadas: 95 % de precisión entre las decisiones tomadas, 20 % de cobertura de conocidas y al menos cuatro decisiones en calibración. Se fija un umbral por candidato con calibración antes de mirar la partición de evaluación.
 
+La calibración se ha ejecutado con el programa experimental `38ff508`, usando únicamente las 30 consultas de calibración. El [resultado completo](hu12-calibracion-v3.json) conserva las puntuaciones. Con el criterio fijado se seleccionan estos puntos antes de ejecutar la evaluación reservada:
+
+| Candidato | Umbral coseno | Precisión de calibración | Cobertura de conocidas |
+| :--- | ---: | :--- | :--- |
+| MiniLM multilingüe | 0,6765026169656927 | 8/8 | 8/24 |
+| E5 multilingüe pequeño | 0,9073365199248957 | 9/9 | 9/24 |
+| DistilUSE multilingüe | Ninguno | Ningún umbral cumple ambos objetivos | — |
+
+Los valores son experimentales y los tamaños de muestra siguen siendo pequeños. El modelo DistilUSE y el tokenizador se obtienen de la revisión `cad454171d918d9873a2701ba245054b6c1760dd` de Xenova; la proyección procede de `sentence-transformers/distiluse-base-multilingual-cased-v2`, revisión `bfe45d0732ca50787611c0fe107ba278c7f3f889`.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
