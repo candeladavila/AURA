@@ -36,18 +36,33 @@ function isBlank(line: string): boolean {
 function classifyProse(lines: readonly string[]): boolean[] | undefined {
   let fence: string | undefined;
   const prose = lines.map((line) => {
-    const opener = /^(```|~~~)/.exec(line)?.[1];
     if (fence !== undefined) {
-      if (line.startsWith(fence)) fence = undefined;
+      if (closesFence(line, fence)) fence = undefined;
       return false;
     }
-    if (opener !== undefined) {
-      fence = opener;
-      return false;
-    }
+    fence = openingFence(line);
+    if (fence !== undefined) return false;
     return isBlank(line) || isProseLine(line);
   });
   return fence === undefined ? prose : undefined;
+}
+
+/**
+ * Valla de apertura de un bloque de código según CommonMark: hasta tres espacios de sangría y tres o más
+ * acentos graves o virgulillas. Tras acentos graves, el texto de información no puede llevar otro acento grave.
+ * https://spec.commonmark.org/0.31.2/#fenced-code-blocks
+ */
+function openingFence(line: string): string | undefined {
+  const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  if (!match?.[1]) return undefined;
+  if (match[1].startsWith("`") && match[2]?.includes("`")) return undefined;
+  return match[1];
+}
+
+/** La valla de cierre usa el mismo carácter, es al menos igual de larga y no lleva texto detrás. */
+function closesFence(line: string, fence: string): boolean {
+  const match = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+  return match?.[1] !== undefined && match[1][0] === fence[0] && match[1].length >= fence.length;
 }
 
 function isProseLine(line: string): boolean {
