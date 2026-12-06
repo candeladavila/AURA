@@ -1,7 +1,7 @@
-import type { DetectionMetadata } from "../masking/mask-secrets";
+import { hideApiKey, type DetectionMetadata } from "../masking/mask-secrets";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
-import { hideApiKey, ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
+import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
 
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
@@ -26,7 +26,7 @@ export async function sendConversation(options: {
   }
 
   const redactedText = hideApiKey(options.text, apiKey);
-  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, redactedText);
+  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKey);
   await options.onPrepared?.(prompt, redactedText);
   let reply: string;
   try {

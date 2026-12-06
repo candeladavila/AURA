@@ -1,4 +1,4 @@
-import type { MaskedText } from "../masking/mask-secrets";
+import { hideApiKey, type MaskedText } from "../masking/mask-secrets";
 
 export type { MaskedText } from "../masking/mask-secrets";
 
@@ -19,11 +19,6 @@ export interface CredentialReader {
 }
 
 const ANTHROPIC_MAX_OUTPUT_TOKENS = 1024;
-const API_KEY_MARKER = "<SECRET_API_KEY>";
-
-export function hideApiKey(text: string, key: string | undefined): string {
-  return key ? text.replaceAll(key, API_KEY_MARKER) : text;
-}
 
 const errorMessages = {
   NETWORK: "No se pudo conectar con el proveedor.",
