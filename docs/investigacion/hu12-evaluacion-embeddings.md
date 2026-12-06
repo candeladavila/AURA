@@ -48,6 +48,17 @@ El 6 de diciembre de 2026 Candela fijó los objetivos provisionales de al menos 
 
 Los valores se fijan para la segunda versión del corpus y el método KNN de un vecino. No son probabilidades ni umbrales de producción: deben comprobarse en el conjunto reservado y, antes de desplegar, en una muestra independiente suficientemente amplia.
 
+## Evaluación reservada de la segunda versión
+
+Tras registrar los umbrales y objetivos, se ejecutó el conjunto reservado de 20 consultas, 16 conocidas y cuatro que requieren abstención. Los [resultados completos](hu12-evaluacion-v2.json) usan el mismo script experimental `5ac724d` con `--offline --precision 0.95 --min-coverage 0.20`.
+
+| Candidato | Decisiones correctas / tomadas | Precisión de decisiones | Consultas conocidas con decisión / 16 | Abstenciones requeridas clasificadas incorrectamente |
+| :--- | :--- | :--- | :--- | :--- |
+| MiniLM multilingüe | 4/7 | 57,1 % | 7/16 (43,8 %) | 0/4 |
+| E5 multilingüe pequeño | 4/9 | 44,4 % | 8/16 (50 %) | 1/4 |
+
+Ambos superan la cobertura mínima, pero incumplen el objetivo del 95 % de precisión. El pequeño tamaño y la autoría común de las particiones impiden extrapolar el resultado, incluso para descartar el modelo en otras condiciones. En particular, E5 clasificó una consulta de intención mixta que debía abstenerse. La calibración de 5 y 8 decisiones no generalizó a estos casos; por ello **no se adopta ninguno de estos dos umbrales** ni se acepta el ADR-006 con este experimento. Se requiere mejorar y volver a evaluar el método con una nueva muestra independiente, sin reajustar usando este conjunto como si siguiera reservado.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
