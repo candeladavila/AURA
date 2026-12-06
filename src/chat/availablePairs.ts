@@ -1,4 +1,5 @@
 import type { ProviderView } from "../providers/providersService";
+import type { ChatEndpoint } from "./sendPrompt";
 import { samePair, type ModelPair } from "./pairChooser";
 
 /** Opción del selector: una pareja de proveedor y modelo, con su disponibilidad. */
@@ -16,7 +17,7 @@ const invalidKeyReason = "clave inválida, revísala en Proveedores";
  */
 export function listPairOptions(
   providers: readonly ProviderView[],
-  chatEndpoints: Readonly<Record<string, string>>,
+  chatEndpoints: Readonly<Record<string, string | ChatEndpoint>>,
 ): PairOption[] {
   return providers
     .filter((provider) => provider.maskedApiKey !== undefined && Object.hasOwn(chatEndpoints, provider.id))
