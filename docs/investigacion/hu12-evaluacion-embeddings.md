@@ -147,6 +147,20 @@ Con el prototipo `1844e03`, ambos modelos se abstuvieron en las 200 consultas de
 
 Como diagnóstico **a posteriori**, al aplicar ambos filtros a los resultados v4 ya observados, MiniLM acertó 7/7 decisiones y cubrió 7/32 consultas conocidas (21,875 %); no decidió ninguna de implementación. E5 acertó 11/14 decisiones, cubrió 12/32 conocidas y clasificó erróneamente dos consultas que requerían abstención. Estos resultados no son una evaluación reservada del filtro combinado y no permiten afirmar que MiniLM cumpla los objetivos en uso real. Antes de decidir hacen falta un conjunto nuevo con etiquetas revisadas de manera independiente, cobertura por categoría e idioma y medición del runtime en VS Code.
 
+## Medición exploratoria en Node.js
+
+Se midió MiniLM con el filtro combinado en tres procesos independientes en macOS ARM64, Node.js 24.21.0, `onnxruntime-node` 1.31.1 y `tokenizers` 0.23.2. El prototipo temporal `a2c7e19`, de la rama local `prototype/hu12-t01-clasificacion`, carga el modelo cuantizado y el tokenizador, calcula las 64 referencias y procesa las 40 consultas v4 una a una. No se añadieron dependencias al proyecto. Los [resultados](hu12-medicion-node.json) registran puntuaciones y etiquetas, sin textos.
+
+| Ejecución | Carga del modelo y tokenizador | Primera inferencia | Mediana de las 40 consultas | P95 de las 40 consultas | RSS máximo del proceso |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 280,16 ms | 5,91 ms | 1,62 ms | 2,32 ms | 643,55 MB |
+| 2 | 236,78 ms | 2,30 ms | 1,83 ms | 2,57 ms | 643,33 MB |
+| 3 | 246,05 ms | 2,39 ms | 1,78 ms | 2,56 ms | 643,78 MB |
+
+El RSS máximo procede de `process.resourceUsage().maxRSS`, expresado en KiB en el archivo y convertido aquí a MB decimales. Incluye el proceso Node, el runtime y el modelo; el archivo recoge también muestras puntuales de RSS, menores que el máximo. Las tres ejecuciones tomaron las mismas siete decisiones, todas correctas, coherentes con el diagnóstico exploratorio anterior. Estos tiempos incluyen la tokenización, la inferencia y la comparación con referencias, pero no la descarga ni la puesta en marcha de VS Code; los procesos pudieron beneficiarse de la caché del sistema operativo.
+
+El máximo observado queda por debajo de los 750 MB provisionales en esta máquina, pero **no demuestra que la extensión cumpla el presupuesto**: falta medir el anfitrión real de extensiones de VS Code, su consumo de base e incremental, otras plataformas y cargas. Tampoco resuelve la falta de cobertura de implementación ni convierte v4 en una evaluación independiente. El paquete del modelo y tokenizador medido previamente ocupa 135.391.039 bytes, sin el runtime ni los demás archivos que pueda necesitar la distribución final.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
