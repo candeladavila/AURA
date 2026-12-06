@@ -37,6 +37,17 @@ Con el mismo vecino más próximo, en calibración MiniLM llega a 5 aciertos en 
 
 El script que produce esta calibración es el commit `5ac724d` de la rama experimental, con `--offline --solo-calibracion`. El conjunto final de la segunda versión no se ha ejecutado. Para comparar candidatos de forma justa se fijarán primero los criterios y se dejará constancia del umbral elegido antes de ejecutar esa evaluación.
 
+## Criterios fijados antes de evaluar
+
+El 6 de diciembre de 2026 Candela fijó los objetivos provisionales de al menos 95 % de precisión entre decisiones tomadas y 20 % de cobertura de consultas con categoría conocida. Se mantiene la exigencia exploratoria de al menos cuatro decisiones en calibración. Entre los umbrales observados que cumplen ambas condiciones se elige el de mayor número de decisiones; si hay empate, el menor umbral. Esta selección usa solo calibración, no el conjunto reservado.
+
+| Candidato | Umbral coseno exacto elegido | Calibración: decisiones correctas / decisiones | Cobertura de conocidas |
+| :--- | ---: | :--- | :--- |
+| MiniLM multilingüe | 0,5842116601944473 | 5/5 | 5/12 |
+| E5 multilingüe pequeño | 0,884103336738403 | 8/8 | 8/12 |
+
+Los valores se fijan para la segunda versión del corpus y el método KNN de un vecino. No son probabilidades ni umbrales de producción: deben comprobarse en el conjunto reservado y, antes de desplegar, en una muestra independiente suficientemente amplia.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.

@@ -6,6 +6,8 @@
 
 Candela ha confirmado el 6 de diciembre de 2026 que se prioriza evitar decisiones erróneas: si un nivel no tiene confianza suficiente, se pasa al siguiente o se usa la selección manual. También ha fijado dos presupuestos provisionales para la evaluación: hasta 150 MB para los archivos del modelo y tokenizador, sin incluir el runtime, y hasta 750 MB de memoria del proceso. Ambos deben verificarse en Node y VS Code antes de considerarlos cumplidos por la extensión.
 
+Para el nivel de embeddings ha fijado además objetivos provisionales de al menos **95 % de precisión entre decisiones tomadas** y **20 % de cobertura entre consultas de categoría conocida**. Las entradas que requieren abstención y reciben categoría cuentan como decisiones incorrectas. Estos objetivos deben contrastarse con un conjunto suficientemente amplio: alcanzarlos en unos pocos ejemplos no demuestra que se alcancen en producción.
+
 ## Alcance e interfaz
 
 El enrutador recibe el prompt original ya enmascarado y las parejas disponibles. No recibe el mapeo ni credenciales. El contrato existente `ChoosePair` devuelve asíncronamente una pareja disponible y el nivel que decidió, o nada. Si devuelve nada, falla o devuelve una pareja fuera de la lista, `resolveAutoPair` utiliza la pareja manual; véase [`pairChooser.ts`](../src/chat/pairChooser.ts). La selección se realiza antes de optimizar, de acuerdo con la propuesta del ADR-011.
