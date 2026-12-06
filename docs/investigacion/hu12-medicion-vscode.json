@@ -1,0 +1,917 @@
+{
+  "prototipo": "ca895d3",
+  "modelo": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+  "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+  "onnxruntime_node": "1.31.1",
+  "tokenizers": "0.23.2",
+  "corpus": "hu12-consultas-sinteticas-v4.json",
+  "observaciones": "Tres procesos de extensión VS Code 1.95.0 con AURA activada; filtro combinado exploratorio; dependencias fuera del repositorio.",
+  "ejecuciones": [
+    {
+      "antes": {
+        "vscode": "1.95.0",
+        "node": "v20.18.0",
+        "rss": 130662400,
+        "max_rss_kib": 127600
+      },
+      "resultado": {
+        "node": "v20.18.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "load_ms": 385.327041,
+        "first_ms": 6.532999999999902,
+        "median_ms": 1.6544789999999807,
+        "p95_ms": 1.8904999999999745,
+        "rss_before_bytes": 154042368,
+        "sampled_peak_rss_bytes": 738459648,
+        "process_max_rss_kib": 737952,
+        "rows": [
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.43894989544817975,
+            "margin": 0.12401781458303823,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.5541745120603809,
+            "margin": 0.015672985785471272,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "pruebas",
+            "similarity": 0.4571713766874748,
+            "margin": 0.01023558054217727,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.5573283206833498,
+            "margin": 0.24677053647749597,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.6867563770899199,
+            "margin": 0.038865511417481735,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "pruebas",
+            "similarity": 0.31211821318657385,
+            "margin": 0.031793840791588146,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "explicacion",
+            "similarity": 0.5810412564326186,
+            "margin": 0.1948827037999616,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.7022645416122547,
+            "margin": 0.2731814191637745,
+            "actual": "depuracion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.5374077988900579,
+            "margin": 0.2507962350242985,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.43601505221523573,
+            "margin": 0.062192127365910566,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.5954028075608764,
+            "margin": 0.3007271222105695,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "pruebas",
+            "similarity": 0.3102926677236105,
+            "margin": 0.035386736876915126,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "explicacion",
+            "similarity": 0.6054706890230825,
+            "margin": 0.09515286502837905,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "pruebas",
+            "similarity": 0.5448816695521232,
+            "margin": 0.02888079752135886,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.3871911778976385,
+            "margin": 0.0828127191925434,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "explicacion",
+            "similarity": 0.3229923675587219,
+            "margin": 0.04485370568304453,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6921276771101431,
+            "margin": 0.25508211925158053,
+            "actual": "pruebas"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6844533420333541,
+            "margin": 0.2682823366355737,
+            "actual": "pruebas"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "implementacion",
+            "similarity": 0.7002925459570359,
+            "margin": 0.16169806908694428,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "depuracion",
+            "similarity": 0.4915170044446725,
+            "margin": 0.10748698745136342,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.5596925089733205,
+            "margin": 0.17371485450862745,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6901005892652519,
+            "margin": 0.06131811094968753,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "depuracion",
+            "similarity": 0.6358279361823708,
+            "margin": 0.14783708882331809,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.585597968888975,
+            "margin": 0.17958869294956525,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.5505547669871458,
+            "margin": 0.12897901685912438,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.7306771353482608,
+            "margin": 0.3733715634277528,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.9493515545837254,
+            "margin": 0.5759853519848097,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "depuracion",
+            "similarity": 0.5905812596308604,
+            "margin": 0.08450463766658922,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.8189955162719947,
+            "margin": 0.3660588202700937,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.48629173126954944,
+            "margin": 0.10194385315778537,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.4024971677266831,
+            "margin": 0.036893919178000056,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.6797688719901993,
+            "margin": 0.33240345406940497,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "pruebas",
+            "similarity": 0.34198947931407575,
+            "margin": 0.04367222136011639,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.5031777161200344,
+            "margin": 0.08396133328041311,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "depuracion",
+            "similarity": 0.5205794384650744,
+            "margin": 0.052103686146121764,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.6013491546231607,
+            "margin": 0.05187706392275493,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.4657594591906088,
+            "margin": 0.0794526985455773,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "pruebas",
+            "similarity": 0.6487166694075601,
+            "margin": 0.16072770752488336,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "explicacion",
+            "similarity": 0.44634410805045904,
+            "margin": 0.02593378210262809,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.6129494831483059,
+            "margin": 0.19118956447258578,
+            "actual": "abstencion"
+          }
+        ]
+      }
+    },
+    {
+      "antes": {
+        "vscode": "1.95.0",
+        "node": "v20.18.0",
+        "rss": 130334720,
+        "max_rss_kib": 127296
+      },
+      "resultado": {
+        "node": "v20.18.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "load_ms": 336.011667,
+        "first_ms": 2.6849169999999276,
+        "median_ms": 1.5955205000000205,
+        "p95_ms": 1.8362090000000535,
+        "rss_before_bytes": 148881408,
+        "sampled_peak_rss_bytes": 738476032,
+        "process_max_rss_kib": 738128,
+        "rows": [
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.43894989544817975,
+            "margin": 0.12401781458303823,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.5541745120603809,
+            "margin": 0.015672985785471272,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "pruebas",
+            "similarity": 0.4571713766874748,
+            "margin": 0.01023558054217727,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.5573283206833498,
+            "margin": 0.24677053647749597,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.6867563770899199,
+            "margin": 0.038865511417481735,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "pruebas",
+            "similarity": 0.31211821318657385,
+            "margin": 0.031793840791588146,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "explicacion",
+            "similarity": 0.5810412564326186,
+            "margin": 0.1948827037999616,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.7022645416122547,
+            "margin": 0.2731814191637745,
+            "actual": "depuracion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.5374077988900579,
+            "margin": 0.2507962350242985,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.43601505221523573,
+            "margin": 0.062192127365910566,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.5954028075608764,
+            "margin": 0.3007271222105695,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "pruebas",
+            "similarity": 0.3102926677236105,
+            "margin": 0.035386736876915126,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "explicacion",
+            "similarity": 0.6054706890230825,
+            "margin": 0.09515286502837905,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "pruebas",
+            "similarity": 0.5448816695521232,
+            "margin": 0.02888079752135886,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.3871911778976385,
+            "margin": 0.0828127191925434,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "explicacion",
+            "similarity": 0.3229923675587219,
+            "margin": 0.04485370568304453,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6921276771101431,
+            "margin": 0.25508211925158053,
+            "actual": "pruebas"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6844533420333541,
+            "margin": 0.2682823366355737,
+            "actual": "pruebas"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "implementacion",
+            "similarity": 0.7002925459570359,
+            "margin": 0.16169806908694428,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "depuracion",
+            "similarity": 0.4915170044446725,
+            "margin": 0.10748698745136342,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.5596925089733205,
+            "margin": 0.17371485450862745,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6901005892652519,
+            "margin": 0.06131811094968753,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "depuracion",
+            "similarity": 0.6358279361823708,
+            "margin": 0.14783708882331809,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.585597968888975,
+            "margin": 0.17958869294956525,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.5505547669871458,
+            "margin": 0.12897901685912438,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.7306771353482608,
+            "margin": 0.3733715634277528,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.9493515545837254,
+            "margin": 0.5759853519848097,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "depuracion",
+            "similarity": 0.5905812596308604,
+            "margin": 0.08450463766658922,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.8189955162719947,
+            "margin": 0.3660588202700937,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.48629173126954944,
+            "margin": 0.10194385315778537,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.4024971677266831,
+            "margin": 0.036893919178000056,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.6797688719901993,
+            "margin": 0.33240345406940497,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "pruebas",
+            "similarity": 0.34198947931407575,
+            "margin": 0.04367222136011639,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.5031777161200344,
+            "margin": 0.08396133328041311,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "depuracion",
+            "similarity": 0.5205794384650744,
+            "margin": 0.052103686146121764,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.6013491546231607,
+            "margin": 0.05187706392275493,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.4657594591906088,
+            "margin": 0.0794526985455773,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "pruebas",
+            "similarity": 0.6487166694075601,
+            "margin": 0.16072770752488336,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "explicacion",
+            "similarity": 0.44634410805045904,
+            "margin": 0.02593378210262809,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.6129494831483059,
+            "margin": 0.19118956447258578,
+            "actual": "abstencion"
+          }
+        ]
+      }
+    },
+    {
+      "antes": {
+        "vscode": "1.95.0",
+        "node": "v20.18.0",
+        "rss": 130711552,
+        "max_rss_kib": 127664
+      },
+      "resultado": {
+        "node": "v20.18.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "load_ms": 320.54999999999995,
+        "first_ms": 4.034541999999988,
+        "median_ms": 1.6667085000000839,
+        "p95_ms": 1.9600419999999303,
+        "rss_before_bytes": 147800064,
+        "sampled_peak_rss_bytes": 738721792,
+        "process_max_rss_kib": 737888,
+        "rows": [
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.43894989544817975,
+            "margin": 0.12401781458303823,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.5541745120603809,
+            "margin": 0.015672985785471272,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "pruebas",
+            "similarity": 0.4571713766874748,
+            "margin": 0.01023558054217727,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.5573283206833498,
+            "margin": 0.24677053647749597,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.6867563770899199,
+            "margin": 0.038865511417481735,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "pruebas",
+            "similarity": 0.31211821318657385,
+            "margin": 0.031793840791588146,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "explicacion",
+            "similarity": 0.5810412564326186,
+            "margin": 0.1948827037999616,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "depuracion",
+            "nearest": "depuracion",
+            "similarity": 0.7022645416122547,
+            "margin": 0.2731814191637745,
+            "actual": "depuracion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.5374077988900579,
+            "margin": 0.2507962350242985,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.43601505221523573,
+            "margin": 0.062192127365910566,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.5954028075608764,
+            "margin": 0.3007271222105695,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "pruebas",
+            "similarity": 0.3102926677236105,
+            "margin": 0.035386736876915126,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "explicacion",
+            "similarity": 0.6054706890230825,
+            "margin": 0.09515286502837905,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "pruebas",
+            "similarity": 0.5448816695521232,
+            "margin": 0.02888079752135886,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "implementacion",
+            "similarity": 0.3871911778976385,
+            "margin": 0.0828127191925434,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "implementacion",
+            "nearest": "explicacion",
+            "similarity": 0.3229923675587219,
+            "margin": 0.04485370568304453,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6921276771101431,
+            "margin": 0.25508211925158053,
+            "actual": "pruebas"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6844533420333541,
+            "margin": 0.2682823366355737,
+            "actual": "pruebas"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "implementacion",
+            "similarity": 0.7002925459570359,
+            "margin": 0.16169806908694428,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "depuracion",
+            "similarity": 0.4915170044446725,
+            "margin": 0.10748698745136342,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.5596925089733205,
+            "margin": 0.17371485450862745,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.6901005892652519,
+            "margin": 0.06131811094968753,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "depuracion",
+            "similarity": 0.6358279361823708,
+            "margin": 0.14783708882331809,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "pruebas",
+            "nearest": "pruebas",
+            "similarity": 0.585597968888975,
+            "margin": 0.17958869294956525,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.5505547669871458,
+            "margin": 0.12897901685912438,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.7306771353482608,
+            "margin": 0.3733715634277528,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.9493515545837254,
+            "margin": 0.5759853519848097,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "depuracion",
+            "similarity": 0.5905812596308604,
+            "margin": 0.08450463766658922,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.8189955162719947,
+            "margin": 0.3660588202700937,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.48629173126954944,
+            "margin": 0.10194385315778537,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.4024971677266831,
+            "margin": 0.036893919178000056,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "explicacion",
+            "nearest": "explicacion",
+            "similarity": 0.6797688719901993,
+            "margin": 0.33240345406940497,
+            "actual": "explicacion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "pruebas",
+            "similarity": 0.34198947931407575,
+            "margin": 0.04367222136011639,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.5031777161200344,
+            "margin": 0.08396133328041311,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "depuracion",
+            "similarity": 0.5205794384650744,
+            "margin": 0.052103686146121764,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.6013491546231607,
+            "margin": 0.05187706392275493,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.4657594591906088,
+            "margin": 0.0794526985455773,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "pruebas",
+            "similarity": 0.6487166694075601,
+            "margin": 0.16072770752488336,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "explicacion",
+            "similarity": 0.44634410805045904,
+            "margin": 0.02593378210262809,
+            "actual": "abstencion"
+          },
+          {
+            "expected": "abstencion",
+            "nearest": "implementacion",
+            "similarity": 0.6129494831483059,
+            "margin": 0.19118956447258578,
+            "actual": "abstencion"
+          }
+        ]
+      }
+    }
+  ]
+}

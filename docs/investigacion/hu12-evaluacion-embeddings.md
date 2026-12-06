@@ -161,6 +161,20 @@ El RSS máximo procede de `process.resourceUsage().maxRSS`, expresado en KiB en 
 
 El máximo observado queda por debajo de los 750 MB provisionales en esta máquina, pero **no demuestra que la extensión cumpla el presupuesto**: falta medir el anfitrión real de extensiones de VS Code, su consumo de base e incremental, otras plataformas y cargas. Tampoco resuelve la falta de cobertura de implementación ni convierte v4 en una evaluación independiente. El paquete del modelo y tokenizador medido previamente ocupa 135.391.039 bytes, sin el runtime ni los demás archivos que pueda necesitar la distribución final.
 
+## Medición en el anfitrión de extensiones de VS Code
+
+Se repitió el experimento en tres procesos independientes del anfitrión de extensiones de VS Code 1.95.0, la versión mínima del proyecto, en macOS ARM64. Cada ejecución activó AURA y después cargó MiniLM con ONNX Runtime 1.31.1 y `tokenizers` 0.23.2 en el mismo proceso, con Node 20.18.0 incluido en VS Code. Se empleó una copia temporal de la rama y el runner `npm run test:integration`, con un punto de entrada experimental; las bibliotecas y el modelo permanecieron fuera del repositorio. La prueba no representa una integración del enrutador en el producto.
+
+| Ejecución | RSS tras activar AURA | Carga | Primera inferencia | Mediana de 40 consultas | P95 de 40 consultas | RSS máximo del proceso |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 130,66 MB | 385,33 ms | 6,53 ms | 1,65 ms | 1,89 ms | 755,66 MB |
+| 2 | 130,33 MB | 336,01 ms | 2,68 ms | 1,60 ms | 1,84 ms | 755,84 MB |
+| 3 | 130,71 MB | 320,55 ms | 4,03 ms | 1,67 ms | 1,96 ms | 755,60 MB |
+
+El RSS máximo procede de `process.resourceUsage().maxRSS` y se expresa en MB decimales. **Las tres ejecuciones superan el presupuesto provisional de 750 MB para el proceso**, por unos 5,6–5,8 MB. Las muestras puntuales de RSS tras cada inferencia son inferiores al pico; usar solo esas muestras ocultaría el máximo. El RSS tras activar AURA es una referencia inicial, no una medición exacta del coste incremental del modelo. No se contabilizan otros procesos de VS Code ni otras extensiones. Las tres ejecuciones reprodujeron las siete decisiones correctas del diagnóstico v4, sin decisiones de implementación.
+
+Los tiempos excluyen la descarga y pueden beneficiarse de la caché del sistema operativo. Los resultados corresponden a una sola máquina, longitud de entrada y versión de VS Code; no justifican extrapolar a otras condiciones. Antes de dar por cumplido el presupuesto hay que reducir y volver a medir el pico o acordar otro límite. El [registro](hu12-medicion-vscode.json) conserva las tres ejecuciones sin texto de consultas. El punto de entrada y el código experimental están en la rama local `prototype/hu12-t01-clasificacion`, commit `ca895d3`.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.

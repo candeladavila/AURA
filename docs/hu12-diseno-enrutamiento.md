@@ -6,6 +6,8 @@
 
 Candela ha confirmado el 6 de diciembre de 2026 que se prioriza evitar decisiones erróneas: si un nivel no tiene confianza suficiente, se pasa al siguiente o se usa la selección manual. También ha fijado dos presupuestos provisionales para la evaluación: hasta 150 MB para los archivos del modelo y tokenizador, sin incluir el runtime, y hasta 750 MB de memoria del proceso. Ambos deben verificarse en Node y VS Code antes de considerarlos cumplidos por la extensión.
 
+La [medición en VS Code 1.95](investigacion/hu12-evaluacion-embeddings.md#medición-en-el-anfitrión-de-extensiones-de-vs-code) con MiniLM y AURA activada registró un pico de 755,60–755,84 MB en tres procesos: supera el límite provisional de 750 MB decimales. El tamaño de modelo y tokenizador medido fue de 135,39 MB, sin el runtime. Esta evidencia impide considerar cumplido el presupuesto de memoria con la configuración ensayada.
+
 Para el nivel de embeddings ha fijado además objetivos provisionales de al menos **95 % de precisión entre decisiones tomadas** y **20 % de cobertura entre consultas de categoría conocida**. Las entradas que requieren abstención y reciben categoría cuentan como decisiones incorrectas. Estos objetivos deben contrastarse con un conjunto suficientemente amplio: alcanzarlos en unos pocos ejemplos no demuestra que se alcancen en producción.
 
 ## Alcance e interfaz
