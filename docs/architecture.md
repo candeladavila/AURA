@@ -112,14 +112,14 @@ La última escritura de un mensaje determina la actividad del chat. Los mapeos c
 
 El llamador usa `sendPrompt({ provider, model, prompt }, credentials)`, de [src/chat/sendPrompt.ts](../src/chat/sendPrompt.ts). Entrega el modelo seleccionado y un `MaskedText` producido por el enmascarado local. El tipo conserva la marca del prompt durante la compilación. Es responsabilidad del llamador obtenerlo del módulo de enmascarado antes de invocar el envío.
 
-La selección manual (HU07-T02) y el enrutamiento (HU12-T02) usan el mismo contrato. El llamador selecciona el identificador y el modelo, y resuelve el destino de confianza en `CatalogEntry.chat`, que contiene `url` y `protocol`. La extensión resuelve ese destino antes de abrir la webview. El lector obtiene la API Key con `getApiKey(providerId)` dentro del proceso de la extensión.
+La selección manual (HU07-T02) y el enrutamiento (HU12-T02) usan el mismo contrato. El llamador selecciona el identificador y el modelo, y resuelve el destino de confianza en `CatalogEntry.chat`, que contiene `url` y `protocol`. La extensión vuelve a resolver la pareja y su destino desde el catálogo con cada envío y reintento. El lector obtiene la API Key con `getApiKey(providerId)` dentro del proceso de la extensión. Cada intento usa la misma lectura de la clave para el enmascarado y la autenticación.
 
 El envío usa un POST por HTTPS con el modelo y el prompt enmascarado. El transporte rechaza redirecciones y usa dos protocolos.
 
-- Chat Completions para OpenAI, Gemini, Groq y DeepSeek. Envía `messages` con un mensaje de usuario y lee el texto en `choices[0].message.content`. [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Gemini](https://ai.google.dev/gemini-api/docs/openai) · [Groq](https://console.groq.com/docs/api-reference) · [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/)
+- Chat Completions para OpenAI, Gemini, Groq y DeepSeek. Autentica con `Authorization: Bearer`. Envía `messages` con un mensaje de usuario y lee el texto en `choices[0].message.content`. [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Gemini](https://ai.google.dev/gemini-api/docs/openai) · [Groq](https://console.groq.com/docs/api-reference) · [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/)
 - Messages para Anthropic. AURA usa `x-api-key` y fija `anthropic-version` en `2023-06-01`. Solicita hasta 1024 tokens de salida por respuesta y concatena los bloques de tipo `text`. [Autenticación](https://platform.claude.com/docs/en/manage-claude/api-keys) · [Versiones](https://platform.claude.com/docs/en/api/versioning)
 
-Si la clave del proveedor aparece literalmente en el prompt o en el texto restaurado para la vista, el chat la sustituye por `<SECRET_API_KEY>`. Este marcador queda fuera del mapeo reversible de la petición para que la clave permanezca oculta al mostrar la respuesta.
+Si la clave del proveedor seleccionado aparece en el prompt, el enmascarado local la sustituye por `<SECRET_API_KEY>` antes de guardar en SQLite. El marcador es irreversible y queda fuera del informe de recuperación. Las demás detecciones conservan la ubicación del prompt original. La webview muestra el mensaje aceptado con la clave oculta. El transporte vuelve a comprobar el prompt, incluido el caso de reintento con otro proveedor, y rechaza una respuesta que repita la clave literal.
 
 HU09-T09 (#85) habilita la gestión de los cinco proveedores. El chat ofrece los modelos configurados que tienen un descriptor de envío en el catálogo.
 
@@ -132,7 +132,7 @@ Ante un fallo, la promesa se rechaza con un `ProviderError` de mensaje fijo. El 
 | `NETWORK` | Falla la conexión, se rechaza una redirección o se interrumpe la lectura. |
 | `PROVIDER` | El proveedor devuelve otro estado de error, una respuesta sin el texto esperado o su propia API Key en el texto. |
 
-La prueba de contrato verifica la petición y la respuesta de los cinco destinos con transporte simulado. La prueba de conversación comprueba que la selección del catálogo llega a la petición, que el prompt sale enmascarado y que la webview recibe el texto o el mensaje fijo de error. Al preparar el texto para la vista se oculta la API Key aunque el proveedor devuelva el marcador correspondiente. [Prueba de contrato](../src/chat/sendPrompt.contract.test.ts) · [Prueba de conversación](../src/chat/conversationView.test.ts)
+La prueba de contrato verifica la petición y la respuesta de los cinco destinos con transporte simulado. La prueba de conversación recorre `ready`, `select` y `send` con los cinco proveedores del catálogo real. Comprueba el modelo, la autenticación, el enmascarado, la respuesta y los errores fijos. También verifica el reintento con otra pareja y el rechazo de redirecciones. [Prueba de contrato](../src/chat/sendPrompt.contract.test.ts) · [Prueba de conversación](../src/chat/conversationView.test.ts)
 
 ### Auditoría e historial
 
