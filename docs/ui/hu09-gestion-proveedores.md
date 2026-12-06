@@ -36,7 +36,7 @@ AURA
     (ok)   OpenAI    ••••••••a1b2   [Probar] [Editar] [Eliminar]
 ```
 
-`(ok)` representa el icono de estado (tabla siguiente). Mientras la comprobación de HU09-T05 solo admita OpenAI, la lista tiene como mucho un proveedor.
+`(ok)` representa el icono de estado (tabla siguiente). La lista contiene los proveedores configurados del catálogo.
 
 Los botones de cada fila aparecen al pasar el ratón o al seleccionarla con el teclado, y también en el menú contextual.
 
@@ -97,7 +97,7 @@ flowchart TD
     C & D & E -- Esc --> X["Cancelado sin guardar"]
 ```
 
-1. **Elegir proveedor.** `QuickPick` con los proveedores del catálogo cuya conexión se puede comprobar y que aún no están configurados. HU09-T09 amplía el catálogo a OpenAI, Anthropic, Gemini, Groq y DeepSeek. La vista recibe los identificadores comprobables del adaptador de conectividad y ofrecerá cada proveedor cuando este lo admita (HU09-T08, [#84](https://github.com/candeladavila/AURA/issues/84)). Hay una sola configuración por proveedor, porque su identificador es el del catálogo (ADR-007). Si no queda ninguno, se informa y el flujo termina.
+1. **Elegir proveedor.** `QuickPick` con los proveedores del catálogo cuya conexión se puede comprobar y que aún no están configurados. El catálogo y el adaptador de conectividad admiten OpenAI, Anthropic, Gemini, Groq y DeepSeek (HU09-T08 y HU09-T09). Hay una sola configuración por proveedor, porque su identificador es el del catálogo (ADR-007). Si no queda ninguno, se informa y el flujo termina.
 2. **Elegir modelos.** `QuickPick` de selección múltiple con los modelos del catálogo para ese proveedor, todos marcados por defecto. Hay que dejar al menos uno («Selecciona al menos un modelo.»).
 3. **Introducir la API Key.** `InputBox` con `password: true` e `ignoreFocusOut: true`, para que no se pierda lo escrito al cambiar de ventana. Título: «Añadir {proveedor}», y VS Code muestra el paso «3/3». Prompt: «Pega la API Key de {proveedor}. Se guardará cifrada en el almacén seguro del sistema.» El campo no puede quedar vacío ni con solo espacios («La API Key no puede estar vacía.»).
 4. **Comprobar y guardar.** Se muestra una notificación de progreso: «Comprobando la conexión con {proveedor}…». Según el orden del ADR-007, la clave se comprueba antes de guardar:
@@ -205,9 +205,9 @@ Los errores del almacén (`InvalidApiKeyError` y `CredentialStoreUnavailableErro
 
 ### Adaptador de la comprobación de conectividad
 
-El servicio recibe la comprobación como `checkConnection(id, apiKey)`. El adaptador de `src/providers/connectivityAdapter.ts` la conecta con la de HU09-T05 (`validateConnectivity`) sin modificar ninguno de los dos módulos:
+El servicio recibe la comprobación como `checkConnection(id, apiKey)`. El adaptador de `src/providers/connectivityAdapter.ts` la conecta con la de HU09-T05 (`validateConnectivity`):
 
-- Guarda la dirección del listado de modelos de cada proveedor, que el catálogo no tiene. Hoy solo la de OpenAI, y de ahí sale la lista de proveedores que ofrece el alta.
+- Guarda las direcciones de comprobación de OpenAI, Anthropic, Gemini, Groq y DeepSeek, y de ahí sale la lista de proveedores comprobables para el alta. El alta ofrece solo los que también están en el catálogo.
 - Traduce los resultados: `valid` a correcto, `invalid` a `invalid-key`, `network_error` a `network` y `provider_error` a `provider-error`.
 - Nunca deja pasar un error. `ProviderError` se traduce según su código (`AUTHENTICATION` a `invalid-key`, `NETWORK` a `network`, `PROVIDER` y `ENDPOINT` a `provider-error`), y cualquier otro error a `provider-error`, sin conservar su texto.
 

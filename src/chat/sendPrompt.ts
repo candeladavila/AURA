@@ -107,8 +107,22 @@ export async function validateConnectivity(
     response = await fetch(endpoint, {
       redirect: "error",
       signal: controller.signal,
-      headers: { Authorization: `Bearer ${key}` },
+      headers: provider.id === "anthropic"
+        ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
+        : provider.id === "gemini"
+          ? { "x-goog-api-key": key }
+          : { Authorization: `Bearer ${key}` },
     });
+    if (provider.id === "gemini" && response.status === 400) {
+      const body: unknown = await response.json().catch(() => undefined);
+      if (typeof body === "object" && body !== null && "error" in body) {
+        const error: unknown = body.error;
+        if (typeof error === "object" && error !== null && "details" in error && Array.isArray(error.details)
+          && error.details.some((detail: unknown) => typeof detail === "object" && detail !== null
+            && "reason" in detail && detail.reason === "API_KEY_INVALID")) return "invalid";
+      }
+      return "provider_error";
+    }
   } catch {
     return "network_error";
   } finally {
