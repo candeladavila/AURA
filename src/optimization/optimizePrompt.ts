@@ -38,6 +38,15 @@ export type OptimizationResult =
 
 /** Optimiza un prompt enmascarado con las reglas de HU05-T01 (ADR-011). Diseño en docs/hu05-modulo-optimizacion.md. */
 export async function optimizePrompt(input: OptimizationInput, counterFor: CounterFor): Promise<OptimizationResult> {
+  try {
+    return await optimize(input, counterFor);
+  } catch {
+    // Nunca rechaza la promesa: el llamador envía el original y avisa con O-01 (HU05-T05).
+    return { status: "failed", original: input.prompt, optimized: input.prompt };
+  }
+}
+
+async function optimize(input: OptimizationInput, counterFor: CounterFor): Promise<OptimizationResult> {
   const { prompt, pair } = input;
   if (prompt === "") return { status: "unchanged", original: prompt, optimized: prompt, reason: "empty" };
   const candidate = applyRules(prompt) as MaskedText | undefined;
