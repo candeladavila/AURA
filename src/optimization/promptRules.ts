@@ -3,7 +3,7 @@
  * aceptarlo o no lo decide `optimizePrompt` con el contador de la pareja.
  */
 export function applyRules(prompt: string): string {
-  const lines = prompt.split("\n");
+  const lines = prompt.split("\n").map((line) => line.replace(/[ \t]+$/, ""));
   const kept: string[] = [];
   for (const [index, line] of lines.entries()) {
     const isBlank = line === "";
