@@ -1,0 +1,259 @@
+{
+  "fuente": "MASSIVE 1.1",
+  "sha256": "4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577",
+  "semilla": 42,
+  "ids_por_intencion": {
+    "weather_query": [
+      "2265",
+      "1351",
+      "4212",
+      "3586",
+      "3447",
+      "2678",
+      "2220",
+      "6103",
+      "1933",
+      "5321",
+      "1401",
+      "1400",
+      "216",
+      "3426",
+      "3503",
+      "5953",
+      "832",
+      "3338",
+      "5301",
+      "344",
+      "5524",
+      "4227",
+      "102",
+      "2917",
+      "6194"
+    ],
+    "alarm_set": [
+      "4930",
+      "4319",
+      "2564",
+      "3695",
+      "940",
+      "2166",
+      "2134",
+      "5082",
+      "8741",
+      "5043",
+      "5365",
+      "3398",
+      "4654",
+      "2334",
+      "5292",
+      "1719",
+      "5051",
+      "3761",
+      "939",
+      "1913",
+      "3694",
+      "174",
+      "5635",
+      "8882",
+      "5568"
+    ],
+    "music_query": [
+      "2355",
+      "1741",
+      "1622",
+      "2373",
+      "484",
+      "2094",
+      "6014",
+      "5544",
+      "2030",
+      "1677",
+      "761",
+      "2093",
+      "6013",
+      "3864",
+      "2354",
+      "1807",
+      "4189",
+      "3741",
+      "1808",
+      "4560",
+      "3654",
+      "2174",
+      "2365",
+      "13855",
+      "5614"
+    ],
+    "datetime_query": [
+      "660",
+      "2498",
+      "5225",
+      "3228",
+      "2497",
+      "4780",
+      "4254",
+      "3444",
+      "5358",
+      "3091",
+      "3995",
+      "1449",
+      "310",
+      "1252",
+      "3960",
+      "4362",
+      "6118",
+      "1537",
+      "2927",
+      "5640",
+      "5307",
+      "4882",
+      "4336",
+      "4772",
+      "2412"
+    ]
+  },
+  "modelos": [
+    {
+      "modelo": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "umbral": 0.6765026169656927,
+      "resultados": [
+        {
+          "idioma": "es-ES",
+          "intencion": "weather_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "alarm_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "music_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "datetime_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "weather_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "alarm_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "music_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "datetime_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        }
+      ]
+    },
+    {
+      "modelo": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "umbral": 0.9073365199248957,
+      "resultados": [
+        {
+          "idioma": "es-ES",
+          "intencion": "weather_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "alarm_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "music_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "datetime_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "weather_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "alarm_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "music_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "datetime_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        }
+      ]
+    }
+  ]
+}

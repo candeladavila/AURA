@@ -97,6 +97,10 @@ Como control adicional se evaluará la abstención en [MASSIVE 1.1](https://hugg
 
 Se usarán los umbrales de v3 ya fijados y las mismas referencias y modelos, sin recalibrar con MASSIVE. La tasa de decisiones indebidas se comunicará por idioma e intención. Este control no evalúa el rendimiento en consultas de desarrollo ni sustituye un conjunto revisado independientemente; supone que estas cuatro intenciones no son categorías de AURA. Solo se evaluarán MiniLM y E5, pues DistilUSE no obtuvo umbral en calibración.
 
+El control se ejecutó con el programa experimental `6bc006e`. Los dos modelos se abstuvieron en **200/200 consultas**: 100 en español y 100 en inglés; no hubo decisiones indebidas en ninguna de las cuatro intenciones. Son 100 identificadores con versiones emparejadas, no 200 ejemplos independientes. Los [resultados agregados](hu12-evaluacion-massive.json) incluyen la semilla, identificadores y SHA-256 del archivo descargado; los textos permanecen únicamente en la copia temporal. El conjunto fue publicado por Amazon Science con [licencia CC BY 4.0](https://huggingface.co/datasets/AmazonScience/massive/blob/main/LICENSE).
+
+Este resultado indica que ambos métodos rechazaron estas consultas generales concretas, no que detecten de forma fiable todo texto fuera de dominio. Tampoco resuelve el incumplimiento de precisión o cobertura de la evaluación de programación v3.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
