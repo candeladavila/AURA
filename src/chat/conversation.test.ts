@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { activate, deactivate } from "../extension";
 import { maskSecrets } from "../masking/mask-secrets";
 import * as conversation from "./conversation";
+import type { DetectionReport } from "./detectionReport";
 
 const origin = "https://proveedor.invalid";
 const originalDispatcher = getGlobalDispatcher();
@@ -178,5 +179,38 @@ it("elimina la clave sin patrón del historial SQLite antes de guardar el prompt
   expect((await history.getMessagesForDisplay(chat.id)).map(({ content }) => content))
     .toEqual(["Revisa <SECRET_API_KEY>", "Revisa <SECRET_API_KEY>"]);
   expect(JSON.stringify([...secrets.values()]).includes(key)).toBe(false);
+  agent.assertNoPendingInterceptors();
+});
+
+it("conserva la ubicación original de otra detección tras la clave del proveedor", async () => {
+  const values = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (id) => values.get(id),
+      store: async (id, value) => { values.set(id, value); },
+      delete: async (id) => { values.delete(id); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  const key = "credencial-ficticia-sin-patron";
+  const awsKey = "AKIA" + "EXAMPLE000000000";
+  const text = `Proveedor=${key} AWS=${awsKey}`;
+  agent.get(origin).intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  let report: DetectionReport | undefined;
+  const result = await conversation.sendConversation({
+    history, chatId: chat.id, text, model: "modelo",
+    provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
+    credentials: { getApiKey: async () => key },
+    onReport: (value) => { report = value; },
+  });
+
+  expect(result).toEqual({ ok: true, reply: "Respuesta" });
+  expect(report?.detections).toEqual([expect.objectContaining({
+    type: "aws-access-key-id", location: { line: 1, column: text.indexOf(awsKey) + 1 },
+  })]);
+  expect(JSON.stringify([...values.values()]).includes(key)).toBe(false);
+  expect((await history.getMessagesForDisplay(chat.id))[0]?.content).toBe(`Proveedor=<SECRET_API_KEY> AWS=${awsKey}`);
   agent.assertNoPendingInterceptors();
 });
