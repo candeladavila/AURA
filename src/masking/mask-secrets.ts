@@ -95,10 +95,8 @@ function maskRanges(text: string, { pattern, format, remember, annotate, known, 
   const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) =>
     matchSecrets(pattern, text).map(({ start, end, patternId }) => ({ start, end, type: patternId })),
   );
-  if (known) {
-    for (const range of known.ranges) matches.push(range);
-  }
-  if (irreversible) matches.push(...irreversible);
+  for (const range of known?.ranges ?? []) matches.push(range);
+  for (const range of irreversible ?? []) matches.push(range);
   if (matches.length === 0) return text as MaskedText;
 
   // La ordenación estable conserva la precedencia del catálogo en los empates.

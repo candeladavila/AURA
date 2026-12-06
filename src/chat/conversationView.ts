@@ -118,7 +118,10 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
     onReport: (value) => { report = value; },
   });
   if (!result.ok) {
-    await session.postMessage({ type: "error", message: result.message, ...(session.pending ? {} : { canRetry: false }) });
+    await session.postMessage({
+      type: "error", message: result.message,
+      ...(session.pending ? {} : { canRetry: false }),
+    });
     return;
   }
   session.pending = undefined;
