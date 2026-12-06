@@ -111,4 +111,16 @@ describe("optimizePrompt (HU05-T03)", () => {
       status: "failed", original: prompt, optimized: prompt,
     });
   });
+
+  it.each([
+    ["con sangría de hasta tres espacios", "  ~~~text\nprimera linea  \n\n\nsegunda linea  \n  ~~~"],
+    ["de cuatro acentos con una valla más corta dentro", "````md\n```\ntexto  \n\n\nmás\n```\n````"],
+    ["cuya valla interior lleva texto detrás", "```\ncódigo  \n```js\n\n\nmás\n```"],
+  ])("conserva íntegro un bloque de código delimitado %s (CommonMark)", async (_case, block) => {
+    const prompt = masked(`Explica esto.  \n\n\nPropón algo.\n\n${block}`);
+
+    const result = await optimizePrompt({ prompt, pair }, counterFor);
+
+    expect(result.optimized).toBe(`Explica esto.\n\nPropón algo.\n\n${block}`);
+  });
 });
