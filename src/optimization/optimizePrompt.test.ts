@@ -102,4 +102,13 @@ describe("optimizePrompt (HU05-T03)", () => {
       tokens: { before: 7, after: 7, counterId: "prueba-fija", estimate: false },
     });
   });
+
+  it("devuelve el original con status failed, sin rechazar la promesa, si falla algo distinto del contador", async () => {
+    const prompt = masked("Explica este error.\n\n\n\nPropón una solución.");
+    const brokenCounterFor: CounterFor = () => { throw new Error("fallo interno"); };
+
+    expect(await optimizePrompt({ prompt, pair }, brokenCounterFor)).toEqual({
+      status: "failed", original: prompt, optimized: prompt,
+    });
+  });
 });
