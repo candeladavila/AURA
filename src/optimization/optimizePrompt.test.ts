@@ -82,6 +82,27 @@ describe("optimizePrompt (HU05-T03)", () => {
     });
   });
 
+  it.each([
+    ["una lista JSON con valores sin comillas", "[\n1,  \n\n\n2\n]"],
+    ["un objeto JSON con una lista anidada", "{\n\"retries\": 3,\n\"tags\": [\nalpha  \n\n\nbeta\n]\n}"],
+    ["un JSON que empieza al final de una línea de texto", "Mi JSON es {\n\"a\":\ntrue  \n\n\n}"],
+    ["llaves dentro de cadenas JSON", "{\n\"texto\": \"} ]\",\n\"n\":\n1  \n\n\n}"],
+  ])("conserva íntegro %s en varias líneas y optimiza el resto del prompt", async (_case, json) => {
+    const prompt = masked(`Explica esto.  \n\n\nPropón algo.\n\n${json}`);
+
+    const result = await optimizePrompt({ prompt, pair }, counterFor);
+
+    expect(result.optimized).toBe(`Explica esto.\n\nPropón algo.\n\n${json}`);
+  });
+
+  it("devuelve sin cambios todo el prompt si un JSON no se cierra", async () => {
+    const prompt = masked("Explica esto.  \n\n\nRevisa:\n\n{\n\"a\":\n1  \n\n\n");
+
+    expect(await optimizePrompt({ prompt, pair }, counterFor)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe",
+    });
+  });
+
   it.each<[string, CounterFor]>([
     ["no hay contador para la pareja", () => undefined],
     ["el contador falla", () => ({ ...byCharacter, count: async () => { throw new Error("fallo del contador"); } })],
