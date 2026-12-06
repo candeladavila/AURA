@@ -670,7 +670,7 @@ async function openCatalogConversation() {
   await view.openConversation({
     history, credentials, providers, webview: fake.webview,
     selections: new ChatSelections(memoryState()), openProviders: vi.fn(),
-  } as view.ConversationDeps & { webview: typeof fake.webview });
+  });
   return { ...fake, history };
 }
 

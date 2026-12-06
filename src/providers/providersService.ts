@@ -47,8 +47,14 @@ const catalog: CatalogEntry[] = [
     id: "gemini", name: "Gemini", models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"],
     chat: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", protocol: "chat-completions" },
   },
-  { id: "groq", name: "Groq", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] },
-  { id: "deepseek", name: "DeepSeek", models: ["deepseek-flash", "deepseek-v4-pro"] },
+  {
+    id: "groq", name: "Groq", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
+    chat: { url: "https://api.groq.com/openai/v1/chat/completions", protocol: "chat-completions" },
+  },
+  {
+    id: "deepseek", name: "DeepSeek", models: ["deepseek-flash", "deepseek-v4-pro"],
+    chat: { url: "https://api.deepseek.com/chat/completions", protocol: "chat-completions" },
+  },
 ];
 
 function catalogEntry(id: string): CatalogEntry {

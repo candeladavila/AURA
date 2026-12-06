@@ -20,8 +20,8 @@ afterEach(async () => {
 const chatCompletions = [
   ["openai", "https://api.openai.com", "/v1/chat/completions", "gpt-4.1-mini"],
   ["gemini", "https://generativelanguage.googleapis.com", "/v1beta/openai/chat/completions", "gemini-3.5-flash-lite"],
-  ["groq", "https://api.groq.com", "/openai/v1/chat/completions", "llama-3.3-70b-versatile"],
-  ["deepseek", "https://api.deepseek.com", "/chat/completions", "deepseek-chat"],
+  ["groq", "https://api.groq.com", "/openai/v1/chat/completions", "openai/gpt-oss-120b"],
+  ["deepseek", "https://api.deepseek.com", "/chat/completions", "deepseek-v4-pro"],
 ];
 
 it.each(chatCompletions)("envía el modelo seleccionado a %s y devuelve su respuesta", async (id, origin, path, model) => {
