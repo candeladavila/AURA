@@ -1,6 +1,7 @@
 import type { QuickInputButton, QuickPickItem } from "vscode";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogEntry, ConnectionResult, ProviderView } from "../providersService";
+import { checkableProviders } from "../connectivityAdapter";
 import { runAddProvider, type AddProviderDeps } from "./addProviderFlow";
 
 const fakeKey = "sk-test-FAKE-000000000000a1b2";
@@ -125,7 +126,7 @@ describe("alta de proveedor", () => {
       { id: "groq", name: "Groq", models: ["openai/gpt-oss-20b"] },
       { id: "deepseek", name: "DeepSeek", models: ["deepseek-flash"] },
     ];
-    const { deps, next, service } = setup({ catalog: entries, checkableProviders: entries.map(({ id }) => id) });
+    const { deps, next, service } = setup({ catalog: entries, checkableProviders });
     const done = runAddProvider(deps);
 
     const providerPicker = await next();

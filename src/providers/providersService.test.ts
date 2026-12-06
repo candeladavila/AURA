@@ -66,6 +66,9 @@ it("persiste altas, ediciones y bajas entre instancias y solo muestra claves enm
 });
 
 it.each([
+  { id: "openai", name: "OpenAI", model: "gpt-4.1" },
+  { id: "anthropic", name: "Anthropic", model: "claude-sonnet-5" },
+  { id: "gemini", name: "Gemini", model: "gemini-3.6-flash" },
   { id: "groq", name: "Groq", model: "openai/gpt-oss-20b" },
   { id: "deepseek", name: "DeepSeek", model: "deepseek-flash" },
 ])("permite gestionar $name y solo devuelve su clave enmascarada", async ({ id, name, model }) => {
