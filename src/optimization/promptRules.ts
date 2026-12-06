@@ -15,13 +15,11 @@ export function applyRules(prompt: string): string {
       result.push(line);
     } else if (blank[index]) {
       // Una secuencia de líneas vacías entre dos líneas de prosa se queda en una.
-      if (blank[index - 1] === true || !betweenProse(lines, prose, index)) {
-        if (blank[index - 1] === true && betweenProse(lines, prose, index)) continue;
-      }
+      if (blank[index - 1] === true && betweenProse(lines, prose, index)) continue;
       result.push(line);
     } else {
       // Los espacios finales solo se quitan si no siguen más líneas de texto: así se conserva el salto de Markdown.
-      result.push(lines[index + 1] === undefined || isBlank(lines[index + 1] ?? "") ? line.replace(/[ \t]+$/, "") : line);
+      result.push(isBlank(lines[index + 1] ?? "") ? line.replace(/[ \t]+$/, "") : line);
     }
   }
   return result.join("\n");
