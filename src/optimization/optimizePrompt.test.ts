@@ -19,4 +19,12 @@ describe("optimizePrompt (HU05-T03)", () => {
       status: "unchanged", original: prompt, optimized: prompt, reason: "empty",
     });
   });
+
+  it("devuelve sin cambios un prompt al que no se le puede aplicar ninguna regla", async () => {
+    const prompt = masked("Explica este error.\n\nPropón una solución.");
+
+    expect(await optimizePrompt({ prompt, pair }, counterFor)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity",
+    });
+  });
 });
