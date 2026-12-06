@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AccountApiError } from "./accountClient";
+import { createAccount, logIn, logOut, type AccountUi } from "./accountCommands";
+
+// Datos inventados: ninguna contraseña corresponde a una cuenta real.
+const PASSWORD = "contraseña-inventada-segura";
+
+let answers: (string | undefined)[];
+let ui: AccountUi & { input: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+let session: { register: ReturnType<typeof vi.fn>; login: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn> };
+
+beforeEach(() => {
+  answers = [];
+  ui = { input: vi.fn(async () => answers.shift()), info: vi.fn(), error: vi.fn() };
+  session = { register: vi.fn(async () => ({})), login: vi.fn(async () => undefined), logout: vi.fn(async () => undefined) };
+});
+
+describe("AURA: Iniciar sesión (CP-10)", () => {
+  it("pide el correo y la contraseña oculta, inicia sesión y lo confirma", async () => {
+    answers = ["ada@example.com", PASSWORD];
+
+    await logIn(session, ui);
+
+    expect(ui.input).toHaveBeenNthCalledWith(1, expect.objectContaining({ prompt: "Correo electrónico" }));
+    expect(ui.input).toHaveBeenNthCalledWith(2, expect.objectContaining({ prompt: "Contraseña", password: true }));
+    expect(session.login).toHaveBeenCalledWith("ada@example.com", PASSWORD);
+    expect(ui.info).toHaveBeenCalledWith("Has iniciado sesión.");
+  });
+
+  it("muestra el mensaje del backend si las credenciales no son correctas", async () => {
+    answers = ["ada@example.com", "otra-contraseña-inventada"];
+    session.login.mockRejectedValueOnce(new AccountApiError(401, "Correo o contraseña incorrectos."));
+
+    await logIn(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("Correo o contraseña incorrectos.");
+    expect(ui.info).not.toHaveBeenCalled();
+  });
+
+  it("si el usuario cancela, no hace nada", async () => {
+    answers = ["ada@example.com", undefined];
+
+    await logIn(session, ui);
+
+    expect(session.login).not.toHaveBeenCalled();
+    expect(ui.info).not.toHaveBeenCalled();
+    expect(ui.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("AURA: Crear cuenta (CP-10)", () => {
+  it("pide nombre, apellidos, correo y contraseña oculta, y crea la cuenta", async () => {
+    answers = ["Ada", "Lovelace", "ada@example.com", PASSWORD];
+
+    await createAccount(session, ui);
+
+    expect(ui.input).toHaveBeenLastCalledWith(expect.objectContaining({ prompt: "Contraseña (mínimo 12 caracteres)", password: true }));
+    expect(session.register).toHaveBeenCalledWith({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+      password: PASSWORD,
+    });
+    expect(ui.info).toHaveBeenCalledWith("Cuenta creada. Ya puedes iniciar sesión.");
+  });
+
+  it.each([
+    [409, "Ya existe una cuenta con ese correo."],
+    [400, "Los datos de registro no son válidos."],
+  ])("muestra el mensaje del backend ante un %i", async (status, message) => {
+    answers = ["Ada", "Lovelace", "ada@example.com", PASSWORD];
+    session.register.mockRejectedValueOnce(new AccountApiError(status, message));
+
+    await createAccount(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith(message);
+  });
+});
+
+describe("AURA: Cerrar sesión (CP-10)", () => {
+  it("cierra la sesión y lo confirma", async () => {
+    await logOut(session, ui);
+
+    expect(session.logout).toHaveBeenCalled();
+    expect(ui.info).toHaveBeenCalledWith("Has cerrado sesión.");
+  });
+});
+
+describe("errores inesperados", () => {
+  it("muestran un mensaje genérico sin el detalle del error", async () => {
+    answers = ["ada@example.com", PASSWORD];
+    session.login.mockRejectedValueOnce(new Error(`detalle interno con ${PASSWORD}`));
+
+    await logIn(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("No se pudo completar la operación.");
+  });
+});
+
+describe("AURA: Cerrar sesión sin sesión abierta (revisión de la #100)", () => {
+  it("avisa de que no hay ninguna sesión abierta", async () => {
+    session.logout.mockResolvedValueOnce(false);
+
+    await logOut(session, ui);
+
+    expect(ui.info).toHaveBeenCalledWith("No hay ninguna sesión abierta.");
+    expect(ui.info).not.toHaveBeenCalledWith("Has cerrado sesión.");
+  });
+});

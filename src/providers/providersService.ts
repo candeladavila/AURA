@@ -47,6 +47,8 @@ const catalog: CatalogEntry[] = [
     id: "gemini", name: "Gemini", models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"],
     chat: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", protocol: "chat-completions" },
   },
+  { id: "groq", name: "Groq", models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] },
+  { id: "deepseek", name: "DeepSeek", models: ["deepseek-flash", "deepseek-v4-pro"] },
 ];
 
 function catalogEntry(id: string): CatalogEntry {
@@ -84,9 +86,7 @@ export class ProvidersService {
   ) {}
 
   async listCatalog(): Promise<CatalogEntry[]> {
-    return catalog.map(({ id, name, models, chat }) => ({
-      id, name, models: [...models], ...(chat && { chat: { ...chat } }),
-    }));
+    return catalog.map(({ id, name, models, chat }) => ({ id, name, models: [...models], ...(chat ? { chat: { ...chat } } : {}) }));
   }
 
   listProviders(): Promise<ProviderView[]> {

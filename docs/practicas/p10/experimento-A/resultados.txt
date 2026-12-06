@@ -1,0 +1,11 @@
+Extracto de la ejecución del experimento A.
+
+Comando: npm run check
+Comprobación de tipos: correcta.
+ Test Files  26 passed (26)
+      Tests  413 passed (413)
+Exit code: 0
+
+Integración: npm run compile y @vscode/test-electron con el binario local de VS Code 1.95.0.
+  10 correctas, 0 fallidas (10 en total)
+Exit code:   0

@@ -1,0 +1,66 @@
+import { AccountApiError } from "./accountClient";
+import type { AccountSession } from "./accountSession";
+
+/** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
+export interface AccountUi {
+  input(options: { title: string; prompt: string; password?: boolean }): PromiseLike<string | undefined>;
+  info(message: string): void;
+  error(message: string): void;
+}
+
+type Session = Pick<AccountSession, "register" | "login" | "logout">;
+
+/** Pide los datos en orden; si el usuario cancela alguno, devuelve undefined. */
+async function ask(ui: AccountUi, title: string, fields: { prompt: string; password?: boolean }[]) {
+  const values: string[] = [];
+  for (const field of fields) {
+    const value = await ui.input({ title, ...field });
+    if (value === undefined) return undefined;
+    values.push(value);
+  }
+  return values;
+}
+
+/** Muestra el error de la API, o uno genérico sin detalles si es inesperado (RNF-11). */
+async function run(ui: AccountUi, operation: () => Promise<void>): Promise<void> {
+  try {
+    await operation();
+  } catch (error) {
+    ui.error(error instanceof AccountApiError ? error.message : "No se pudo completar la operación.");
+  }
+}
+
+export async function createAccount(session: Session, ui: AccountUi): Promise<void> {
+  const values = await ask(ui, "Crear cuenta de AURA", [
+    { prompt: "Nombre" },
+    { prompt: "Apellidos" },
+    { prompt: "Correo electrónico" },
+    { prompt: "Contraseña (mínimo 12 caracteres)", password: true },
+  ]);
+  if (!values) return;
+  const [firstName = "", lastName = "", email = "", password = ""] = values;
+  await run(ui, async () => {
+    await session.register({ firstName, lastName, email, password });
+    ui.info("Cuenta creada. Ya puedes iniciar sesión.");
+  });
+}
+
+export async function logIn(session: Session, ui: AccountUi): Promise<void> {
+  const values = await ask(ui, "Iniciar sesión en AURA", [
+    { prompt: "Correo electrónico" },
+    { prompt: "Contraseña", password: true },
+  ]);
+  if (!values) return;
+  const [email = "", password = ""] = values;
+  await run(ui, async () => {
+    await session.login(email, password);
+    ui.info("Has iniciado sesión.");
+  });
+}
+
+export async function logOut(session: Session, ui: AccountUi): Promise<void> {
+  await run(ui, async () => {
+    const closed = await session.logout();
+    ui.info(closed === false ? "No hay ninguna sesión abierta." : "Has cerrado sesión.");
+  });
+}

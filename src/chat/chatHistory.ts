@@ -1,12 +1,12 @@
-import { maskSecrets } from "../masking/mask-secrets";
+import { maskSecrets, type DetectionMetadata } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message } from "../persistence/chatStore";
+import { secretRetentionMs } from "./secretRetention";
 
 type DisplayMessage = Omit<Message, "content"> & { content: string };
-const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
 function isMappingExpired(chat: Chat): boolean {
-  return Date.now() - chat.lastActivityAt.getTime() >= retentionMs;
+  return Date.now() - chat.lastActivityAt.getTime() >= secretRetentionMs;
 }
 
 export class ChatHistory {
@@ -25,14 +25,23 @@ export class ChatHistory {
     return this.database.listChats();
   }
 
-  savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
+  async savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
+    const { detections: _detections, ...message } = await this.savePromptWithDetections(chatId, text);
+    return message;
+  }
+
+  /** Como `savePrompt`, y devuelve también los metadatos de sus detecciones, sin valores originales. */
+  savePromptWithDetections(chatId: string, text: string): Promise<Message & {
+    requestId: string;
+    detections: DetectionMetadata[];
+  }> {
     return this.run(async () => {
       const chat = this.database.getChat(chatId);
       if (!chat) throw new Error("El chat no existe.");
       await this.discardExpiredMapping(chat);
-      const { requestId, content } = await this.secretMaps.maskPrompt(chatId, text);
+      const { requestId, content, detections } = await this.secretMaps.maskPrompt(chatId, text);
       const message = await this.database.appendMessage(chatId, { role: "user", content, requestId });
-      return { ...message, requestId };
+      return { ...message, requestId, detections };
     });
   }
 

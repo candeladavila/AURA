@@ -19,8 +19,8 @@ El alcance completo está en el [Documento General de Requisitos](docs/Documento
 | **Extensión** | Visual Studio Code Extension API 1.95+ | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
 | **Lenguaje** | TypeScript sobre Node.js 20+ | Escribir la extensión con comprobación de tipos ([ADR-001](docs/adr/001-stack-extension.md)). |
 | **Base de datos local** | SQLite compilado a WASM (`sql.js`) | Guardar chats e historial sin binarios nativos ([ADR-003](docs/adr/003-base-de-datos-local.md)). |
-| **Backend de cuentas** | Node.js con TypeScript y PostgreSQL 16 en local con Docker Compose | Guardar usuarios y sesiones; solo ve datos de cuenta ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md), [modelo de datos](docs/backend/modelo-er.md)). |
-| **Pruebas** | Vitest y `pg-mem` | Pruebas unitarias de los módulos que no dependen del editor y del esquema del backend en memoria. |
+| **Backend de cuentas** | Node.js con TypeScript, Fastify, argon2 y PostgreSQL 16 en local con Docker Compose, solo por HTTPS | Registro, inicio y cierre de sesión; solo ve datos de cuenta ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md), [ADR-010](docs/adr/010-paquete-propio-backend.md), [API](docs/backend/api-cuentas.md), [modelo de datos](docs/backend/modelo-er.md)). |
+| **Pruebas** | Vitest y `pg-mem` | Pruebas unitarias de los módulos que no dependen del editor y del backend contra PostgreSQL en memoria. |
 
 ## Puesta en marcha
 
@@ -39,9 +39,13 @@ npm run check
 npm run compile
 ```
 
+Para usar una cuenta, arranca el backend y ejecuta **AURA: Crear cuenta** e **AURA: Iniciar sesión** desde la paleta de comandos ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+
+El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
+
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
-Para iniciar una conversación, configura OpenAI en la vista **Proveedores de IA** y ejecuta **AURA: Abrir chat** desde la paleta de comandos. Selecciona un modelo configurado y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Por ahora el envío solo admite OpenAI; la vista para recuperar conversaciones anteriores aún no está disponible.
+Para iniciar una conversación, configura OpenAI en la vista **Proveedores de IA** y ejecuta **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo en el selector que hay debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Por ahora el envío solo admite OpenAI; la vista para recuperar conversaciones anteriores aún no está disponible.
 
 ## Documentación
 
