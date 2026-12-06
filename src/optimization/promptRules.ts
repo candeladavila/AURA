@@ -5,7 +5,9 @@
  * Solo se toca la prosa. Cualquier otra línea (código, listas, tablas, citas, títulos, texto indentado,
  * JSON o YAML anidado) se conserva tal cual, y las líneas vacías junto a ella también.
  *
- * Devuelve `undefined` si el análisis es incierto (por ejemplo, un bloque de código sin cerrar).
+ * Un JSON que ocupa varias líneas se protege entero, aunque alguna de sus líneas parezca prosa.
+ *
+ * Devuelve `undefined` si el análisis es incierto (por ejemplo, un bloque de código o un JSON sin cerrar).
  */
 export function applyRules(prompt: string): string | undefined {
   const lines = prompt.split("\n");
@@ -32,19 +34,60 @@ function isBlank(line: string): boolean {
   return /^[ \t]*$/.test(line);
 }
 
-/** `true` si la línea es prosa (o una línea vacía fuera de un bloque de código); `undefined` si un bloque no se cierra. */
+/**
+ * `true` si la línea es prosa (o una línea vacía fuera de un bloque de código o de JSON);
+ * `undefined` si un bloque de código o un JSON no se cierra.
+ */
 function classifyProse(lines: readonly string[]): boolean[] | undefined {
   let fence: string | undefined;
+  const json = new JsonScanner();
   const prose = lines.map((line) => {
     if (fence !== undefined) {
       if (closesFence(line, fence)) fence = undefined;
       return false;
     }
+    if (json.open) {
+      json.scan(line);
+      return false;
+    }
     fence = openingFence(line);
     if (fence !== undefined) return false;
+    json.scan(line);
+    if (json.open) return false;
     return isBlank(line) || isProseLine(line);
   });
-  return fence === undefined ? prose : undefined;
+  return fence === undefined && !json.open ? prose : undefined;
+}
+
+/**
+ * Sigue las llaves y corchetes abiertos de un JSON que ocupa varias líneas. Dentro de él, las cadenas
+ * se recorren aparte para no contar las llaves que contienen. Todas sus líneas, desde la que lo abre
+ * hasta la que lo cierra, se conservan tal cual.
+ */
+class JsonScanner {
+  private depth = 0;
+  private inString = false;
+  private escaped = false;
+
+  get open(): boolean {
+    return this.depth > 0;
+  }
+
+  scan(line: string): void {
+    for (const char of line) {
+      if (this.inString) {
+        if (this.escaped) this.escaped = false;
+        else if (char === "\\") this.escaped = true;
+        else if (char === '"') this.inString = false;
+      } else if (char === '"' && this.open) {
+        this.inString = true;
+      } else if (char === "{" || char === "[") {
+        this.depth++;
+      } else if ((char === "}" || char === "]") && this.open) {
+        this.depth--;
+      }
+    }
+  }
 }
 
 /**
