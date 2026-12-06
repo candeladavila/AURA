@@ -45,7 +45,7 @@ La versión del prompt mejorada por AURA antes de enviarla. Se conserva junto al
 _Avoid_: Prompt mejorado, reescrito
 
 **Petición**:
-Un prompt procesado de principio a fin: enmascarado, optimizado, enrutado y enviado. Cada petición queda registrada en el historial.
+Un prompt procesado de principio a fin: enmascarado, enrutado, optimizado y enviado. Cada petición queda registrada en el historial.
 _Avoid_: Request, llamada
 
 **Chat**:
