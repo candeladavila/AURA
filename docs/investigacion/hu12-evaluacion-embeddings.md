@@ -107,6 +107,16 @@ Como los umbrales de similitud anteriores no cumplieron ambos objetivos, se ensa
 
 El [corpus v4](hu12-consultas-sinteticas-v4.json) conserva las 64 referencias de v3 y utiliza sus 70 consultas anteriores como desarrollo, pues ya se han examinado. Reserva 40 consultas sintéticas nuevas para evaluación. No hay duplicados exactos entre particiones, pero los ejemplos se han redactado por la misma persona y pueden ser semánticamente parecidos: no son una muestra independiente de usuarios. Se compararán los tres modelos con el mismo método. Los umbrales se registrarán antes de ejecutar la nueva evaluación; los resultados no constituyen una validación de producción.
 
+Con el programa experimental `17d08b6`, la [calibración](hu12-calibracion-v4.json) seleccionó los siguientes valores antes de evaluar las 40 consultas reservadas:
+
+| Candidato | Margen elegido | Decisiones correctas / tomadas | Cobertura de conocidas |
+| :--- | ---: | :--- | :--- |
+| MiniLM multilingüe | 0,24152580220061282 | 15/15 | 15/56 |
+| E5 multilingüe pequeño | 0,011514883905864082 | 40/42 | 41/56 |
+| DistilUSE multilingüe | 0,1784520156839694 | 31/32 | 31/56 |
+
+El margen es una diferencia de similitudes, no una probabilidad. Estos puntos se seleccionan sobre datos previamente observados y no demuestran que los objetivos se cumplan fuera de calibración.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
