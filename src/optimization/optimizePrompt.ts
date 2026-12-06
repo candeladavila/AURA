@@ -1,5 +1,6 @@
 import type { MaskedText } from "../masking/mask-secrets";
 import type { ModelPair } from "../chat/pairChooser";
+import { applyRules } from "./promptRules";
 
 /** Cuenta tokens de un texto enmascarado para una pareja concreta. */
 export interface TokenCounter {
@@ -35,8 +36,17 @@ export type OptimizationResult =
   | { readonly status: "failed"; readonly original: MaskedText; readonly optimized: MaskedText };
 
 /** Optimiza un prompt enmascarado con las reglas de HU05-T01 (ADR-011). Diseño en docs/hu05-modulo-optimizacion.md. */
-export async function optimizePrompt(input: OptimizationInput, _counterFor: CounterFor): Promise<OptimizationResult> {
-  const { prompt } = input;
+export async function optimizePrompt(input: OptimizationInput, counterFor: CounterFor): Promise<OptimizationResult> {
+  const { prompt, pair } = input;
   if (prompt === "") return { status: "unchanged", original: prompt, optimized: prompt, reason: "empty" };
-  return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" };
+  const candidate = applyRules(prompt) as MaskedText;
+  if (candidate === prompt) return { status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" };
+  const counter = counterFor(pair) as TokenCounter;
+  const tokens: TokenMeasure = {
+    before: await counter.count(prompt),
+    after: await counter.count(candidate),
+    counterId: counter.id,
+    estimate: counter.estimate,
+  };
+  return { status: "optimized", original: prompt, optimized: candidate, tokens };
 }
