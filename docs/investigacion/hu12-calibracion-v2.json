@@ -1,0 +1,410 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.15",
+  "precision_objetivo": 0.9,
+  "cobertura_minima": 0.0,
+  "onnxruntime": "1.32.0",
+  "numpy": "2.5.5",
+  "models": [
+    {
+      "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "calibration": [
+        {
+          "expected": "depuracion",
+          "nearest": "implementacion",
+          "similarity": 0.4355554575635133
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.5842116601944473
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.7732950875002376
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.7892089300355215
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.41565176039431145
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.5654023362101475
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.517724014645734
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "implementacion",
+          "similarity": 0.4935302453906776
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.7131754432349732
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "depuracion",
+          "similarity": 0.3730387444121916
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8728709062657012
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.47767651030292585
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.2309573716406286
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.34574739759023754
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.3525604608914809
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.5215506736229292
+        }
+      ],
+      "frontier": [
+        {
+          "umbral": 0.2309573716406286,
+          "decisiones": 16,
+          "correctas": 7,
+          "precision": 0.4375,
+          "cobertura_conocidas": 1.0
+        },
+        {
+          "umbral": 0.34574739759023754,
+          "decisiones": 15,
+          "correctas": 7,
+          "precision": 0.4666666666666667,
+          "cobertura_conocidas": 1.0
+        },
+        {
+          "umbral": 0.3525604608914809,
+          "decisiones": 14,
+          "correctas": 7,
+          "precision": 0.5,
+          "cobertura_conocidas": 1.0
+        },
+        {
+          "umbral": 0.3730387444121916,
+          "decisiones": 13,
+          "correctas": 7,
+          "precision": 0.5384615384615384,
+          "cobertura_conocidas": 1.0
+        },
+        {
+          "umbral": 0.41565176039431145,
+          "decisiones": 12,
+          "correctas": 7,
+          "precision": 0.5833333333333334,
+          "cobertura_conocidas": 0.9166666666666666
+        },
+        {
+          "umbral": 0.4355554575635133,
+          "decisiones": 11,
+          "correctas": 6,
+          "precision": 0.5454545454545454,
+          "cobertura_conocidas": 0.8333333333333334
+        },
+        {
+          "umbral": 0.47767651030292585,
+          "decisiones": 10,
+          "correctas": 6,
+          "precision": 0.6,
+          "cobertura_conocidas": 0.75
+        },
+        {
+          "umbral": 0.4935302453906776,
+          "decisiones": 9,
+          "correctas": 5,
+          "precision": 0.5555555555555556,
+          "cobertura_conocidas": 0.6666666666666666
+        },
+        {
+          "umbral": 0.517724014645734,
+          "decisiones": 8,
+          "correctas": 5,
+          "precision": 0.625,
+          "cobertura_conocidas": 0.5833333333333334
+        },
+        {
+          "umbral": 0.5215506736229292,
+          "decisiones": 7,
+          "correctas": 5,
+          "precision": 0.7142857142857143,
+          "cobertura_conocidas": 0.5
+        },
+        {
+          "umbral": 0.5654023362101475,
+          "decisiones": 6,
+          "correctas": 5,
+          "precision": 0.8333333333333334,
+          "cobertura_conocidas": 0.5
+        },
+        {
+          "umbral": 0.5842116601944473,
+          "decisiones": 5,
+          "correctas": 5,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.4166666666666667
+        },
+        {
+          "umbral": 0.7131754432349732,
+          "decisiones": 4,
+          "correctas": 4,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.3333333333333333
+        },
+        {
+          "umbral": 0.7732950875002376,
+          "decisiones": 3,
+          "correctas": 3,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.25
+        },
+        {
+          "umbral": 0.7892089300355215,
+          "decisiones": 2,
+          "correctas": 2,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.16666666666666666
+        },
+        {
+          "umbral": 0.8728709062657012,
+          "decisiones": 1,
+          "correctas": 1,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.08333333333333333
+        }
+      ]
+    },
+    {
+      "model": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "calibration": [
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8855862679776482
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8597086254819633
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.948033593943264
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.9629642043384531
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8876102825188115
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.91694817050468
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.884103336738403
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "implementacion",
+          "similarity": 0.8670264592763737
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.978009336233163
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "depuracion",
+          "similarity": 0.8454683599186013
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8952776309509457
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8487054388058742
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.8370428531010635
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.8703800730231784
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.8699811683931942
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.8788444986843187
+        }
+      ],
+      "frontier": [
+        {
+          "umbral": 0.8370428531010635,
+          "decisiones": 16,
+          "correctas": 10,
+          "precision": 0.625,
+          "cobertura_conocidas": 1.0
+        },
+        {
+          "umbral": 0.8454683599186013,
+          "decisiones": 15,
+          "correctas": 10,
+          "precision": 0.6666666666666666,
+          "cobertura_conocidas": 1.0
+        },
+        {
+          "umbral": 0.8487054388058742,
+          "decisiones": 14,
+          "correctas": 10,
+          "precision": 0.7142857142857143,
+          "cobertura_conocidas": 0.9166666666666666
+        },
+        {
+          "umbral": 0.8597086254819633,
+          "decisiones": 13,
+          "correctas": 9,
+          "precision": 0.6923076923076923,
+          "cobertura_conocidas": 0.8333333333333334
+        },
+        {
+          "umbral": 0.8670264592763737,
+          "decisiones": 12,
+          "correctas": 8,
+          "precision": 0.6666666666666666,
+          "cobertura_conocidas": 0.75
+        },
+        {
+          "umbral": 0.8699811683931942,
+          "decisiones": 11,
+          "correctas": 8,
+          "precision": 0.7272727272727273,
+          "cobertura_conocidas": 0.6666666666666666
+        },
+        {
+          "umbral": 0.8703800730231784,
+          "decisiones": 10,
+          "correctas": 8,
+          "precision": 0.8,
+          "cobertura_conocidas": 0.6666666666666666
+        },
+        {
+          "umbral": 0.8788444986843187,
+          "decisiones": 9,
+          "correctas": 8,
+          "precision": 0.8888888888888888,
+          "cobertura_conocidas": 0.6666666666666666
+        },
+        {
+          "umbral": 0.884103336738403,
+          "decisiones": 8,
+          "correctas": 8,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.6666666666666666
+        },
+        {
+          "umbral": 0.8855862679776482,
+          "decisiones": 7,
+          "correctas": 7,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.5833333333333334
+        },
+        {
+          "umbral": 0.8876102825188115,
+          "decisiones": 6,
+          "correctas": 6,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.5
+        },
+        {
+          "umbral": 0.8952776309509457,
+          "decisiones": 5,
+          "correctas": 5,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.4166666666666667
+        },
+        {
+          "umbral": 0.91694817050468,
+          "decisiones": 4,
+          "correctas": 4,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.3333333333333333
+        },
+        {
+          "umbral": 0.948033593943264,
+          "decisiones": 3,
+          "correctas": 3,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.25
+        },
+        {
+          "umbral": 0.9629642043384531,
+          "decisiones": 2,
+          "correctas": 2,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.16666666666666666
+        },
+        {
+          "umbral": 0.978009336233163,
+          "decisiones": 1,
+          "correctas": 1,
+          "precision": 1.0,
+          "cobertura_conocidas": 0.08333333333333333
+        }
+      ]
+    }
+  ]
+}
