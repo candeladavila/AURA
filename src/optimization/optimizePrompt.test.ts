@@ -92,4 +92,14 @@ describe("optimizePrompt (HU05-T03)", () => {
       status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter",
     });
   });
+
+  it("devuelve el prompt sin cambios, con la medida, si el candidato no tiene menos tokens", async () => {
+    const prompt = masked("Explica este error.\n\n\n\nPropón una solución.");
+    const sameTokens: TokenCounter = { id: "prueba-fija", estimate: false, count: async () => 7 };
+
+    expect(await optimizePrompt({ prompt, pair }, () => sameTokens)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "no_reduction",
+      tokens: { before: 7, after: 7, counterId: "prueba-fija", estimate: false },
+    });
+  });
 });
