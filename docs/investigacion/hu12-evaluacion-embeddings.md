@@ -133,6 +133,10 @@ Los 10 y 14 aciertos no prueban una precisión real del 95 %: las muestras de de
 
 Se repetirá el control de abstención MASSIVE con los márgenes fijados en v4, la misma muestra y los tres modelos. El control ya fue observado con el método anterior de similitud y no es una muestra nueva; se presenta como regresión exploratoria, sin recalibrar sobre él.
 
+El [resultado agregado](hu12-evaluacion-massive-margen.json), obtenido con el prototipo `e8e5f5d`, muestra decisiones indebidas en 5/200 consultas generales para MiniLM (1 en español y 4 en inglés), 66/200 para E5 (26 en español y 40 en inglés) y 8/200 para DistilUSE (3 en español y 5 en inglés). El resto se abstuvo. Las 200 consultas corresponden a 100 identificadores emparejados, por lo que las versiones en dos idiomas no son observaciones independientes. Se supuso que las cuatro intenciones generales están fuera de las categorías de AURA; no se ha revisado manualmente cada etiqueta.
+
+Este resultado contrasta con el control basado en similitud, que rechazó esas 200 consultas para MiniLM y E5. **No se adopta el margen como umbral de producción**: puede dar una categoría de programación a solicitudes ajenas. Los resultados no deben mezclarse como si los corpus sintético y MASSIVE tuvieran la misma distribución de uso. Hay que evaluar un método de detección de dominio con otro conjunto reservado y datos revisados antes de decidir.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
