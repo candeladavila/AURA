@@ -91,6 +91,12 @@ La cobertura de E5 tampoco fue uniforme: decidió tres consultas de pruebas, dos
 
 En esta ejecución exploratoria, la carga fue de 324,25 ms para MiniLM, 417,17 ms para E5 y 237,37 ms para DistilUSE; el P95 caliente sobre solo 40 consultas fue de 2,99, 2,10 y 2,68 ms respectivamente. El tamaño suma los archivos usados para cada modelo, incluida la proyección de DistilUSE, pero no el runtime. Son medidas en el entorno Python/CPU ya descrito, no del paquete o proceso de VS Code.
 
+## Protocolo de control fuera de dominio
+
+Como control adicional se evaluará la abstención en [MASSIVE 1.1](https://huggingface.co/datasets/AmazonScience/massive), conjunto público multilingüe CC BY 4.0 de interacciones con asistentes generales, no de programación. Se utilizarán sus particiones `test` de español e inglés: 25 identificadores emparejados por intención entre `weather_query`, `alarm_set`, `music_query` y `general_greet`, elegidos con semilla fija 42. Las 200 consultas de esas cuatro intenciones generales se tratarán como fuera de dominio: la salida esperada será abstención. Se registrarán solamente identificadores, agregados y hash de la descarga; no se copiarán los textos al repositorio ni se enviarán a servicios externos.
+
+Se usarán los umbrales de v3 ya fijados y las mismas referencias y modelos, sin recalibrar con MASSIVE. La tasa de decisiones indebidas se comunicará por idioma e intención. Este control no evalúa el rendimiento en consultas de desarrollo ni sustituye un conjunto revisado independientemente; supone que estas cuatro intenciones no son categorías de AURA. Solo se evaluarán MiniLM y E5, pues DistilUSE no obtuvo umbral en calibración.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
