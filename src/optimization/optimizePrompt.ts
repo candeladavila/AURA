@@ -36,5 +36,7 @@ export type OptimizationResult =
 
 /** Optimiza un prompt enmascarado con las reglas de HU05-T01 (ADR-011). Diseño en docs/hu05-modulo-optimizacion.md. */
 export async function optimizePrompt(input: OptimizationInput, _counterFor: CounterFor): Promise<OptimizationResult> {
-  return { status: "failed", original: input.prompt, optimized: input.prompt };
+  const { prompt } = input;
+  if (prompt === "") return { status: "unchanged", original: prompt, optimized: prompt, reason: "empty" };
+  return { status: "failed", original: prompt, optimized: prompt };
 }
