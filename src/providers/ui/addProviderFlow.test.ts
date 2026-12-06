@@ -1,6 +1,7 @@
 import type { QuickInputButton, QuickPickItem } from "vscode";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogEntry, ConnectionResult, ProviderView } from "../providersService";
+import { checkableProviders } from "../connectivityAdapter";
 import { runAddProvider, type AddProviderDeps } from "./addProviderFlow";
 
 const fakeKey = "sk-test-FAKE-000000000000a1b2";
@@ -80,12 +81,18 @@ class FakeInput {
   selectedLabels(): string[] { return this.selectedItems.map((item) => item.label); }
 }
 
-function setup(options: { configured?: ProviderView[]; results?: ConnectionResult[]; errorAction?: string } = {}) {
+function setup(options: {
+  configured?: ProviderView[];
+  results?: ConnectionResult[];
+  errorAction?: string;
+  catalog?: CatalogEntry[];
+  checkableProviders?: readonly string[];
+} = {}) {
   const shown: FakeInput[] = [];
   let consumed = 0;
   const results = [...(options.results ?? [{ ok: true }])];
   const service = {
-    listCatalog: vi.fn(async () => catalog),
+    listCatalog: vi.fn(async () => options.catalog ?? catalog),
     listProviders: vi.fn(async () => options.configured ?? []),
     addProvider: vi.fn(async (_id: string, _models: string[], _key: string): Promise<ConnectionResult> => results.shift() ?? { ok: true }),
   };
@@ -98,7 +105,7 @@ function setup(options: { configured?: ProviderView[]; results?: ConnectionResul
     withProgress: vi.fn(<T>(_title: string, task: () => Promise<T>) => task()),
   };
   const onChanged = vi.fn();
-  const deps = { service, ui, checkableProviders: ["openai"], onChanged } as unknown as AddProviderDeps;
+  const deps = { service, ui, checkableProviders: options.checkableProviders ?? ["openai"], onChanged } as unknown as AddProviderDeps;
 
   /** Espera a que el flujo muestre el siguiente paso. */
   async function next(): Promise<FakeInput> {
@@ -113,6 +120,27 @@ function setup(options: { configured?: ProviderView[]; results?: ConnectionResul
 }
 
 describe("alta de proveedor", () => {
+  it("ofrece los cinco proveedores cuando el adaptador anuncia que puede comprobarlos", async () => {
+    const entries = [
+      ...catalog,
+      { id: "groq", name: "Groq", models: ["openai/gpt-oss-20b"] },
+      { id: "deepseek", name: "DeepSeek", models: ["deepseek-flash"] },
+    ];
+    const { deps, next, service } = setup({ catalog: entries, checkableProviders });
+    const done = runAddProvider(deps);
+
+    const providerPicker = await next();
+    expect(providerPicker.items.map(({ label }) => label)).toEqual(["OpenAI", "Anthropic", "Gemini", "Groq", "DeepSeek"]);
+    providerPicker.choose("DeepSeek");
+    (await next()).choose("deepseek-flash");
+    const keyInput = await next();
+    expect(keyInput.password).toBe(true);
+    keyInput.type(fakeKey);
+    await done;
+
+    expect(service.addProvider).toHaveBeenCalledExactlyOnceWith("deepseek", ["deepseek-flash"], fakeKey);
+  });
+
   it("ofrece solo los proveedores del catálogo que se pueden comprobar y no están configurados", async () => {
     const { deps, next } = setup();
     void runAddProvider(deps);
