@@ -137,6 +137,12 @@ El [resultado agregado](hu12-evaluacion-massive-margen.json), obtenido con el pr
 
 Este resultado contrasta con el control basado en similitud, que rechazó esas 200 consultas para MiniLM y E5. **No se adopta el margen como umbral de producción**: puede dar una categoría de programación a solicitudes ajenas. Los resultados no deben mezclarse como si los corpus sintético y MASSIVE tuvieran la misma distribución de uso. Hay que evaluar un método de detección de dominio con otro conjunto reservado y datos revisados antes de decidir.
 
+## Protocolo exploratorio para combinar filtros
+
+Después de observar los resultados anteriores se propone, **a posteriori**, exigir tanto el umbral de similitud de v3 como el margen de v4, ambos ya registrados, sin reajustarlos. Solo MiniLM y E5 tienen ambos umbrales. El resultado en v4 se utilizará como diagnóstico, no como prueba independiente, porque el criterio combinado se plantea después de observar esa evaluación.
+
+Para un control nuevo fuera de dominio se seleccionarán 25 identificadores emparejados de cada una de las intenciones `calendar_set`, `calendar_query`, `play_music` y `cooking_recipe` de la partición `test` de MASSIVE 1.1 en español e inglés, usando semilla 43. Son intenciones distintas de las del primer control y se comprobará que no se repitan identificadores. Se compararán las decisiones de MiniLM y E5 con los dos filtros simultáneos; se esperan abstenciones y solo se guardarán los identificadores y agregados. Este control tampoco evalúa precisión en consultas de programación ni garantiza la detección de todos los textos fuera de dominio.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
