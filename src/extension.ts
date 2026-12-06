@@ -15,7 +15,6 @@ import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 
 const cleanupIntervalMs = 60 * 60 * 1000;
 /** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
-const chatEndpoints: Readonly<Record<string, string>> = { openai: "https://api.openai.com/v1/chat/completions" };
 let chatHistory: ChatHistory | undefined;
 let cleanupTimer: NodeJS.Timeout | undefined;
 
@@ -87,7 +86,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             return panel;
           },
           (webview) => openConversation({
-            history, credentials, providers: service, chatEndpoints, selections,
+            history, credentials, providers: service, selections,
             openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
             webview,
           }),

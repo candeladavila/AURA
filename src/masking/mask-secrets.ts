@@ -5,7 +5,8 @@ import { matchSecrets, SECRET_PATTERNS, type SecretPatternId } from "./secret-pa
 export type MaskedText = string & { readonly __brand: "MaskedText" };
 
 const requestMarker = /<SECRET_[0-9a-f-]{36}_[1-9][0-9]*>/g;
-type Range = { start: number; end: number; type?: SecretPatternId };
+const API_KEY_MARKER = "<SECRET_API_KEY>";
+type Range = { start: number; end: number; type?: SecretPatternId; irreversible?: boolean };
 
 export interface DetectionMetadata {
   type: SecretPatternId | "known-secret";
@@ -19,6 +20,7 @@ type Markers = {
   remember?: (marker: string, value: string) => void;
   annotate?: (start: number, type: DetectionMetadata["type"], marker: string) => void;
   known?: { ranges: Range[]; markersByValue: ReadonlyMap<string, string> };
+  irreversible?: Range[];
 };
 
 const sequentialMarkers: Markers = {
@@ -30,7 +32,11 @@ export function maskSecrets(text: string): MaskedText {
   return maskRanges(text, sequentialMarkers);
 }
 
-export function maskRequest(text: string, knownValues: Iterable<string> = []) {
+export function hideApiKey(text: string, key: string): string {
+  return key ? text.replaceAll(key, API_KEY_MARKER) : text;
+}
+
+export function maskRequest(text: string, knownValues: Iterable<string> = [], apiKey?: string) {
   const requestId = randomUUID();
   const mapping = new Map<string, string>();
   const detections: DetectionMetadata[] = [];
@@ -51,6 +57,7 @@ export function maskRequest(text: string, knownValues: Iterable<string> = []) {
       detections.push({ type, location: { line, column: start - lineStart + 1 }, marker });
     },
     known: { ranges: findKnownRanges(text, knownValues), markersByValue: new Map() },
+    irreversible: apiKey ? findKnownRanges(text, [apiKey]).map((range) => ({ ...range, irreversible: true })) : [],
   });
   return { requestId, content, mapping, detections };
 }
@@ -84,13 +91,12 @@ function findKnownRanges(text: string, values: Iterable<string>): Range[] {
   return ranges;
 }
 
-function maskRanges(text: string, { pattern, format, remember, annotate, known }: Markers): MaskedText {
+function maskRanges(text: string, { pattern, format, remember, annotate, known, irreversible }: Markers): MaskedText {
   const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) =>
     matchSecrets(pattern, text).map(({ start, end, patternId }) => ({ start, end, type: patternId })),
   );
-  if (known) {
-    for (const range of known.ranges) matches.push(range);
-  }
+  for (const range of known?.ranges ?? []) matches.push(range);
+  for (const range of irreversible ?? []) matches.push(range);
   if (matches.length === 0) return text as MaskedText;
 
   // La ordenación estable conserva la precedencia del catálogo en los empates.
@@ -103,6 +109,7 @@ function maskRanges(text: string, { pattern, format, remember, annotate, known }
     if (previous && start < previous.end) {
       previous.end = Math.max(previous.end, end);
       if (previous.type === undefined && type !== undefined) previous.type = type;
+      if (match.irreversible) previous.irreversible = true;
     } else {
       ranges.push({ ...match });
     }
@@ -112,7 +119,13 @@ function maskRanges(text: string, { pattern, format, remember, annotate, known }
   const parts: string[] = [];
   let cursor = 0;
   let nextNumber = 1;
-  for (const { start, end, type } of ranges) {
+  for (const { start, end, type, irreversible } of ranges) {
+    // La clave guardada y cualquier coincidencia solapada quedan fuera del mapeo y del informe de recuperación.
+    if (irreversible) {
+      parts.push(text.slice(cursor, start), API_KEY_MARKER);
+      cursor = end;
+      continue;
+    }
     const value = text.slice(start, end);
     let marker = known?.markersByValue.get(value);
     if (marker === undefined) {
