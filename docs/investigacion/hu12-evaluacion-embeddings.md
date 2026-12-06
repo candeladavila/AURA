@@ -117,6 +117,20 @@ Con el programa experimental `17d08b6`, la [calibración](hu12-calibracion-v4.js
 
 El margen es una diferencia de similitudes, no una probabilidad. Estos puntos se seleccionan sobre datos previamente observados y no demuestran que los objetivos se cumplan fuera de calibración.
 
+## Evaluación reservada del margen
+
+Tras registrar los márgenes se ejecutó el conjunto v4 reservado de 40 consultas: 32 con categoría conocida y ocho que requieren abstención. Los [resultados completos](hu12-evaluacion-v4.json) se obtuvieron con el programa `17d08b6`, usando `--offline --precision 0.95 --min-coverage 0.20 --score margen`.
+
+| Candidato | Decisiones correctas / tomadas | Precisión observada | Cobertura de conocidas | Clasificaciones de casos que requerían abstención |
+| :--- | :--- | :--- | :--- | :--- |
+| MiniLM multilingüe | 10/10 | 100 % | 10/32 (31,25 %) | 0/8 |
+| E5 multilingüe pequeño | 21/27 | 77,78 % | 24/32 (75 %) | 3/8 |
+| DistilUSE multilingüe | 14/14 | 100 % | 14/32 (43,75 %) | 0/8 |
+
+MiniLM y DistilUSE superan los dos objetivos numéricos **en esta muestra**. MiniLM tomó decisiones en las cuatro categorías: dos de depuración, dos de implementación, dos de pruebas y cuatro de explicación. DistilUSE tomó dos de depuración, cinco de pruebas y siete de explicación, pero ninguna de implementación. E5 no alcanzó el objetivo de precisión y clasificó tres consultas que debían rechazarse.
+
+Los 10 y 14 aciertos no prueban una precisión real del 95 %: las muestras de decisiones son muy pequeñas y las consultas sintéticas de calibración y evaluación fueron redactadas por la misma persona. Antes de desplegar hace falta evaluación externa, revisión independiente de etiquetas y medición en Node/VS Code. La evaluación v4 ya se ha observado y no debe reutilizarse como conjunto reservado para ajustar otro umbral.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
