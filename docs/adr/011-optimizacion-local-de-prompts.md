@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto
+Aceptado. Se implementa en HU05-T03 (#64).
 
 ## Requisitos relacionados
 
@@ -23,7 +23,7 @@ HU05 debe reducir el consumo de tokens sin alterar la intención del usuario ni 
 
 Se propone ejecutar en la extensión, después del enmascarado y de seleccionar la pareja de proveedor y modelo, y antes del envío, únicamente las reglas conservadoras y las salvaguardas descritas en [HU05-T01](../hu05-estrategia-optimizacion.md). En modo automático el enrutador clasifica el prompt original enmascarado; si no decide se usa la pareja manual. El optimizador recibe esa pareja para comprobar el ahorro con su contador, sin volver a enrutar el resultado. No utiliza ningún modelo ni servicio externo. Si no puede verificar sus condiciones de seguridad y de medición, devuelve el prompt enmascarado sin cambios.
 
-La implementación requiere aceptar este ADR o sustituirlo por otro antes de desarrollar la decisión. La interfaz concreta se acuerda en HU05-T02.
+La interfaz concreta se acordó en [HU05-T02](../hu05-modulo-optimizacion.md). Como contador se usa `gpt-tokenizer`, que funciona en local: cuenta de forma exacta los tokens de los modelos de OpenAI y, para el resto de proveedores, da una estimación que se identifica como tal.
 
 ## Consecuencias
 
