@@ -1,0 +1,40 @@
+import type { MaskedText } from "../masking/mask-secrets";
+import type { ModelPair } from "../chat/pairChooser";
+
+/** Cuenta tokens de un texto enmascarado para una pareja concreta. */
+export interface TokenCounter {
+  /** Nombre y versión del contador, para poder repetir la medición (HU05-T06). */
+  readonly id: string;
+  /** `true` si el número es una estimación y no el conteo del proveedor. */
+  readonly estimate: boolean;
+  count(text: MaskedText): Promise<number>;
+}
+
+/** Devuelve el contador de la pareja, o nada si no hay uno apropiado. */
+export type CounterFor = (pair: ModelPair) => TokenCounter | undefined;
+
+export interface OptimizationInput {
+  /** Prompt original, ya enmascarado por `ChatHistory`. */
+  readonly prompt: MaskedText;
+  /** Pareja a la que se enviará, ya resuelta (manual o elegida por el enrutador). */
+  readonly pair: ModelPair;
+}
+
+export interface TokenMeasure {
+  readonly before: number;
+  readonly after: number;
+  readonly counterId: string;
+  readonly estimate: boolean;
+}
+
+export type UnchangedReason = "empty" | "no_opportunity" | "unsafe" | "no_reduction" | "no_counter";
+
+export type OptimizationResult =
+  | { readonly status: "optimized"; readonly original: MaskedText; readonly optimized: MaskedText; readonly tokens: TokenMeasure }
+  | { readonly status: "unchanged"; readonly original: MaskedText; readonly optimized: MaskedText; readonly reason: UnchangedReason; readonly tokens?: TokenMeasure }
+  | { readonly status: "failed"; readonly original: MaskedText; readonly optimized: MaskedText };
+
+/** Optimiza un prompt enmascarado con las reglas de HU05-T01 (ADR-011). Diseño en docs/hu05-modulo-optimizacion.md. */
+export async function optimizePrompt(input: OptimizationInput, _counterFor: CounterFor): Promise<OptimizationResult> {
+  return { status: "failed", original: input.prompt, optimized: input.prompt };
+}
