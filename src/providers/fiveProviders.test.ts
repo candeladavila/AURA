@@ -221,11 +221,15 @@ describe.each(providers)("$name", (provider) => {
 describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso crítico)", (provider) => {
   it("tras alta, cambio de clave rechazado, envío, fallo y prueba de conexión, la clave solo viaja en su cabecera a su proveedor", async () => {
     const outcomes: unknown[] = [];
+    // globalState se revisa tras cada operación: una escritura posterior podría borrar el rastro de una fuga.
+    const stateSnapshots: string[] = [];
     const record = async (run: () => Promise<unknown>) => {
       outcomes.push(await run().catch((error: unknown) => error));
+      stateSnapshots.push(JSON.stringify([...stateEntries]));
     };
 
     const chat = await addAndOpenChat(provider);
+    stateSnapshots.push(JSON.stringify([...stateEntries]));
     answer(provider.models.origin, provider.models.path, "GET", provider.rejected.status, provider.rejected.body);
     await record(() => service.updateApiKey(provider.id, provider.key.slice(0, -4) + "zzzz"));
     // El usuario pega por error la clave del proveedor en el prompt.
@@ -244,7 +248,7 @@ describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso cr�
         value instanceof Error ? { ...value, errorName: value.name, errorMessage: value.message } : value),
       logs: logs.flatMap(({ mock }) => mock.calls).map((args) =>
         formatWithOptions({ depth: null, maxStringLength: null, showHidden: true }, ...args)).join("\n"),
-      globalState: JSON.stringify([...stateEntries]),
+      globalState: stateSnapshots.join("\n"),
       "cuerpos enviados": sent.map(({ body }) => body).join("\n"),
       "historial en disco": (await import("node:fs/promises").then(({ readFile }) =>
         readFile(join(directory, "aura.sqlite")))).toString("latin1"),
