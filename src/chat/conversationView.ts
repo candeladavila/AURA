@@ -101,6 +101,21 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
   return { id: pair.providerId, ...endpoint };
 }
 
+/**
+ * Comparación del prompt de una petición (HU05-T04): el original y, si se optimizó, el optimizado.
+ * Los dos salen del historial, así que están enmascarados y nunca llevan un secreto en claro.
+ */
+function promptComparison(session: ConversationSession, requestId: string) {
+  const message = session.history.getMaskedMessages(session.chatId)
+    .find((item) => item.role === "user" && item.requestId === requestId);
+  if (!message) return undefined;
+  return {
+    type: "comparison",
+    original: message.content,
+    ...(message.optimizedContent === undefined ? {} : { optimized: message.optimizedContent }),
+  };
+}
+
 async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
   const pending = session.pending;
   let report: DetectionReport | undefined;
@@ -127,7 +142,10 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
     });
     return;
   }
+  const requestId = session.pending?.requestId;
   session.pending = undefined;
+  const comparison = requestId === undefined ? undefined : promptComparison(session, requestId);
+  if (comparison) await session.postMessage(comparison);
   await session.postMessage({
     type: "reply", text: result.reply,
     ...(report ? { report } : {}),
