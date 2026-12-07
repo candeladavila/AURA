@@ -68,3 +68,41 @@ it("HU05-T04: deja el aviso O-01 justo después de la comparación", async () =>
 
   expect(page.messages().map((element) => element.className)).toEqual(["comparison", "optimization-notice", "assistant"]);
 });
+
+it("HU05-T04: indica que el prompt se envió sin optimizar y muestra solo el prompt enviado", async () => {
+  const page = await load();
+
+  page.receive({ type: "comparison", original });
+  page.receive({ type: "reply", text: "Respuesta" });
+
+  const comparison = page.comparison();
+  expect(comparison?.querySelector("summary")?.textContent).toBe("El prompt se envió sin optimizar");
+  expect([...comparison?.querySelectorAll("figure") ?? []].map((figure) =>
+    [figure.querySelector("figcaption")?.textContent, figure.querySelector("pre")?.textContent])).toEqual([
+    ["Prompt enviado", original],
+  ]);
+  expect(comparison?.querySelector("p")?.textContent).toBe("Los datos sensibles se muestran como marcadores.");
+});
+
+it("HU05-T04: muestra el prompt como texto, sin interpretar HTML", async () => {
+  const page = await load();
+  const html = "<img src=x onerror=alert(1)> <b>negrita</b>";
+
+  page.receive({ type: "comparison", original: html, optimized: html });
+  page.receive({ type: "reply", text: "Respuesta" });
+
+  const blocks = [...page.comparison()?.querySelectorAll("pre") ?? []];
+  expect(blocks.map((block) => block.textContent)).toEqual([html, html]);
+  expect(blocks.map((block) => block.children.length)).toEqual([0, 0]);
+});
+
+it("HU05-T04: sin comparación no añade nada, y cada comparación se usa en una sola respuesta", async () => {
+  const page = await load();
+
+  page.receive({ type: "comparison", original: "Hola" });
+  page.receive({ type: "reply", text: "Primera" });
+  page.receive({ type: "reply", text: "Segunda" });
+
+  expect(page.messages().map((element) => [element.className, element.className === "comparison" ? "" : element.textContent]))
+    .toEqual([["comparison", ""], ["assistant", "Primera"], ["assistant", "Segunda"]]);
+});
