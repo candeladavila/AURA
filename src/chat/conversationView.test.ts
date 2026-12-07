@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import type { Memento } from "vscode";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -45,8 +46,7 @@ function memoryState(): Pick<Memento, "get" | "update"> {
   } as Pick<Memento, "get" | "update">;
 }
 
-async function activateWithSecrets() {
-  const secrets = new Map<string, string>();
+async function activateWithSecrets(secrets = new Map<string, string>()) {
   return activate({
     globalStorageUri: { fsPath: directory },
     secrets: {
@@ -666,13 +666,14 @@ async function openCatalogConversation() {
   for (const { id, models } of await providers.listCatalog()) {
     await providers.addProvider(id, models, fakeCatalogKey(id));
   }
-  const history = await activateWithSecrets();
+  const historySecrets = new Map<string, string>();
+  const history = await activateWithSecrets(historySecrets);
   const fake = fakeWebview();
   await view.openConversation({
     history, credentials, providers, webview: fake.webview,
     selections: new ChatSelections(memoryState()), openProviders: vi.fn(),
   });
-  return { ...fake, history };
+  return { ...fake, history, historySecrets, providers, credentials };
 }
 
 function matchCatalogRequest({ id, origin, path, model }: CatalogRoute, content: RegExp) {
@@ -838,4 +839,48 @@ it.each([false, true])("oculta desde el primer guardado la clave de otro proveed
 
   expect(provider.getCallHistory()?.calls()).toHaveLength(retry ? 2 : 1);
   provider.assertNoPendingInterceptors();
+});
+
+it("mantiene irreversibles varias claves, incluso ante el eco de otro proveedor", async () => {
+  const a = catalogRoutes[1];
+  const keyA = fakeCatalogKey(a.id);
+  const keyB = fakeCatalogKey(catalogRoutes[3].id);
+  const patternedKey = "AKIA" + "EXAMPLE000000000";
+  const otherSecret = "AKIA" + "EXAMPLE000000001";
+  const text = `A=${keyA} B=${keyB} C=${patternedKey} AWS=${otherSecret}`;
+  const maskedKeys = "A=<SECRET_API_KEY> B=<SECRET_API_KEY> C=<SECRET_API_KEY>";
+  const { history, historySecrets, providers, receive, postMessage } = await openCatalogConversation();
+  await providers.updateApiKey(catalogRoutes[2].id, patternedKey);
+
+  matchCatalogRequest(a, /^A=<SECRET_API_KEY> B=<SECRET_API_KEY> C=<SECRET_API_KEY> AWS=<SECRET_[0-9a-f-]{36}_1>$/)
+    .reply(200, { content: [{ type: "text", text: `Eco de B: ${keyB}` }] });
+
+  const logs = (["log", "warn", "error"] as const).map((level) => vi.spyOn(console, level));
+  try {
+    await receive({ type: "ready" });
+    await receive({ type: "send", text, providerId: a.id, model: a.model });
+
+    const [chat] = history.listChats();
+    if (!chat) throw new Error("No se creó el chat.");
+    const displayed = await history.getMessagesForDisplay(chat.id);
+    expect(displayed[0]?.content).toBe(`${maskedKeys} AWS=${otherSecret}`);
+    expect.soft(displayed[1]?.content).toBe("Eco de B: <SECRET_API_KEY>");
+    expect.soft(history.getMaskedMessages(chat.id)[1]?.content).toBe("Eco de B: <SECRET_API_KEY>");
+    expect(postMessage).toHaveBeenCalledWith({ type: "accepted", text: `${maskedKeys} AWS=${otherSecret}` });
+    expect.soft(postMessage).toHaveBeenLastCalledWith({
+      type: "reply", text: "Eco de B: <SECRET_API_KEY>",
+      report: expect.objectContaining({ detections: [expect.objectContaining({
+        type: "aws-access-key-id", location: { line: 1, column: text.indexOf(otherSecret) + 1 },
+      })] }),
+    });
+    const mappings = JSON.stringify([...historySecrets.values()]);
+    expect(mappings).toContain(otherSecret);
+    const outputs = [mappings, JSON.stringify(postMessage.mock.calls), inspect(logs.flatMap((log) => log.mock.calls))];
+    for (const key of [keyA, keyB, patternedKey]) {
+      expect.soft(outputs.some((output) => output.includes(key))).toBe(false);
+    }
+    provider.assertNoPendingInterceptors();
+  } finally {
+    logs.forEach((log) => log.mockRestore());
+  }
 });
