@@ -281,6 +281,12 @@ El prototipo `984546d` entrenó con **357 consultas**: 87 de depuración, 93 de 
 
 Como diagnóstico, el umbral que obtuvo mejor precisión entre los que decidían al menos 12 consultas conocidas en calibración produjo **27 aciertos de 30 decisiones (90 %)** y cubrió 27/56 conocidas. No cumple el objetivo de precisión y no se aplicó como política. El [registro](hu12-exploracion-clasificador-lineal.json) conserva hashes, puntuaciones y etiquetas sin textos. Este único ajuste no descarta otros clasificadores, pero no justifica adoptar este. La partición `gold` permanece sin evaluar en este experimento.
 
+## Protocolo: KNN con referencias externas de entrenamiento
+
+Para mantener la arquitectura KNN requerida por RF-08, se probará `K=1` de MiniLM con las 64 referencias v4 y las consultas de las cuatro categorías de entrenamiento de py-harness ya utilizadas en el ensayo lineal. Se excluyen del entrenamiento los duplicados exactos con calibración v4 y con la muestra externa `test`. Sobre las 70 consultas de calibración v4 se seleccionará la pareja de umbrales de similitud y margen que produzca más decisiones entre las que cumplan al menos cuatro decisiones, 95 % de precisión y 20 % de cobertura de conocidas; en caso de empate se elegirán los valores mayores. Si no existe, el método se abstendrá.
+
+Se registrarán los resultados en las 70 consultas externas `test` y los 400 casos MASSIVE ya observados. Estos conjuntos son de diagnóstico: ya se han examinado durante el desarrollo y no son una evaluación final independiente. No se modificarán las etiquetas para ajustarlas al resultado ni se consultará la partición `gold` durante la calibración.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
