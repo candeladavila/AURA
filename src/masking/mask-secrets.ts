@@ -36,6 +36,8 @@ export function hideApiKey(text: string, key: string): string {
   return key ? text.replaceAll(key, API_KEY_MARKER) : text;
 }
 
+export function hideApiKeys(text: MaskedText, keys: Iterable<string>): MaskedText;
+export function hideApiKeys(text: string, keys: Iterable<string>): string;
 export function hideApiKeys(text: string, keys: Iterable<string>): string {
   return maskRanges(text, { ...sequentialMarkers, irreversible: findApiKeyRanges(text, keys) }, false);
 }

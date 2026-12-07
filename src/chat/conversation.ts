@@ -35,9 +35,10 @@ export async function sendConversation(options: {
   const prompt = options.preparedPrompt
     ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKeys);
   await options.onPrepared?.(prompt, redactedText);
+  const content = options.preparedPrompt ? hideApiKeys(prompt.content, apiKeys) : prompt.content;
   let reply: string;
   try {
-    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: prompt.content }, {
+    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: content }, {
       getApiKey: async () => apiKey,
     });
   } catch (error) {
