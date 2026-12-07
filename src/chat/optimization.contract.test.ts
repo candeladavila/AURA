@@ -125,3 +125,38 @@ it("si el prompt no se optimiza, lo envía sin aviso y el historial no guarda ve
   expect(history.getMaskedMessages(chatId)[0]?.optimizedContent).toBeUndefined();
   agent.assertNoPendingInterceptors();
 });
+
+it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado anterior", async () => {
+  const { history, chatId } = await openChat();
+  agent.get(origin).intercept({ path: "/chat", method: "POST" }).reply(503, {});
+  let prepared: Parameters<NonNullable<Parameters<typeof sendConversation>[0]["onPrepared"]>>[0] | undefined;
+  const first = await sendConversation({
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    optimize: async ({ prompt }) => ({
+      status: "optimized", original: prompt, optimized: `${prompt} (optimizado)` as MaskedText,
+      tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+    }),
+    counterFor,
+    onPrepared: (prompt) => { prepared = prompt; },
+  });
+  expect(first.ok).toBe(false);
+  expect(history.getMaskedMessages(chatId)[0]?.optimizedContent).toBeDefined();
+  const sent = captureProviderPrompt();
+
+  const optimize = vi.fn(async ({ prompt }: OptimizationInput): Promise<OptimizationResult> =>
+    ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter" }));
+  const retried = await sendConversation({
+    history, chatId, text: "", model: "otro-modelo", provider, credentials,
+    ...(prepared ? { preparedPrompt: prepared } : {}), optimize, counterFor,
+  });
+
+  expect(retried).toEqual({ ok: true, reply: "Respuesta" });
+  const messages = history.getMaskedMessages(chatId);
+  expect(messages.filter(({ role }) => role === "user")).toHaveLength(1);
+  expect(optimize).toHaveBeenCalledExactlyOnceWith(
+    { prompt: messages[0]?.content, pair: { providerId: "simulado", model: "otro-modelo" } }, counterFor,
+  );
+  expect(sent.prompt).toBe(messages[0]?.content);
+  expect(messages[0]?.optimizedContent).toBeUndefined();
+  agent.assertNoPendingInterceptors();
+});
