@@ -5,6 +5,7 @@ import { inspect } from "node:util";
 import type { Memento } from "vscode";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
 import { activate, deactivate } from "../extension";
 import { maskSecrets } from "../masking/mask-secrets";
@@ -883,4 +884,52 @@ it("mantiene irreversibles varias claves, incluso ante el eco de otro proveedor"
   } finally {
     logs.forEach((log) => log.mockRestore());
   }
+});
+
+it.each(["primer envío", "reintento", "clave ausente"])("mantiene el prompt protegido si no se puede leer una clave: %s", async (phase) => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const retry = phase === "reintento";
+  const { credentials, history, receive, postMessage } = await openCatalogConversation();
+  provider.enableCallHistory();
+  await receive({ type: "ready" });
+  if (retry) {
+    matchCatalogRequest(a, /^Hola$/).reply(503, {});
+    await receive({ type: "send", text: "Hola", providerId: a.id, model: a.model });
+    await receive({ type: "select", providerId: b.id, model: b.model });
+  }
+
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const before = history.getMaskedMessages(chat.id);
+  const read = credentials.getApiKey.bind(credentials);
+  const failingRead = vi.spyOn(credentials, "getApiKey").mockImplementation(async (id) => {
+    if (id !== (retry ? a.id : b.id)) return read(id);
+    if (phase === "clave ausente") return undefined;
+    throw new CredentialStoreUnavailableError();
+  });
+
+  await receive(retry
+    ? { type: "retry", providerId: b.id, model: b.model }
+    : { type: "send", text: `Hola ${fakeCatalogKey(b.id)}`, providerId: a.id, model: a.model });
+  failingRead.mockRestore();
+
+  expect(history.getMaskedMessages(chat.id)).toEqual(before);
+  expect(provider.getCallHistory()?.calls() ?? []).toHaveLength(retry ? 1 : 0);
+  expect(postedTypes(postMessage).filter((type) => type === "accepted")).toHaveLength(retry ? 1 : 0);
+  expect.soft(postMessage).toHaveBeenLastCalledWith({
+    type: "error",
+    message: phase === "clave ausente" ? "No se pudo autenticar la petición al proveedor." : "No se pudo completar la petición.",
+    ...(retry ? {} : { canRetry: false }),
+  });
+
+  if (retry) {
+    matchCatalogRequest(b, /^Hola$/).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+    await receive({ type: "retry", providerId: b.id, model: b.model });
+    expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+    const after = history.getMaskedMessages(chat.id);
+    expect(after.filter(({ role }) => role === "user")).toEqual(before);
+    expect(after[1]?.requestId).toBe(before[0]?.requestId);
+  }
+  provider.assertNoPendingInterceptors();
 });
