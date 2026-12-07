@@ -6,7 +6,7 @@ Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reg
 
 ## Visión general
 
-AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. El optimizador está implementado (HU05-T03), pero aún no se llama desde el envío (HU05-T05); el modo auto está pendiente de implementación. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. El optimizador está implementado (HU05-T03) y el envío lo llama (HU05-T05); el modo auto está pendiente de implementación. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
 
 El siguiente diagrama representa ese flujo propuesto:
 
@@ -89,7 +89,7 @@ HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
 - [`markers.ts`](../src/optimization/markers.ts) descarta el candidato si cambia el contenido, el número o el orden de los marcadores.
 - [`tokenCounters.ts`](../src/optimization/tokenCounters.ts) cuenta los tokens en local con `gpt-tokenizer` (vocabulario `o200k_base`): de forma exacta para OpenAI y como estimación, marcada con `estimate: true`, para el resto de proveedores.
 
-El envío todavía no llama al optimizador: lo integra HU05-T05.
+HU05-T05 lo integra en [`conversation.ts`](../src/chat/conversation.ts): `sendConversation` optimiza el original enmascarado para la pareja del envío, envía `result.optimized` y guarda en el mensaje del usuario las columnas `optimized_content` y `optimized`, que `ChatStore` expone como `optimizedContent` (solo existe si el mensaje se optimizó). Si el optimizador devuelve `failed` o rechaza la promesa, envía el original y la respuesta lleva el aviso O-01, que la webview muestra antes de la respuesta. La [prueba de contrato](../src/chat/optimization.contract.test.ts) cubre la interfaz de HU05-T02.
 
 ### Enrutador (modo auto)
 
@@ -154,12 +154,12 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 
 ### Envío de un prompt
 
-Los pasos de selección automática y optimización siguen el [ADR-011](adr/011-optimizacion-local-de-prompts.md). El optimizador existe (HU05-T03), pero el envío aún no lo llama (HU05-T05) y el modo auto está pendiente.
+Los pasos de selección automática y optimización siguen el [ADR-011](adr/011-optimizacion-local-de-prompts.md). El optimizador existe (HU05-T03) y el envío lo llama (HU05-T05); el modo auto está pendiente.
 
 1. El desarrollador escribe un prompt en la extensión.
 2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo cifrado por petición, asociado al chat.
 3. Si el modo auto está activo, el enrutador elige proveedor y modelo a partir del prompt original enmascarado; si no decide o se usa el modo manual, se emplea la pareja seleccionada manualmente.
-4. El optimizador transforma el prompt enmascarado y comprueba la reducción con el contador de la pareja elegida. Conserva el original enmascarado y lo usa si no puede verificar el resultado.
+4. El optimizador transforma el prompt enmascarado y comprueba la reducción con el contador de la pareja elegida. Conserva el original enmascarado y lo usa si no puede verificar el resultado o falla; en este último caso avisa con O-01. El historial guarda el optimizado, también enmascarado, junto al original.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
 6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades ([estructura del informe](informe-de-detecciones.md)).
 7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.
