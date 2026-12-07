@@ -74,10 +74,12 @@ function conversationDeps(
   catalog: CatalogEntry[] = providers.map(({ id, name, models }) => ({ id, name, models: [...models] })),
 ) {
   return {
-    credentials: { getApiKey: async () => "clave-ficticia" },
     providers: {
       listProviders: async () => providers.map((item) => ({ ...item, models: [...item.models] })),
       listCatalog: async () => catalog.map((item) => ({ ...item, models: [...item.models] })),
+      readChatApiKeys: async () => new Map(
+        providers.filter(({ maskedApiKey }) => maskedApiKey !== undefined).map(({ id }) => [id, "clave-ficticia"] as const),
+      ),
     },
     chatEndpoints,
     selections: new ChatSelections(memoryState()),
@@ -677,7 +679,7 @@ async function openCatalogConversation(options: {
   const history = await activateWithSecrets(historySecrets);
   const fake = fakeWebview();
   await view.openConversation({
-    history, credentials, providers, webview: fake.webview,
+    history, providers, webview: fake.webview,
     ...(options.optimize ? { optimize: options.optimize } : {}),
     selections: new ChatSelections(memoryState()), openProviders: vi.fn(),
   });

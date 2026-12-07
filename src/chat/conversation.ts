@@ -4,7 +4,7 @@ import { optimizePrompt, type CounterFor, type OptimizationInput, type Optimizat
 import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
-import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
+import { ProviderError, readApiKey, sendPrompt, type PromptRequest } from "./sendPrompt";
 
 /** Aviso O-01 (docs/hu05-modulo-optimizacion.md). Es fijo para no filtrar contenido del prompt. */
 export const OPTIMIZATION_FAILED_NOTICE = "No se pudo optimizar el prompt; se ha enviado sin optimizar.";
@@ -31,8 +31,7 @@ export async function sendConversation(options: {
   text: string;
   model: string;
   provider: PromptRequest["provider"];
-  credentials: CredentialReader;
-  readChatApiKeys?: () => Promise<ReadonlyMap<string, string>>;
+  readChatApiKeys: () => Promise<ReadonlyMap<string, string>>;
   preparedPrompt?: PreparedPrompt;
   onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
@@ -44,12 +43,9 @@ export async function sendConversation(options: {
   let apiKey: string;
   let apiKeys: readonly string[];
   try {
-    const configured = await options.readChatApiKeys?.();
-    const credentials = configured === undefined
-      ? options.credentials
-      : { getApiKey: async (id: string) => configured.get(id) };
-    apiKey = await readApiKey(credentials, options.provider.id);
-    apiKeys = configured === undefined ? [apiKey] : [...configured.values()];
+    const configured = await options.readChatApiKeys();
+    apiKey = await readApiKey({ getApiKey: async (id) => configured.get(id) }, options.provider.id);
+    apiKeys = [...configured.values()];
   } catch (error) {
     if (error instanceof ProviderError || error instanceof CredentialStoreUnavailableError) {
       return { ok: false, message: error.message };

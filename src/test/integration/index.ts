@@ -100,7 +100,7 @@ async function manualChoiceConversation(history: ChatHistory) {
   let listener: ((message: unknown) => unknown) | undefined;
   try {
     const conversation = await openConversation({
-      history, credentials, providers: service, chatEndpoints: manualEndpoints,
+      history, providers: service, chatEndpoints: manualEndpoints,
       selections: new ChatSelections(memoryState()),
       openProviders: () => undefined,
       webview: {
@@ -187,11 +187,12 @@ const checks: Check[] = [
     try {
       const listener = await openConversation({
         history, webview: panel.webview,
-        providers: { listProviders: async () => [], listCatalog: async () => [] },
+        providers: {
+          listProviders: async () => [], listCatalog: async () => [], readChatApiKeys: async () => new Map(),
+        },
         chatEndpoints: { simulado: "https://proveedor.invalid/chat" },
         selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
         openProviders: () => undefined,
-        credentials: { getApiKey: async () => "clave-ficticia" },
       });
       assert.match(panel.webview.html, /AURA CHAT/);
       assert.match(panel.webview.html, /Content-Security-Policy/);

@@ -13,14 +13,13 @@ import type { ChatEndpoint } from "./sendPrompt";
 type SendOptions = Parameters<typeof sendConversation>[0];
 type PreparedPrompt = NonNullable<SendOptions["preparedPrompt"]>;
 
-/** Lo que necesita la conversación con selector, sin claves: solo las lee `credentials` al enviar. */
+/** Lo que necesita la conversación con selector, sin claves: solo las lee `readChatApiKeys` al enviar. */
 export interface ConversationDeps {
   history: SendOptions["history"];
-  credentials: SendOptions["credentials"];
   providers: {
     listProviders(): Promise<readonly ProviderView[]>;
     listCatalog(): Promise<readonly CatalogEntry[]>;
-    readChatApiKeys?(): Promise<ReadonlyMap<string, string>>;
+    readChatApiKeys: SendOptions["readChatApiKeys"];
   };
   /** Destinos inyectados por las pruebas de integración de HU07-T03. */
   chatEndpoints?: Readonly<Record<string, string>>;
@@ -107,11 +106,9 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
   const pending = session.pending;
   let report: DetectionReport | undefined;
   const result = await sendConversation({
-    history: session.history, credentials: session.credentials, chatId: session.chatId,
+    history: session.history, chatId: session.chatId,
     text, model: pair.model, provider,
-    ...(session.providers.readChatApiKeys
-      ? { readChatApiKeys: session.providers.readChatApiKeys.bind(session.providers) }
-      : {}),
+    readChatApiKeys: () => session.providers.readChatApiKeys(),
     ...(pending ? { preparedPrompt: pending } : {}),
     ...(session.optimize ? { optimize: session.optimize } : {}),
     onPrepared: async (prompt, redactedText) => {

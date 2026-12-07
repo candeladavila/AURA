@@ -56,7 +56,7 @@ function captureProviderPrompt(): { readonly prompt: string } {
 }
 
 const provider = { id: "simulado", chatCompletionsUrl: `${origin}/chat` };
-const credentials = { getApiKey: async () => "clave-ficticia" };
+const readChatApiKeys = async () => new Map([[provider.id, "clave-ficticia"]]);
 const counterFor = () => undefined;
 
 it("el optimizador recibe solo el prompt enmascarado y la pareja, y el proveedor recibe el optimizado", async () => {
@@ -68,7 +68,7 @@ it("el optimizador recibe solo el prompt enmascarado y la pareja, y el proveedor
   }));
 
   const result = await sendConversation({
-    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, readChatApiKeys,
     optimize, counterFor,
   });
 
@@ -96,7 +96,7 @@ it.each(failures)("si el optimizador %s, envía el original enmascarado y avisa 
   const sent = captureProviderPrompt();
 
   const result = await sendConversation({
-    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, readChatApiKeys,
     optimize, counterFor,
   });
 
@@ -115,7 +115,7 @@ it("si el prompt no se optimiza, lo envía sin aviso y el historial no guarda ve
   const sent = captureProviderPrompt();
 
   const result = await sendConversation({
-    history, chatId, text: "Hola", model: "modelo-simulado", provider, credentials,
+    history, chatId, text: "Hola", model: "modelo-simulado", provider, readChatApiKeys,
     optimize: async ({ prompt }) => ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" }),
     counterFor,
   });
@@ -131,7 +131,7 @@ it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado
   agent.get(origin).intercept({ path: "/chat", method: "POST" }).reply(503, {});
   let prepared: Parameters<NonNullable<Parameters<typeof sendConversation>[0]["onPrepared"]>>[0] | undefined;
   const first = await sendConversation({
-    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, readChatApiKeys,
     optimize: async ({ prompt }) => ({
       status: "optimized", original: prompt, optimized: `${prompt} (optimizado)` as MaskedText,
       tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
@@ -146,7 +146,7 @@ it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado
   const optimize = vi.fn(async ({ prompt }: OptimizationInput): Promise<OptimizationResult> =>
     ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter" }));
   const retried = await sendConversation({
-    history, chatId, text: "", model: "otro-modelo", provider, credentials,
+    history, chatId, text: "", model: "otro-modelo", provider, readChatApiKeys,
     ...(prepared ? { preparedPrompt: prepared } : {}), optimize, counterFor,
   });
 
