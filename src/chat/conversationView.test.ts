@@ -886,7 +886,44 @@ it("mantiene irreversibles varias claves, incluso ante el eco de otro proveedor"
   }
 });
 
-it.each(["primer envío", "reintento", "clave ausente"])("mantiene el prompt protegido si no se puede leer una clave: %s", async (phase) => {
+it.each([undefined, "", " \t"])("envía con otro proveedor si falta una clave ajena: %j", async (missingKey) => {
+  const [a, , b, c] = catalogRoutes;
+  const text = `Hola ${fakeCatalogKey(c.id)}`;
+  const { credentials, history, receive, postMessage } = await openCatalogConversation();
+  const read = credentials.getApiKey.bind(credentials);
+  vi.spyOn(credentials, "getApiKey").mockImplementation(async (id) => id === b.id ? missingKey : read(id));
+  matchCatalogRequest(a, /^Hola <SECRET_API_KEY>$/)
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+
+  await receive({ type: "send", text, providerId: a.id, model: a.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  expect(history.getMaskedMessages(chat.id).map(({ content }) => content))
+    .toEqual(["Hola <SECRET_API_KEY>", "Respuesta"]);
+  provider.assertNoPendingInterceptors();
+});
+
+it.each([
+  [new CredentialStoreUnavailableError(), "No se puede acceder al almacén seguro del sistema."],
+  [new Error("Fallo interno"), "No se pudo completar la petición."],
+])("distingue el fallo al reunir las claves: %s", async (error, message) => {
+  const [a] = catalogRoutes;
+  const { providers, history, receive, postMessage } = await openCatalogConversation();
+  provider.enableCallHistory();
+  vi.spyOn(providers, "readChatApiKeys").mockRejectedValueOnce(error);
+
+  await receive({ type: "send", text: "Hola", providerId: a.id, model: a.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "error", message, canRetry: false });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
+  expect(provider.getCallHistory()?.calls() ?? []).toHaveLength(0);
+});
+
+it.each(["primer envío", "reintento"])("mantiene el prompt protegido si no se puede leer una clave: %s", async (phase) => {
   const a = catalogRoutes[1];
   const b = catalogRoutes[3];
   const retry = phase === "reintento";
@@ -905,7 +942,6 @@ it.each(["primer envío", "reintento", "clave ausente"])("mantiene el prompt pro
   const read = credentials.getApiKey.bind(credentials);
   const failingRead = vi.spyOn(credentials, "getApiKey").mockImplementation(async (id) => {
     if (id !== (retry ? a.id : b.id)) return read(id);
-    if (phase === "clave ausente") return undefined;
     throw new CredentialStoreUnavailableError();
   });
 
@@ -919,7 +955,7 @@ it.each(["primer envío", "reintento", "clave ausente"])("mantiene el prompt pro
   expect(postedTypes(postMessage).filter((type) => type === "accepted")).toHaveLength(retry ? 1 : 0);
   expect.soft(postMessage).toHaveBeenLastCalledWith({
     type: "error",
-    message: phase === "clave ausente" ? "No se pudo autenticar la petición al proveedor." : "No se pudo completar la petición.",
+    message: "No se pudo completar la petición.",
     ...(retry ? {} : { canRetry: false }),
   });
 
