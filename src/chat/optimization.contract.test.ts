@@ -85,3 +85,43 @@ it("el optimizador recibe solo el prompt enmascarado y la pareja, y el proveedor
   expect(JSON.stringify(history.getMaskedMessages(chatId))).not.toContain(fakeSecret);
   agent.assertNoPendingInterceptors();
 });
+
+const failures: [string, (input: OptimizationInput) => Promise<OptimizationResult>][] = [
+  ["devuelve failed", async ({ prompt }) => ({ status: "failed", original: prompt, optimized: prompt })],
+  ["rechaza la promesa", async () => { throw new Error(`Fallo interno con ${fakeSecret}`); }],
+];
+
+it.each(failures)("si el optimizador %s, envía el original enmascarado y avisa con O-01", async (_case, optimize) => {
+  const { history, chatId } = await openChat();
+  const sent = captureProviderPrompt();
+
+  const result = await sendConversation({
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    optimize, counterFor,
+  });
+
+  expect(result).toEqual({
+    ok: true, reply: "Respuesta", notice: "No se pudo optimizar el prompt; se ha enviado sin optimizar.",
+  });
+  const [user] = history.getMaskedMessages(chatId);
+  expect(sent.prompt).toBe(user?.content);
+  expect(user?.optimizedContent).toBeUndefined();
+  expect(JSON.stringify(history.getMaskedMessages(chatId))).not.toContain(fakeSecret);
+  agent.assertNoPendingInterceptors();
+});
+
+it("si el prompt no se optimiza, lo envía sin aviso y el historial no guarda versión optimizada", async () => {
+  const { history, chatId } = await openChat();
+  const sent = captureProviderPrompt();
+
+  const result = await sendConversation({
+    history, chatId, text: "Hola", model: "modelo-simulado", provider, credentials,
+    optimize: async ({ prompt }) => ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" }),
+    counterFor,
+  });
+
+  expect(result).toEqual({ ok: true, reply: "Respuesta" });
+  expect(sent.prompt).toBe("Hola");
+  expect(history.getMaskedMessages(chatId)[0]?.optimizedContent).toBeUndefined();
+  agent.assertNoPendingInterceptors();
+});
