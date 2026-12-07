@@ -29,6 +29,6 @@ La calidad aún no habilita decisiones automáticas: el filtro combinado acertó
 ## Consecuencias
 
 - El nivel 1 está diseñado para funcionar localmente sin APIs externas; su implementación y empaquetado corresponden a HU12-T02.
-- El nivel 2 queda disponible solo para quien tenga Ollama, y hay que avisar al usuario de qué nivel ha decidido cada petición, para que el historial lo refleje (RF-15).
+- El nivel 2 se plantea solo con un modelo de Ollama instalado en local. Su umbral propuesto es 0,95 sobre la puntuación de la categoría, pero aún no está calibrado ni habilitado para decisiones; hay que avisar de qué nivel decide cada petición para reflejarlo en el historial (RF-15).
 - Los umbrales medidos son experimentales y no acreditan los objetivos de calidad; la selección manual es el respaldo mientras no se validen las decisiones automáticas.
 - El tamaño final empaquetado, las dependencias, la equivalencia del tokenizador y el comportamiento en otros equipos deberán comprobarse en la implementación.
