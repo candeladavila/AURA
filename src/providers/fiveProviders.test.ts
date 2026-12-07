@@ -187,4 +187,58 @@ describe.each(providers)("$name", (provider) => {
       expect([...secretEntries.values()].join("\n")).not.toContain(provider.key);
     });
   });
+
+  describe("envío (CP-04 y CP-05)", () => {
+    it("envía el modelo elegido y el prompt enmascarado con su autenticación y devuelve la respuesta", async () => {
+      const chat = await addAndOpenChat(provider);
+      answer(provider.chat.origin, provider.chat.path, "POST", 200, provider.reply(`Respuesta de ${provider.name}`));
+
+      const result = await send(provider, chat, `Revisa esta configuración: AWS_ACCESS_KEY_ID=${AWS_KEY}`);
+
+      expect(result).toEqual({ ok: true, reply: `Respuesta de ${provider.name}` });
+      const request = sent.at(-1)!;
+      expect(request.origin + request.path).toBe(provider.chat.origin + provider.chat.path);
+      expect(request.headers).toMatchObject(provider.auth(provider.key));
+      const body = JSON.parse(request.body) as { model: string; messages: { content: string }[] };
+      expect(body.model).toBe(provider.model);
+      expect(body.messages[0]?.content).toMatch(/AWS_ACCESS_KEY_ID=<SECRET_[0-9a-f-]+_1>/);
+      expect(request.body).not.toContain(AWS_KEY);
+      agent.assertNoPendingInterceptors();
+    });
+
+    it("si el proveedor falla, devuelve un error fijo y no guarda respuesta", async () => {
+      const chat = await addAndOpenChat(provider);
+      answer(provider.chat.origin, provider.chat.path, "POST", 500, { error: { message: "fallo interno simulado" } });
+
+      const result = await send(provider, chat, "Hola");
+
+      expect(result).toEqual({ ok: false, message: "El proveedor no devolvió una respuesta válida." });
+      expect((await history.getMessagesForDisplay(chat.id)).map(({ role }) => role)).toEqual(["user"]);
+    });
+  });
 });
+
+// Clave de AWS inventada que el usuario pega en el prompt; el enmascarado la sustituye por un marcador.
+const AWS_KEY = "AKIA" + "FICTICIO00000001";
+
+/** Da de alta el proveedor con su clave y abre un chat nuevo. */
+async function addAndOpenChat(provider: ProviderCase) {
+  answer(provider.models.origin, provider.models.path, "GET", 200, { data: [] });
+  expect(await service.addProvider(provider.id, [provider.model], provider.key)).toEqual({ ok: true });
+  return history.createChat(`Chat con ${provider.name}`);
+}
+
+/** Envía el texto al proveedor con la dirección de chat de su entrada del catálogo y la clave guardada. */
+async function send(provider: ProviderCase, chat: { id: string }, text: string) {
+  const entry = (await service.listCatalog()).find(({ id }) => id === provider.id);
+  if (!entry?.chat) throw new Error(`El catálogo no tiene dirección de chat para ${provider.name}.`);
+  const credentials = new SecretStorageCredentialStore({
+    get: async (key) => secretEntries.get(key),
+    store: async (key, value) => { secretEntries.set(key, value); },
+    delete: async (key) => { secretEntries.delete(key); },
+  });
+  return sendConversation({
+    history, chatId: chat.id, text, model: provider.model,
+    provider: { id: provider.id, ...entry.chat }, credentials,
+  });
+}
