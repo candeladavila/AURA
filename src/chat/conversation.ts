@@ -1,5 +1,5 @@
-import { hideApiKey, type DetectionMetadata } from "../masking/mask-secrets";
-import { optimizePrompt, type CounterFor } from "../optimization/optimizePrompt";
+import { hideApiKey, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
+import { optimizePrompt, type CounterFor, type OptimizationResult } from "../optimization/optimizePrompt";
 import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
@@ -7,6 +7,20 @@ import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type Prom
 
 /** Aviso O-01 (docs/hu05-modulo-optimizacion.md). Es fijo para no filtrar contenido del prompt. */
 export const OPTIMIZATION_FAILED_NOTICE = "No se pudo optimizar el prompt; se ha enviado sin optimizar.";
+
+/** Optimiza para la pareja del envío. Un fallo nunca impide el envío: se envía el original enmascarado. */
+async function optimizeSafely(
+  options: { provider: { id: string }; model: string; optimize?: typeof optimizePrompt; counterFor?: CounterFor },
+  prompt: MaskedText,
+): Promise<OptimizationResult> {
+  const optimize = options.optimize ?? optimizePrompt;
+  const pair = { providerId: options.provider.id, model: options.model };
+  try {
+    return await optimize({ prompt, pair }, options.counterFor ?? tokenCounterFor);
+  } catch {
+    return { status: "failed", original: prompt, optimized: prompt };
+  }
+}
 
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
@@ -36,11 +50,7 @@ export async function sendConversation(options: {
   const redactedText = hideApiKey(options.text, apiKey);
   const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKey);
   await options.onPrepared?.(prompt, redactedText);
-  const optimize = options.optimize ?? optimizePrompt;
-  const pair = { providerId: options.provider.id, model: options.model };
-  // Un fallo del optimizador nunca impide el envío: se envía el original enmascarado.
-  const optimization = await optimize({ prompt: prompt.content, pair }, options.counterFor ?? tokenCounterFor)
-    .catch(() => ({ status: "failed", original: prompt.content, optimized: prompt.content } as const));
+  const optimization = await optimizeSafely(options, prompt.content);
   await options.history.saveOptimization(options.chatId, prompt.requestId,
     optimization.status === "optimized" ? optimization.optimized : undefined);
   let reply: string;
@@ -57,8 +67,9 @@ export async function sendConversation(options: {
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
   const displayed = await options.history.getMessagesForDisplay(options.chatId);
   const displayText = displayed.find((message) => message.id === saved.id)?.content ?? saved.content;
-  const reply_ = hideApiKey(displayText, apiKey);
-  return optimization.status === "failed"
-    ? { ok: true, reply: reply_, notice: OPTIMIZATION_FAILED_NOTICE }
-    : { ok: true, reply: reply_ };
+  return {
+    ok: true,
+    reply: hideApiKey(displayText, apiKey),
+    ...(optimization.status === "failed" ? { notice: OPTIMIZATION_FAILED_NOTICE } : {}),
+  };
 }
