@@ -85,7 +85,7 @@ La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/
 
 HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
 
-- [`promptRules.ts`](../src/optimization/promptRules.ts) aplica las dos reglas solo a la prosa. Conserva tal cual el código, las listas, las tablas, las citas, los títulos, el texto indentado y el JSON (entero, desde la línea que lo abre hasta la que lo cierra, aunque alguna parezca prosa), y deja todo el prompt sin cambios si un bloque de código o un JSON no se cierra.
+- [`promptRules.ts`](../src/optimization/promptRules.ts) aplica las dos reglas solo a la prosa. Conserva tal cual el código, las listas, las tablas, las citas, los títulos, el texto indentado y el JSON (entero, desde la línea que lo abre hasta la que lo cierra, aunque alguna parezca prosa), y deja todo el prompt sin cambios si un bloque de código o un JSON no se cierra, o si hay un bloque HTML según CommonMark (`<pre>`, `<div>`, comentarios, etc.).
 - [`markers.ts`](../src/optimization/markers.ts) descarta el candidato si cambia el contenido, el número o el orden de los marcadores.
 - [`tokenCounters.ts`](../src/optimization/tokenCounters.ts) cuenta los tokens en local con `gpt-tokenizer` (vocabulario `o200k_base`): de forma exacta para OpenAI y como estimación, marcada con `estimate: true`, para el resto de proveedores.
 
