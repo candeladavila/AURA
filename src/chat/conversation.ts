@@ -1,4 +1,6 @@
 import { hideApiKey, type DetectionMetadata } from "../masking/mask-secrets";
+import { optimizePrompt, type CounterFor } from "../optimization/optimizePrompt";
+import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
 import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
@@ -16,6 +18,9 @@ export async function sendConversation(options: {
   onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
+  /** Optimizador y contadores; las pruebas de contrato los simulan (HU05-T02). */
+  optimize?: typeof optimizePrompt;
+  counterFor?: CounterFor;
 }): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
   let apiKey: string;
   try {
@@ -28,9 +33,14 @@ export async function sendConversation(options: {
   const redactedText = hideApiKey(options.text, apiKey);
   const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKey);
   await options.onPrepared?.(prompt, redactedText);
+  const optimize = options.optimize ?? optimizePrompt;
+  const pair = { providerId: options.provider.id, model: options.model };
+  const optimization = await optimize({ prompt: prompt.content, pair }, options.counterFor ?? tokenCounterFor);
+  await options.history.saveOptimization(options.chatId, prompt.requestId,
+    optimization.status === "optimized" ? optimization.optimized : undefined);
   let reply: string;
   try {
-    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: prompt.content }, {
+    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: optimization.optimized }, {
       getApiKey: async () => apiKey,
     });
   } catch (error) {

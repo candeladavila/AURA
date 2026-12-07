@@ -22,6 +22,8 @@ export interface Message {
   content: MaskedText;
   createdAt: Date;
   requestId?: string;
+  /** Prompt optimizado y enmascarado que se envió (HU05-T05). Solo existe si el mensaje se optimizó (`optimized` = 1). */
+  optimizedContent?: MaskedText;
 }
 
 type NewMessage = Pick<Message, "role" | "content" | "requestId">;
@@ -45,7 +47,9 @@ const SCHEMA = `
     role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
     content TEXT NOT NULL,
     created_at INTEGER NOT NULL,
-    request_id TEXT
+    request_id TEXT,
+    optimized_content TEXT,
+    optimized INTEGER NOT NULL DEFAULT 0 CHECK (optimized IN (0, 1))
   );
   CREATE INDEX IF NOT EXISTS messages_by_chat ON messages(chat_id, id);
 `;
@@ -88,6 +92,10 @@ export class ChatStore {
     const columns = db.exec("PRAGMA table_info(messages)")[0]?.values ?? [];
     if (!columns.some(([, name]) => name === "request_id")) {
       db.run("ALTER TABLE messages ADD COLUMN request_id TEXT");
+    }
+    if (!columns.some(([, name]) => name === "optimized_content")) {
+      db.run("ALTER TABLE messages ADD COLUMN optimized_content TEXT");
+      db.run("ALTER TABLE messages ADD COLUMN optimized INTEGER NOT NULL DEFAULT 0 CHECK (optimized IN (0, 1))");
     }
     return new ChatStore(db, filePath, options.now ?? Date.now);
   }
@@ -136,6 +144,18 @@ export class ChatStore {
     return { id, chatId, role, content, createdAt: new Date(now), ...(requestId === undefined ? {} : { requestId }) };
   }
 
+  /**
+   * Guarda el resultado de optimizar el mensaje del usuario de una petición: el prompt optimizado,
+   * ya enmascarado, o `undefined` si no se optimizó. Sustituye al resultado anterior al reintentar.
+   */
+  async setOptimization(chatId: string, requestId: string, optimizedContent: MaskedText | undefined): Promise<void> {
+    this.db.run(
+      "UPDATE messages SET optimized_content = ?, optimized = ? WHERE chat_id = ? AND request_id = ? AND role = 'user'",
+      [optimizedContent ?? null, optimizedContent === undefined ? 0 : 1, chatId, requestId],
+    );
+    await this.flush();
+  }
+
   async deleteChat(chatId: string): Promise<void> {
     this.db.run("DELETE FROM chats WHERE id = ?", [chatId]);
     await this.flush();
@@ -156,16 +176,17 @@ export class ChatStore {
   }
 
   getMessages(chatId: string): Message[] {
-    return this.query<[number, string, MessageRole, string, number, string | null]>(
-      "SELECT id, chat_id, role, content, created_at, request_id FROM messages WHERE chat_id = ? ORDER BY id",
+    return this.query<[number, string, MessageRole, string, number, string | null, string | null]>(
+      "SELECT id, chat_id, role, content, created_at, request_id, optimized_content FROM messages WHERE chat_id = ? ORDER BY id",
       [chatId],
-    ).map(([id, messageChatId, role, content, createdAt, requestId]) => ({
+    ).map(([id, messageChatId, role, content, createdAt, requestId, optimizedContent]) => ({
       id,
       chatId: messageChatId,
       role,
       content: content as MaskedText,
       createdAt: new Date(createdAt),
       ...(requestId === null ? {} : { requestId }),
+      ...(optimizedContent === null ? {} : { optimizedContent: optimizedContent as MaskedText }),
     }));
   }
 

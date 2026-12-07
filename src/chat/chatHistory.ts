@@ -1,4 +1,4 @@
-import { maskSecrets, type DetectionMetadata } from "../masking/mask-secrets";
+import { maskSecrets, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message } from "../persistence/chatStore";
 import { secretRetentionMs } from "./secretRetention";
@@ -63,6 +63,11 @@ export class ChatHistory {
       }
       return this.database.appendMessage(chatId, { role: "assistant", content, requestId });
     });
+  }
+
+  /** Guarda el prompt optimizado y enmascarado de la petición, o `undefined` si se envió sin optimizar. */
+  saveOptimization(chatId: string, requestId: string, optimized: MaskedText | undefined): Promise<void> {
+    return this.run(() => this.database.setOptimization(chatId, requestId, optimized));
   }
 
   getMaskedMessages(chatId: string): Message[] {
