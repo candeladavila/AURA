@@ -5,7 +5,7 @@ Este documento fija la interfaz del optimizador de prompts y su posición en el 
 - **Tarea:** HU05-T02 ([#63](https://github.com/candeladavila/AURA/issues/63)), parte de HU05 ([#55](https://github.com/candeladavila/AURA/issues/55)).
 - **Requisitos:** RF-10, además de RNF-01 (ningún secreto en claro) y RNF-12.
 - **Estrategia:** [HU05-T01](hu05-estrategia-optimizacion.md), con las reglas, las salvaguardas y el plan de medición.
-- **Decisión relacionada:** [ADR-011](adr/011-optimizacion-local-de-prompts.md), en estado `Propuesto`. Este diseño no lo implementa: HU05-T03 debe pasarlo a `Aceptado` (o sustituirlo) en su pull request, como exige el proceso.
+- **Decisión relacionada:** [ADR-011](adr/011-optimizacion-local-de-prompts.md), aceptado en HU05-T03.
 
 ## Alcance
 
@@ -158,4 +158,4 @@ HU05-T05 y HU12-T02 cubren esta interfaz con una prueba de contrato que comprueb
 | O-S1 | La pareja manual se comprueba antes de enmascarar; el enrutador recibe el original enmascarado y el optimizador la pareja resultante, sin volver a enrutar. | Confirmado por HU12-T02 |
 | O-S2 | El informe de detecciones no depende de la optimización y O-01 va aparte de la alerta. | Confirmado por HU10-T04 |
 | O-S3 | Al reintentar se vuelve a optimizar con la pareja resuelta en ese momento. | Confirmado por HU05-T05 |
-| O-S4 | HU05-T03 elige el contador de cada pareja; si necesita una dependencia, la justifica en su pull request. | Pendiente de HU05-T03 |
+| O-S4 | HU05-T03 elige el contador de cada pareja; si necesita una dependencia, la justifica en su pull request. | Resuelto en HU05-T03: `gpt-tokenizer` (`o200k_base`), exacto para OpenAI y estimación para el resto |

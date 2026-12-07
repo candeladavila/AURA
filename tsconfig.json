@@ -26,6 +26,7 @@
     "src/masking",
     "src/credentials",
     "src/providers",
-    "src/account"
+    "src/account",
+    "src/optimization"
   ]
 }

@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU05-T03 (#64): optimizador local de prompts (`optimizePrompt`) con las reglas de HU05-T01. Quita los espacios finales y las líneas vacías repetidas solo en la prosa, conserva el código, el Markdown estructurado y los marcadores, y solo acepta el resultado si el contador de la pareja confirma que tiene menos tokens. El contador usa `gpt-tokenizer`: exacto para OpenAI y estimación para el resto. ADR-011 pasa a aceptado (RF-10, RNF-01 y RNF-12).
 - HU09-T11 (#87). Pruebas de los cinco proveedores con los módulos reales encadenados: alta, comprobación de conexión y envío de cada uno, y la clave fuera de resultados, errores, logs, `globalState`, cuerpos enviados e historial. Resultado para el KPI 4 en `docs/sprints/HU09-T11-evidencia-proveedores.md` (RF-06, RF-09, RNF-01 y RNF-02).
 - HU09-T10 (#86). El selector del chat envía prompts enmascarados por HTTPS a OpenAI, Anthropic, Gemini, Groq y DeepSeek. Usa el modelo configurado y el protocolo del catálogo de HU09-T09 (#85). La clave del proveedor seleccionado se oculta en el historial y en el mensaje mostrado (RF-09, RNF-01 y RNF-03).
 - HU09-T09 (#85). Groq y DeepSeek se incorporan al catálogo y la vista de gestión permite configurar y comprobar los cinco proveedores con las claves enmascaradas (RF-06, RNF-02 y RNF-10).

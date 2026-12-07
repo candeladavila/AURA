@@ -6,7 +6,7 @@ Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reg
 
 ## Visión general
 
-AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. La optimización y el modo auto están pendientes de implementación y el ADR sigue propuesto. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. El optimizador está implementado (HU05-T03), pero aún no se llama desde el envío (HU05-T05); el modo auto está pendiente de implementación. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
 
 El siguiente diagrama representa ese flujo propuesto:
 
@@ -81,7 +81,15 @@ El envío y la persistencia reciben `MaskedText` después del enmascarado local 
 
 Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
 
-La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. El [diseño de HU05-T02](hu05-modulo-optimizacion.md) define la interfaz `optimizePrompt`, qué pasa si falla y su posición en el envío. Están pendientes de revisión y no describen una implementación existente.
+La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. El [diseño de HU05-T02](hu05-modulo-optimizacion.md) define la interfaz `optimizePrompt`, qué pasa si falla y su posición en el envío.
+
+HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
+
+- [`promptRules.ts`](../src/optimization/promptRules.ts) aplica las dos reglas solo a la prosa. Conserva tal cual el código, las listas, las tablas, las citas, los títulos, el texto indentado y el JSON (entero, desde la línea que lo abre hasta la que lo cierra, aunque alguna parezca prosa), y deja todo el prompt sin cambios si un bloque de código o un JSON no se cierra, o si hay un bloque HTML según CommonMark (`<pre>`, `<div>`, comentarios, etc.).
+- [`markers.ts`](../src/optimization/markers.ts) descarta el candidato si cambia el contenido, el número o el orden de los marcadores.
+- [`tokenCounters.ts`](../src/optimization/tokenCounters.ts) cuenta los tokens en local con `gpt-tokenizer` (vocabulario `o200k_base`): de forma exacta para OpenAI y como estimación, marcada con `estimate: true`, para el resto de proveedores.
+
+El envío todavía no llama al optimizador: lo integra HU05-T05.
 
 ### Enrutador (modo auto)
 
@@ -146,7 +154,7 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 
 ### Envío de un prompt
 
-Los pasos de selección automática y optimización describen la propuesta del [ADR-011](adr/011-optimizacion-local-de-prompts.md), todavía no implementada.
+Los pasos de selección automática y optimización siguen el [ADR-011](adr/011-optimizacion-local-de-prompts.md). El optimizador existe (HU05-T03), pero el envío aún no lo llama (HU05-T05) y el modo auto está pendiente.
 
 1. El desarrollador escribe un prompt en la extensión.
 2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo cifrado por petición, asociado al chat.
