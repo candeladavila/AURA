@@ -7,7 +7,7 @@
  *
  * Un JSON que ocupa varias líneas se protege entero, aunque alguna de sus líneas parezca prosa.
  *
- * Devuelve `undefined` si el análisis es incierto (por ejemplo, un bloque de código o un JSON sin cerrar).
+ * Devuelve `undefined` si el análisis es incierto: un bloque de código o un JSON sin cerrar, o un bloque HTML.
  */
 export function applyRules(prompt: string): string | undefined {
   const lines = prompt.split("\n");
@@ -36,11 +36,12 @@ function isBlank(line: string): boolean {
 
 /**
  * `true` si la línea es prosa (o una línea vacía fuera de un bloque de código o de JSON);
- * `undefined` si un bloque de código o un JSON no se cierra.
+ * `undefined` si un bloque de código o un JSON no se cierra, o si hay un bloque HTML.
  */
 function classifyProse(lines: readonly string[]): boolean[] | undefined {
   let fence: string | undefined;
   const json = new JsonScanner();
+  let html = false;
   const prose = lines.map((line) => {
     if (fence !== undefined) {
       if (closesFence(line, fence)) fence = undefined;
@@ -52,11 +53,23 @@ function classifyProse(lines: readonly string[]): boolean[] | undefined {
     }
     fence = openingFence(line);
     if (fence !== undefined) return false;
+    if (opensHtmlBlock(line)) html = true;
     json.scan(line);
     if (json.open) return false;
     return isBlank(line) || isProseLine(line);
   });
-  return fence === undefined && !json.open ? prose : undefined;
+  return fence === undefined && !json.open && !html ? prose : undefined;
+}
+
+/**
+ * Inicio de un bloque HTML según CommonMark: hasta tres espacios de sangría y una etiqueta de apertura
+ * o de cierre, un comentario, una instrucción de procesamiento, una declaración o una sección CDATA.
+ * Cada tipo de bloque termina con una regla distinta, así que, en lugar de delimitarlo, se deja todo
+ * el prompt sin cambios. Un marcador como `<SECRET_1>` no es una etiqueta: su nombre lleva `_`.
+ * https://spec.commonmark.org/0.31.2/#html-blocks
+ */
+function opensHtmlBlock(line: string): boolean {
+  return /^ {0,3}<(?:\/?[A-Za-z][A-Za-z0-9-]*(?:[\s>]|\/>|$)|!--|\?|![A-Za-z]|!\[CDATA\[)/.test(line);
 }
 
 /**
