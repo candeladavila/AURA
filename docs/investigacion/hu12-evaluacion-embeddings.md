@@ -315,7 +315,15 @@ En las 100 instrucciones seleccionadas, la cascada tomó **24 decisiones, de las
 
 ## Protocolo: evitar la señal ambigua «error»
 
-En la muestra MiMo, seis decisiones erróneas contenían la palabra `error` en instrucciones de implementación o explicación. Para la siguiente iteración se retirará únicamente esa coincidencia genérica de depuración; se mantendrán las demás reglas, `debug`, `fix`, `pytest`, las referencias de dominio y el umbral medido. El filtro de embeddings no cambia. Se comprobarán los conjuntos ya observados y se recalibrará el control solo con calibración v4; MiMo pasa a ser desarrollo. Si la variante parece prometedora, se reservarán datos nuevos antes de considerarla validada.
+En la muestra MiMo, seis decisiones erróneas contenían la palabra `error` en instrucciones de implementación o explicación. Para la siguiente iteración se retirará únicamente esa coincidencia genérica de depuración; se mantendrán las demás reglas, `debug`, `fix`, `pytest` y las referencias de dominio. El filtro de embeddings no cambia. Se comprobarán los conjuntos ya observados y se recalibrará el control solo con calibración v4; MiMo pasa a ser desarrollo. Si la variante parece prometedora, se reservarán datos nuevos antes de considerarla validada.
+
+Con las [reglas revisadas](../prototipos/hu12-reglas-dominio-v2.cjs), el umbral recalibrado fue **0,04136040040915906**. La cascada obtuvo 19/20 decisiones correctas y 20/56 conocidas cubiertas en calibración. En los datos de desarrollo ya observados acertó 18/18 decisiones sobre 70 ejemplos de py-harness y 24/24 sobre los primeros 100 de MiMo; rechazó los 400 casos MASSIVE anteriores y los 200 del primer control MiMo. Estas muestras ya se usaron para decidir cambios y **no son validación independiente**. El [registro](hu12-exploracion-reglas-v2.json) conserva las puntuaciones e identificadores sin textos.
+
+## Protocolo: comprobación reservada de las reglas revisadas
+
+Sin volver a cambiar reglas ni umbrales, se seleccionarán con semilla 46 otras **50 instrucciones por cada una de las cuatro categorías MiMo** ya mapeadas, excluyendo los 100 identificadores del ensayo anterior y los duplicados exactos con referencias o calibración. Se volverá a usar únicamente `instruction`. También se tomarán 25 identificadores emparejados por intención de `lists_remove`, `news_query`, `transport_query` e `iot_coffee` de la partición `test` de MASSIVE, distintas de las doce intenciones empleadas anteriormente: 200 textos en dos idiomas de 100 identificadores. Se excluirán coincidencias con las referencias negativas.
+
+Se registrarán precisión entre todas las decisiones tomadas —incluidas las decisiones indebidas sobre casos generales—, cobertura de las conocidas y resultados por categoría e idioma. Los conjuntos son sintéticos o de asistentes generales, no representan tráfico real de AURA; MiMo está en inglés y sus etiquetas no tienen revisión humana. Las versiones en dos idiomas de MASSIVE no son observaciones independientes. Se guardarán identificadores, agregados y puntuaciones, sin textos externos. Si se modifica el método tras observar estos resultados, esta muestra pasará a ser desarrollo.
 
 ## Reproducibilidad y artefactos
 

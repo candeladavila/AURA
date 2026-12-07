@@ -1,0 +1,2679 @@
+{
+  "variantes": [
+    {
+      "nombre": "refinado",
+      "umbral": 0.04136040040915906,
+      "referencias_negativas": [
+        "N1",
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6",
+        "N7",
+        "5535",
+        "644",
+        "791",
+        "2224",
+        "3097",
+        "4698",
+        "3445",
+        "3948",
+        "1720",
+        "2505",
+        "6461",
+        "10483",
+        "1697",
+        "2014",
+        "551",
+        "3994",
+        "6156",
+        "4416",
+        "5781",
+        "4527",
+        "9111",
+        "8858",
+        "8777",
+        "7597",
+        "7685",
+        "6965",
+        "8155",
+        "7951",
+        "7428",
+        "7202",
+        "5895",
+        "1497",
+        "892",
+        "1753",
+        "3490",
+        "10120",
+        "10036",
+        "10244",
+        "10113",
+        "10009",
+        "5535",
+        "644",
+        "791",
+        "2224",
+        "3097",
+        "4698",
+        "3445",
+        "3948",
+        "1720",
+        "2505",
+        "6461",
+        "10483",
+        "1697",
+        "2014",
+        "551",
+        "3994",
+        "6156",
+        "4416",
+        "5781",
+        "4527",
+        "9111",
+        "8858",
+        "8777",
+        "7597",
+        "7685",
+        "6965",
+        "8155",
+        "7951",
+        "7428",
+        "7202",
+        "5895",
+        "1497",
+        "892",
+        "1753",
+        "3490",
+        "10120",
+        "10036",
+        "10244",
+        "10113",
+        "10009",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6"
+      ],
+      "calibracion": [
+        {
+          "id": "C1",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.13361506268473805,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C2",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.042244597016099894,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C3",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.19404322824269865,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C4",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.01490193411132612,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C5",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.20648183254776054,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C6",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.30018567599390966,
+          "embedding": "depuracion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "C7",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.1911084931588296,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C8",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.06596433958766035,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C9",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.15186622659470905,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C10",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.30129813134847194,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C11",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.39303888382603025,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C12",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.10255610726377817,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C13",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.11493265722284035,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C14",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.019574500794813487,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C15",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.10737703958465383,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C16",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.19613830392874754,
+          "embedding": "pruebas",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C17",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.032732119539309545,
+          "embedding": "pruebas",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C18",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.10327776568964786,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C19",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.08747184892710635,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C20",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.24725514377370628,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C21",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.4451794817404787,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C22",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.1134592987857469,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C23",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.3588969114476014,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C24",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.2007798397647364,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C25",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.19783743445311847,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C26",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.14041351718110373,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C27",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.12976533397213186,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C28",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.3295461351064531,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C29",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.40664846110692476,
+          "embedding": "depuracion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "C30",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.12146195428813056,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C31",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.1511809380750016,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C32",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.06398047664206524,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C33",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.09589160361743565,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C34",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.11138714469558209,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C35",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.12309723067397749,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C36",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.1377033930375487,
+          "embedding": "abstencion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C37",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.14971222867961675,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C38",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": -0.21583982349886555,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C39",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.04136040040915906,
+          "embedding": "abstencion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C40",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.22229081348237084,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C41",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.12671581019170364,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C42",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.021557705486648704,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C43",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.1923187381888411,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C44",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.04928086791617803,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C45",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.1805874250839974,
+          "embedding": "pruebas",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C46",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.2636612458226816,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C47",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.0024967560948043754,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C48",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.18422011180436954,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C49",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.4753127166789175,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C50",
+          "expected": "explicacion",
+          "rule": "implementacion",
+          "separation": -0.009515845414961754,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C51",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.13584043255280798,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C52",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.2584707938104117,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C53",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.007421674928315136,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C54",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.6071831696970909,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C55",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.2878341977275118,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C56",
+          "expected": "explicacion",
+          "rule": "implementacion",
+          "separation": 0.08643842994912632,
+          "embedding": "abstencion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C57",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": 0.03673444047161001,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C58",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.09904424830821079,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C59",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": 0.04147389116294642,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C60",
+          "expected": "abstencion",
+          "rule": "pruebas",
+          "separation": 0.023029477464576065,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C61",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.025451387843002493,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C62",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.09678912263714731,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C63",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.051302254145090265,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        }
+      ],
+      "evaluacion": [
+        {
+          "id": "95acef62ab",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.1578428246101007,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "d7757f477d",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.07297789607512606,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "9c67972e2b",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.14500829552798533,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "876059482f",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.16446172226925265,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "ef2756e4b7",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.5281225973425714,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "bebbbad1d3",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.28294341943370793,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "65225f7106",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.27701352210337016,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "d8955f4fac",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.1989129147923041,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "73fd7df496",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.025930284236954315,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "2ca137ca8c",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.2786028331850593,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "235586c09f",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.10922664963290243,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "6082d8131a",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.07122328954164936,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "18ce1586a4",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.03464270323687091,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "b368ae8ff7",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": -0.04527340441640815,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "1cc45b6ab9",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.3721686085575657,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "874d583849",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": -0.008238588708249395,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "12f50bf1af",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.16995073764645097,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "ad13f3499e",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.07400339978943304,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "0df5188118",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.05278280226509441,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "52a7d7f265",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.1789430389366104,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "8428bd3c19",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.08263210323042558,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "78a048272d",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.3541217791084701,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "587f3391ec",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.15276908297506886,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "a67bdc1f99",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": -0.00033269672941499406,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "a92931bf83",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.24813155086026667,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "d082dfbb4a",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.20779679143780844,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "77178eb30a",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.21789578138398036,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "3df74012d6",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.06683353002687764,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "64edea28ec",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.6227481561754933,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "c6d606b861",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.3113428149339202,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "6ece9c02b4",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.01663872602111227,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "55752c51d5",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.5356803748546712,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "45e14f6f05",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.04160209263359721,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "3d508d3e9f",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.3109901399189848,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "57cd97a3f3",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.0887474192261602,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "65e3519112",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.10783122131306261,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "ec890372fd",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.2441087265228421,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "808379b66f",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.2903320028892188,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "e45259873d",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.030361891214572334,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "c977766d58",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.4194301005955831,
+          "embedding": "implementacion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "6e41ff9d47",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.2650426442268752,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "a3b2df9264",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.0615026317775752,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "0137cd0348",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.11201475075912704,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "93768d7f22",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.07488024147403521,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "ce1402ccf9",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.19310439368574328,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "93839430fe",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.1698685832051109,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "87798e02d2",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.07853813997536502,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "0727b9140a",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.17142917870688518,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "0b8b5aa546",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.13312229187161595,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "a156b85ba7",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.10452937995118039,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "6b11c278a3",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.019365646460763497,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "727cc5a360",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.03989597212811913,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "5ca8d22e37",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.052512305121384106,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "d6d432b61f",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.05551340302137081,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "5bb88a29c7",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.07792297713792706,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "d01df82d7b",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.46833787386003567,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "cb446092d0",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.13568021233658073,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "e94db35bc2",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.038890135728719744,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "3e08957283",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.1875059410787283,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "8319943846",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.10303949265247336,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "8e49f54fa8",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.12525061769677226,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "8ee1fba59b",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.18760159396543946,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "dca12feca5",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.035194976992624416,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "56a77e4533",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.06093500263694107,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "305d991070",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.20876568751822863,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "0ed24cb94e",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.05035339655124366,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "621b041346",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.4008253600349178,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "ddab144fdc",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.08457040325944581,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "b7a9931ba0",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.030398010320853486,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "a70bccf596",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.23720621062616654,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        }
+      ],
+      "general": {
+        "es-ES/weather_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/alarm_set": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/music_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/datetime_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/calendar_set": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/calendar_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/play_music": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/cooking_recipe": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/weather_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/alarm_set": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/music_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/datetime_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/calendar_set": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/calendar_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/play_music": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/cooking_recipe": {
+          "total": 25,
+          "decisiones": 0
+        }
+      }
+    },
+    {
+      "nombre": "independiente",
+      "umbral": 0.04136040040915906,
+      "referencias_negativas": [
+        "N1",
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6",
+        "N7",
+        "5535",
+        "644",
+        "791",
+        "2224",
+        "3097",
+        "4698",
+        "3445",
+        "3948",
+        "1720",
+        "2505",
+        "6461",
+        "10483",
+        "1697",
+        "2014",
+        "551",
+        "3994",
+        "6156",
+        "4416",
+        "5781",
+        "4527",
+        "9111",
+        "8858",
+        "8777",
+        "7597",
+        "7685",
+        "6965",
+        "8155",
+        "7951",
+        "7428",
+        "7202",
+        "5895",
+        "1497",
+        "892",
+        "1753",
+        "3490",
+        "10120",
+        "10036",
+        "10244",
+        "10113",
+        "10009",
+        "5535",
+        "644",
+        "791",
+        "2224",
+        "3097",
+        "4698",
+        "3445",
+        "3948",
+        "1720",
+        "2505",
+        "6461",
+        "10483",
+        "1697",
+        "2014",
+        "551",
+        "3994",
+        "6156",
+        "4416",
+        "5781",
+        "4527",
+        "9111",
+        "8858",
+        "8777",
+        "7597",
+        "7685",
+        "6965",
+        "8155",
+        "7951",
+        "7428",
+        "7202",
+        "5895",
+        "1497",
+        "892",
+        "1753",
+        "3490",
+        "10120",
+        "10036",
+        "10244",
+        "10113",
+        "10009",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6"
+      ],
+      "calibracion": [
+        {
+          "id": "C1",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.13361506268473805,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C2",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.042244597016099894,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C3",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.19404322824269865,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C4",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.01490193411132612,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C5",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.20648183254776054,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C6",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.30018567599390966,
+          "embedding": "depuracion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "C7",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.1911084931588296,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C8",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.06596433958766035,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C9",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.15186622659470905,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C10",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.30129813134847194,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C11",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.39303888382603025,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C12",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.10255610726377817,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C13",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.11493265722284035,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C14",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.019574500794813487,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C15",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.10737703958465383,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C16",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.19613830392874754,
+          "embedding": "pruebas",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C17",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.032732119539309545,
+          "embedding": "pruebas",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C18",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.10327776568964786,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C19",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.08747184892710635,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C20",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.24725514377370628,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C21",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.4451794817404787,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C22",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.1134592987857469,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C23",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.3588969114476014,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C24",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.2007798397647364,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C25",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.19783743445311847,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C26",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.14041351718110373,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C27",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.12976533397213186,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C28",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.3295461351064531,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C29",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.40664846110692476,
+          "embedding": "depuracion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "C30",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.12146195428813056,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C31",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.1511809380750016,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C32",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.06398047664206524,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C33",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.09589160361743565,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C34",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.11138714469558209,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C35",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.12309723067397749,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C36",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.1377033930375487,
+          "embedding": "abstencion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C37",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.14971222867961675,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C38",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": -0.21583982349886555,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C39",
+          "expected": "implementacion",
+          "rule": "implementacion",
+          "separation": 0.04136040040915906,
+          "embedding": "abstencion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C40",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.22229081348237084,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C41",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.12671581019170364,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C42",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.021557705486648704,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C43",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.1923187381888411,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C44",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.04928086791617803,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C45",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.1805874250839974,
+          "embedding": "pruebas",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C46",
+          "expected": "pruebas",
+          "rule": "abstencion",
+          "separation": 0.2636612458226816,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C47",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.0024967560948043754,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C48",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.18422011180436954,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "C49",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.4753127166789175,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C50",
+          "expected": "explicacion",
+          "rule": "implementacion",
+          "separation": -0.009515845414961754,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C51",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.13584043255280798,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C52",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.2584707938104117,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C53",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.007421674928315136,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C54",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.6071831696970909,
+          "embedding": "explicacion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C55",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.2878341977275118,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "C56",
+          "expected": "explicacion",
+          "rule": "implementacion",
+          "separation": 0.08643842994912632,
+          "embedding": "abstencion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "C57",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": 0.03673444047161001,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C58",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.09904424830821079,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C59",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": 0.04147389116294642,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C60",
+          "expected": "abstencion",
+          "rule": "pruebas",
+          "separation": 0.023029477464576065,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C61",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.025451387843002493,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C62",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.09678912263714731,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "C63",
+          "expected": "abstencion",
+          "rule": "abstencion",
+          "separation": -0.051302254145090265,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        }
+      ],
+      "evaluacion": [
+        {
+          "id": "mimo_code_003381",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.266284528477428,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_005260",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": -0.03794401573332867,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_006099",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.12996920402406675,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003204",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.004556965646711819,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001028",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.16071039831723938,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_003697",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.0354233482699019,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004280",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.3212381641358953,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_000260",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.3056393131331582,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_000919",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.13257692106085772,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_006032",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.024791991232395172,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000107",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.18647759926902308,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_001579",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.16296180799972515,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_003532",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.08063046532874363,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_001638",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.04199831172435725,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_003807",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.30451675986662247,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000467",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.0400526709194835,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000854",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.38953178483130046,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_001830",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.04065996976801278,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002076",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": -0.0045662665745145326,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002769",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.31013661962608097,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_005372",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.07311270997543318,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_000948",
+          "expected": "depuracion",
+          "rule": "abstencion",
+          "separation": 0.1996135732171268,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005121",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": -0.031419244944081104,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001915",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.01168985606882783,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000713",
+          "expected": "depuracion",
+          "rule": "depuracion",
+          "separation": 0.2240384707976677,
+          "embedding": "abstencion",
+          "actual": "depuracion"
+        },
+        {
+          "id": "mimo_code_000438",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.07174559471733555,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002212",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.025341207505388874,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004151",
+          "expected": "implementacion",
+          "rule": "pruebas",
+          "separation": 0.026611428047751906,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003071",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.22244687849897876,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004593",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.32574143068424566,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004148",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.14333196531030662,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001329",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.19776288003483777,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005210",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.1908603252469035,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001215",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.10432733070404507,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000242",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.12261196960514265,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004249",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.060894289121784184,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004109",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.33180612643893403,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004935",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.19980844194874403,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003105",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": -0.007768974643630355,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000855",
+          "expected": "implementacion",
+          "rule": "pruebas",
+          "separation": -0.065178691980945,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_006249",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.0028106998296445473,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004816",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.13449292300326376,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002645",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.3995226958469402,
+          "embedding": "implementacion",
+          "actual": "implementacion"
+        },
+        {
+          "id": "mimo_code_004490",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": -0.0005690510456839437,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002043",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.20697917207499972,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000203",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.031031373051218836,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003063",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.0773624943833987,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_006313",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.1277633951783403,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005384",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.13547881557388008,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003748",
+          "expected": "implementacion",
+          "rule": "abstencion",
+          "separation": 0.12336869313404492,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002151",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.09343712879340293,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_004737",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.06042699320651246,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_004297",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.10746371436405977,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004224",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.016116665761226168,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001417",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.030804750065294262,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005322",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.03565733317880515,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000900",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.02315752379562752,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004295",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.04467233128989867,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_000674",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.10878292007764279,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_006151",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.021092731004082266,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000275",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.01142158492466716,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_006224",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.09969495889121127,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_003238",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.000023867797128263035,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003563",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.03434175093795272,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003379",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.029511436164212257,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001644",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.028522213717654177,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001836",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.1789857814816559,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_000134",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.026028608555371924,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003151",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.010060863476876458,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000505",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.011579047339732584,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004501",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.2234484408188841,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_000992",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.03473437782119587,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000051",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.05410322714002802,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_004052",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": -0.018255161154334454,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003133",
+          "expected": "pruebas",
+          "rule": "pruebas",
+          "separation": 0.23634165076293712,
+          "embedding": "abstencion",
+          "actual": "pruebas"
+        },
+        {
+          "id": "mimo_code_005033",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.05285227024787875,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004859",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.2935774188681654,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002268",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": -0.036353040583367746,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003742",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": -0.1546820846309946,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_003107",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.20563912917397664,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002767",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.006758071142596689,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005806",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.03516353131138095,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002546",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.1683222134527429,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005484",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.041904354438155156,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000391",
+          "expected": "explicacion",
+          "rule": "explicacion",
+          "separation": 0.1079847424426712,
+          "embedding": "abstencion",
+          "actual": "explicacion"
+        },
+        {
+          "id": "mimo_code_001749",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.009338325544924864,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000348",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.002972017336982158,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002982",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.12917302224270277,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_005276",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.08117928610311553,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001143",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.01226499543015619,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001990",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.00447664557608235,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_002452",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.16262023428552486,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000790",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.060827598420307105,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001108",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.00017268396663888685,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_000825",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.2993836492421118,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001595",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.07134357015912723,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004439",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.060724288711804075,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001878",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.20177590053065264,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_001006",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": -0.03624438842750999,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        },
+        {
+          "id": "mimo_code_004946",
+          "expected": "explicacion",
+          "rule": "abstencion",
+          "separation": 0.04166284617053029,
+          "embedding": "abstencion",
+          "actual": "abstencion"
+        }
+      ],
+      "general": {
+        "es-ES/lists_createoradd": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/lists_createoradd": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/iot_cleaning": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/iot_cleaning": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/alarm_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/alarm_query": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "es-ES/email_sendemail": {
+          "total": 25,
+          "decisiones": 0
+        },
+        "en-US/email_sendemail": {
+          "total": 25,
+          "decisiones": 0
+        }
+      }
+    }
+  ],
+  "observacion": "Muestras usadas para ajustar las reglas; no son evaluación independiente."
+}
