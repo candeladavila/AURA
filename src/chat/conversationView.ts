@@ -208,9 +208,11 @@ export async function openConversation(options: ConversationDeps & {
     try {
       await handleConversationMessage(message, session);
     } catch (error) {
-      if (!(error instanceof CredentialStoreUnavailableError)) session.pending = undefined;
+      const storageUnavailable = error instanceof CredentialStoreUnavailableError;
+      if (!storageUnavailable) session.pending = undefined;
       await webview.postMessage({
-        type: "error", message: "No se pudo completar la petición.",
+        type: "error",
+        message: storageUnavailable ? error.message : "No se pudo completar la petición.",
         ...(session.pending ? {} : { canRetry: false }),
       });
     } finally {
