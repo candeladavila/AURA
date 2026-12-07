@@ -6,6 +6,7 @@ import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
 import { activate, deactivate } from "../extension";
+import type { OptimizationResult } from "../optimization/optimizePrompt";
 import { ProvidersService, type CatalogEntry, type ProviderView } from "../providers/providersService";
 import { ChatSelections } from "./chatSelections";
 import * as view from "./conversationView";
@@ -286,7 +287,7 @@ it("confirma el envío y manda el prompt enmascarado a la pareja elegida", async
 
   await receive({ type: "send", text: `Revisa ${fakeSecret}`, providerId: "otro", model: "modelo-b" });
 
-  expect(postedTypes(postMessage)).toEqual(["accepted", "reply"]);
+  expect(postedTypes(postMessage)).toEqual(["accepted", "comparison", "reply"]);
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain(fakeSecret);
   provider.assertNoPendingInterceptors();
 });
@@ -824,4 +825,38 @@ it("HU05-T05: si la pareja manual no está disponible, no llama al optimizador",
   expect(postedTypes(postMessage)).toContain("unavailable");
   expect(optimize).not.toHaveBeenCalled();
   expect(history.getMaskedMessages(chat.id)).toEqual([]);
+});
+
+/** Optimizador simulado que quita espacios repetidos, conservando los marcadores. */
+async function optimizeSpaces({ prompt }: { prompt: string }): Promise<OptimizationResult> {
+  const optimized = prompt.replace(/ {2,}/g, " ");
+  return {
+    status: "optimized", original: prompt, optimized, tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+  } as OptimizationResult;
+}
+
+it("HU05-T04: manda antes de la respuesta la comparación con el original y el optimizado, enmascarados", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const fakeSecret = "AKIA" + "EXAMPLE000000000";
+  let sent = "";
+  provider.get("https://proveedor.invalid").intercept({
+    path: "/chat", method: "POST",
+    body: (body) => { sent = (JSON.parse(body) as { messages: Array<{ content: string }> }).messages[0]?.content ?? ""; return true; },
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+
+  await view.handleConversationMessage(
+    { type: "send", text: `Revisa   esta clave: ${fakeSecret}`, providerId: "simulado", model: "modelo-simulado" },
+    { ...conversationDeps([simulated]), history, chatId: chat.id, postMessage, optimize: optimizeSpaces },
+  );
+
+  expect(postedTypes(postMessage)).toEqual(["accepted", "comparison", "reply"]);
+  const [stored] = history.getMaskedMessages(chat.id);
+  expect(postMessage).toHaveBeenCalledWith({ type: "comparison", original: stored?.content, optimized: sent });
+  expect(stored?.content).toMatch(/^Revisa {3}esta clave: <SECRET_[0-9a-f-]{36}_1>$/);
+  expect(sent).toMatch(/^Revisa esta clave: <SECRET_[0-9a-f-]{36}_1>$/);
+  expect(JSON.stringify(postMessage.mock.calls.filter(([message]) => (message as { type: string }).type !== "accepted")))
+    .not.toContain(fakeSecret);
+  provider.assertNoPendingInterceptors();
 });
