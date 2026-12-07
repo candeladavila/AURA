@@ -933,3 +933,35 @@ it.each(["primer envío", "reintento", "clave ausente"])("mantiene el prompt pro
   }
   provider.assertNoPendingInterceptors();
 });
+
+it("protege en el reintento una clave que se configuró después del primer envío", async () => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const c = catalogRoutes[2];
+  const laterKey = "credencial-ficticia-para-rotacion";
+  const { history, providers, receive, postMessage } = await openCatalogConversation();
+
+  provider.enableCallHistory();
+  provider.get(a.origin).intercept({ path: a.path, method: "POST" }).reply(503, {});
+  await receive({ type: "ready" });
+  await receive({ type: "send", text: `Revisa ${laterKey}`, providerId: a.id, model: a.model });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const before = history.getMaskedMessages(chat.id);
+
+  await providers.updateApiKey(c.id, laterKey);
+  provider.get(b.origin).intercept({
+    path: b.path, method: "POST", headers: { authorization: `Bearer ${fakeCatalogKey(b.id)}` },
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive({ type: "select", providerId: b.id, model: b.model });
+  await receive({ type: "retry", providerId: b.id, model: b.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+  const body = provider.getCallHistory()?.lastCall()?.body;
+  expect.soft(body?.includes(laterKey)).toBe(false);
+  expect.soft(body).toContain("Revisa <SECRET_API_KEY>");
+  const after = history.getMaskedMessages(chat.id);
+  expect(after.filter(({ role }) => role === "user")).toEqual(before);
+  expect(after[1]?.requestId).toBe(before[0]?.requestId);
+  provider.assertNoPendingInterceptors();
+});
