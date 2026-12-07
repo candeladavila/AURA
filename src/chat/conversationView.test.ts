@@ -656,10 +656,16 @@ const catalogRoutes = [
 type CatalogRoute = typeof catalogRoutes[number];
 const fakeCatalogKey = (id: string) => `credencial-ficticia-de-${id}`;
 
-async function openCatalogConversation() {
+async function openCatalogConversation(options: {
+  beforeCredentialRead?: (id: string) => void;
+  optimize?: view.ConversationDeps["optimize"];
+} = {}) {
   const values = new Map<string, string>();
   const credentials = new SecretStorageCredentialStore({
-    get: async (id) => values.get(id),
+    get: async (id) => {
+      options.beforeCredentialRead?.(id);
+      return values.get(id);
+    },
     store: async (id, value) => { values.set(id, value); },
     delete: async (id) => { values.delete(id); },
   });
@@ -672,6 +678,7 @@ async function openCatalogConversation() {
   const fake = fakeWebview();
   await view.openConversation({
     history, credentials, providers, webview: fake.webview,
+    ...(options.optimize ? { optimize: options.optimize } : {}),
     selections: new ChatSelections(memoryState()), openProviders: vi.fn(),
   });
   return { ...fake, history, historySecrets, providers, credentials };
@@ -923,11 +930,25 @@ it.each([
   expect(provider.getCallHistory()?.calls() ?? []).toHaveLength(0);
 });
 
-it.each(["primer envío", "reintento"])("mantiene el prompt protegido si no se puede leer una clave: %s", async (phase) => {
+it.each([
+  { phase: "primer envío", route: "selector", failAtRead: 1 },
+  { phase: "primer envío", route: "enmascarado", failAtRead: 2 },
+  { phase: "reintento", route: "selector", failAtRead: 1 },
+  { phase: "reintento", route: "enmascarado", failAtRead: 2 },
+])("mantiene el prompt protegido si falla el almacén en $phase desde $route", async ({ phase, failAtRead }) => {
   const a = catalogRoutes[1];
   const b = catalogRoutes[3];
   const retry = phase === "reintento";
-  const { credentials, history, receive, postMessage } = await openCatalogConversation();
+  const unreadableProvider = retry ? a.id : b.id;
+  let failRead = false;
+  let readCount = 0;
+  const { history, receive, postMessage } = await openCatalogConversation({
+    beforeCredentialRead: (id) => {
+      if (failRead && id === `aura.apiKey.${unreadableProvider}` && ++readCount === failAtRead) {
+        throw new Error(fakeCatalogKey(unreadableProvider));
+      }
+    },
+  });
   provider.enableCallHistory();
   await receive({ type: "ready" });
   if (retry) {
@@ -939,23 +960,19 @@ it.each(["primer envío", "reintento"])("mantiene el prompt protegido si no se p
   const [chat] = history.listChats();
   if (!chat) throw new Error("No se creó el chat.");
   const before = history.getMaskedMessages(chat.id);
-  const read = credentials.getApiKey.bind(credentials);
-  const failingRead = vi.spyOn(credentials, "getApiKey").mockImplementation(async (id) => {
-    if (id !== (retry ? a.id : b.id)) return read(id);
-    throw new CredentialStoreUnavailableError();
-  });
-
+  failRead = true;
   await receive(retry
     ? { type: "retry", providerId: b.id, model: b.model }
     : { type: "send", text: `Hola ${fakeCatalogKey(b.id)}`, providerId: a.id, model: a.model });
-  failingRead.mockRestore();
+  failRead = false;
+  expect(readCount).toBe(failAtRead);
 
   expect(history.getMaskedMessages(chat.id)).toEqual(before);
   expect(provider.getCallHistory()?.calls() ?? []).toHaveLength(retry ? 1 : 0);
   expect(postedTypes(postMessage).filter((type) => type === "accepted")).toHaveLength(retry ? 1 : 0);
   expect.soft(postMessage).toHaveBeenLastCalledWith({
     type: "error",
-    message: "No se pudo completar la petición.",
+    message: "No se puede acceder al almacén seguro del sistema.",
     ...(retry ? {} : { canRetry: false }),
   });
 
