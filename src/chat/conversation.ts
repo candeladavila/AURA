@@ -57,14 +57,15 @@ export async function sendConversation(options: {
   const prompt = options.preparedPrompt
     ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKeys);
   await options.onPrepared?.(prompt, redactedText);
-  const content = options.preparedPrompt ? hideApiKeys(prompt.content, apiKeys) : prompt.content;
+  const maskedPrompt = options.preparedPrompt ? hideApiKeys(prompt.content, apiKeys) : prompt.content;
   const pair = { providerId: options.provider.id, model: options.model };
-  const optimization = await optimizeSafely({ prompt: content, pair }, options.optimize, options.counterFor);
+  const optimization = await optimizeSafely({ prompt: maskedPrompt, pair }, options.optimize, options.counterFor);
+  const outgoingPrompt = hideApiKeys(optimization.optimized, apiKeys);
   await options.history.saveOptimization(options.chatId, prompt.requestId,
-    optimization.status === "optimized" ? optimization.optimized : undefined);
+    optimization.status === "optimized" ? outgoingPrompt : undefined);
   let reply: string;
   try {
-    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: optimization.optimized }, {
+    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: outgoingPrompt }, {
       getApiKey: async () => apiKey,
     });
   } catch (error) {
@@ -76,6 +77,7 @@ export async function sendConversation(options: {
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
   const displayed = await options.history.getMessagesForDisplay(options.chatId);
   const displayText = displayed.find((message) => message.id === saved.id)?.content ?? saved.content;
+  // La reidentificación puede recuperar una clave que ahora está configurada como API Key.
   return {
     ok: true,
     reply: hideApiKeys(displayText, apiKeys),
