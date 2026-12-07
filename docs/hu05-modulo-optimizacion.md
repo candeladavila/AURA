@@ -14,7 +14,7 @@ Incluye qué recibe y qué devuelve el optimizador, cómo se mide el ahorro de t
 Queda fuera:
 
 - las reglas de transformación y el contador concreto de cada modelo (HU05-T03, #64);
-- cómo se muestra la comparación en la conversación (HU05-T04, #65);
+- [cómo se muestra la comparación en la conversación](ui/hu05-comparacion-prompts.md) (HU05-T04, #65);
 - el código de integración y la prueba de contrato (HU05-T05, #66);
 - el enrutador del modo automático (HU12-T02, #77).
 

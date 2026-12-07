@@ -91,6 +91,8 @@ HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
 
 HU05-T05 lo integra en [`conversation.ts`](../src/chat/conversation.ts): `sendConversation` optimiza el original enmascarado para la pareja del envío, envía `result.optimized` y guarda en el mensaje del usuario las columnas `optimized_content` y `optimized`, que `ChatStore` expone como `optimizedContent` (solo existe si el mensaje se optimizó). Si el optimizador devuelve `failed` o rechaza la promesa, envía el original y la respuesta lleva el aviso O-01, que la webview muestra antes de la respuesta. La [prueba de contrato](../src/chat/optimization.contract.test.ts) cubre la interfaz de HU05-T02.
 
+HU05-T04 muestra la comparación en la conversación ([diseño](ui/hu05-comparacion-prompts.md)). Tras una respuesta correcta, la extensión lee del historial enmascarado el mensaje del usuario de esa petición y envía a la webview un mensaje `comparison` con el original y, si se optimizó, el optimizado, justo antes del `reply`. La webview lo pinta como un bloque desplegable entre la alerta de detecciones y el aviso O-01, con los secretos como marcadores.
+
 ### Enrutador (modo auto)
 
 Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).
