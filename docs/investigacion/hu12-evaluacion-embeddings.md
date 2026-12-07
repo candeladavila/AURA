@@ -1,6 +1,6 @@
 # HU12-T01: evaluación exploratoria de embeddings locales
 
-**Fecha:** 5 de diciembre de 2026. **Resultado:** ningún candidato alcanzó la condición exploratoria de calibración; no hay umbral validado ni base suficiente para aceptar el ADR-006.
+**Primer ensayo:** 5 de diciembre de 2026. Ningún candidato alcanzó su condición exploratoria de calibración. Los apartados posteriores amplían las mediciones; el [ADR-006](../adr/006-enrutador-multinivel.md) elige un modelo para el diseño sin considerar validados los umbrales de decisión automática.
 
 ## Protocolo
 
@@ -21,7 +21,7 @@ Medidos en macOS 27.2.1, Apple M5, arm64, Python 3.13.15, ONNX Runtime 1.32.0 y 
 
 El tamaño suma los dos archivos utilizados, no el runtime, la extensión completa ni dependencias. Los aciertos del vecino más próximo se dan sin umbral y excluyen las consultas que requerían abstención: no representan una política segura de decisión. Al no encontrar umbral en calibración, la política ensayada se abstendría en 20/20 casos de evaluación para ambos modelos. Su precisión entre decisiones no es calculable porque no hubo decisiones. Contar las cuatro abstenciones esperadas como aciertos daría 4/20; las 16 abstenciones restantes no cumplen sus etiquetas esperadas.
 
-E5 obtuvo más aciertos de vecino en esta muestra, mientras MiniLM tardó menos en mediana y P95. La diferencia es demasiado pequeña y el corpus demasiado limitado para afirmar que un modelo sea mejor en general. Ninguno permite fijar un umbral fiable: el trabajo debe ampliar las referencias y calibrar con un conjunto independiente antes de elegir o aceptar el ADR.
+E5 obtuvo más aciertos de vecino en esta muestra, mientras MiniLM tardó menos en mediana y P95. La diferencia es demasiado pequeña y el corpus demasiado limitado para afirmar que un modelo sea mejor en general. Este primer ensayo no permite fijar un umbral fiable; los ensayos posteriores documentan la elección de diseño y sus límites.
 
 ## Repetición y presupuestos provisionales
 

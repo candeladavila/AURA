@@ -1,6 +1,6 @@
 # HU12-T01: diseño inicial del enrutamiento automático
 
-**Estado:** borrador pendiente de medición y acuerdo con HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md) y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
+**Estado:** diseño de HU12-T01; implementación y validación de decisiones automáticas pendientes en HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md) y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
 
 ## Decisiones provisionales de producto
 
@@ -36,12 +36,12 @@ El ensayo inicial distingue **depuración**, **implementación**, **pruebas** y 
 
 ## Secuencia y umbrales
 
-1. **Nivel 0: reglas locales.** En el [prototipo inicial](investigacion/hu12-prototipo-reglas.md), la regla de aceptación es exactamente una categoría coincidente; cero o varias coincidencias producen abstención. La prueba mostró cobertura limitada. No se propone usar estas reglas sin una evaluación independiente.
-2. **Nivel 1: embeddings y KNN.** Representar el prompt y las referencias etiquetadas con el mismo modelo local; comparar con el mismo preprocesado y métrica. Medir cobertura y errores por categoría y abstenerse por debajo del umbral de similitud o margen que se calibre. **Umbrales y valor de K pendientes de medición**: una similitud no equivale por sí sola a una probabilidad.
-3. **Nivel 2: LLM local opcional.** Solicitar una categoría de la lista o abstención, validar el formato y rechazar salidas fuera del vocabulario. La disponibilidad, tiempo máximo y umbral de aceptación deben medirse; una puntuación declarada por el propio modelo no se considera probabilidad calibrada. Si el nivel no está disponible, falla o no supera el umbral medido, no decide.
+1. **Nivel 0: reglas locales.** El umbral del [prototipo](investigacion/hu12-prototipo-reglas.md) exige exactamente una categoría coincidente; cero o varias producen abstención. Como estas reglas clasificaron solicitudes generales, se consideran no disponibles para decisiones automáticas hasta validar también su control de dominio.
+2. **Nivel 1: embeddings y KNN.** El diseño usa MiniLM multilingüe cuantizado y `K=1`, con similitud coseno y referencias etiquetadas. El filtro experimental exige simultáneamente similitud **≥ 0,6765026169656927** y margen frente a la mejor categoría distinta **≥ 0,24152580220061282**; en otro caso se abstiene. Estos valores son puntuaciones, no probabilidades, y están ligados al modelo, las referencias y el preprocesado de los ensayos. Su evaluación externa no alcanzó los objetivos acordados, por lo que **no habilitan el nivel para decidir automáticamente**.
+3. **Nivel 2: LLM local opcional.** Solicitar una categoría o abstención y validar el formato. No existe un umbral de confianza medido que permita una decisión segura: el umbral operativo es **no aceptar ninguna respuesta** hasta disponer de una configuración y un criterio validados. Si Ollama no está disponible o falla, se abstiene igualmente.
 4. **Respaldo.** Cuando ningún nivel decide, devuelve nada para que el contrato aplique la selección manual. No se envía el prompt a otra API para clasificarlo.
 
-No se fijan valores numéricos de los niveles 1 y 2 sin mediciones: inventarlos haría imposible justificar que se cumple RNF-12. Antes de aceptar el ADR hay que publicar el conjunto, el procedimiento y los resultados de calibración y evaluación independiente; la evaluación debe incluir precisión, cobertura y errores de clasificación por categoría e idioma.
+Los umbrales anteriores definen el comportamiento de este diseño y no acreditan calidad de producción. Antes de activar decisiones automáticas, HU12-T02 debe comprobar la configuración elegida frente a los objetivos acordados, con precisión, cobertura y errores por categoría e idioma; si no se cumplen, se mantiene la abstención y el respaldo manual.
 
 El [primer ensayo de Ollama](investigacion/hu12-evaluacion-ollama.md) no se adopta: el modelo devolvió la misma categoría en las 16 consultas. Un método experimental basado en el margen entre categorías alcanzó los objetivos numéricos con dos modelos [en una muestra sintética pequeña](investigacion/hu12-evaluacion-embeddings.md#evaluación-reservada-del-margen), pero aún requiere validación externa. Mientras no haya un nivel validado, se usa la selección manual.
 
@@ -49,8 +49,7 @@ El [primer ensayo de Ollama](investigacion/hu12-evaluacion-ollama.md) no se adop
 
 La categoría por sí sola no acredita que un modelo tenga calidad suficiente. La decisión debe filtrar primero las parejas disponibles por capacidades necesarias y límites de contexto y, entre candidatas con calidad verificada para la tarea, comparar el coste estimado de entrada y salida. Las tarifas y capacidades de referencia, sus fuentes y fecha están en [modelos-precios-capacidades.md](investigacion/modelos-precios-capacidades.md); requieren actualización antes de usarse. Si faltan datos fiables para una comparación o no hay una candidata apta, se mantiene la selección manual. La política concreta y su evaluación quedan pendientes de acuerdo con HU12-T02.
 
-## Criterios todavía abiertos
+## Entrega a HU12-T02
 
-- Medir calidad, latencia y tamaño de los modelos de embeddings candidatos y elegir uno o documentar por qué ninguno cumple.
-- Calibrar los umbrales y evaluar el prototipo con ejemplos independientes; acordar categorías, métricas y política de selección.
-- Registrar la decisión medida en el ADR-006 o en su sustituto y actualizar su estado cuando se cumplan los criterios de aceptación de HU12-T01.
+- Implementar el contrato existente y verificar las decisiones automáticas antes de habilitarlas; el prototipo y el ADR no implementan el modo auto.
+- Acordar la política concreta de selección de pareja y su validación con el responsable de HU12-T02, manteniendo el respaldo manual cuando falten datos fiables.
