@@ -12,6 +12,7 @@ select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vsc
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
+.comparison{white-space:normal;border-left:2px solid var(--vscode-descriptionForeground);padding:4px 8px;margin:0 0 1em}.comparison summary{cursor:pointer}.comparison figure{margin:8px 0}.comparison figcaption{font-weight:600}.comparison pre{font-family:var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.comparison p{color:var(--vscode-descriptionForeground)}
 @media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
 </style></head><body><main><h1>AURA CHAT</h1><div id="messages" role="log" aria-live="polite"></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
 <form id="form"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
@@ -37,6 +38,7 @@ let busy = false;
 let sentText = '';
 let retrying = false;
 let status;
+let comparison;
 const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
 const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
 function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; messages.appendChild(item); return item; }
@@ -54,6 +56,16 @@ function addAlert(report) {
   const until = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(report.recoverableUntil));
   alert.append(summary, table, element('p', 'Podrás ver los valores originales en este chat hasta el ' + until + '.'));
   messages.appendChild(alert);
+}
+function block(label, text) { const figure = element('figure'); figure.append(element('figcaption', label), element('pre', text)); return figure; }
+function addComparison(data) {
+  const details = element('details'); details.className = 'comparison';
+  const optimized = typeof data.optimized === 'string';
+  details.append(element('summary', optimized ? 'AURA optimizó el prompt antes de enviarlo' : 'El prompt se envió sin optimizar'));
+  if (optimized) details.append(block('Original', data.original), block('Optimizado (enviado)', data.optimized));
+  else details.append(block('Prompt enviado', data.original));
+  details.append(element('p', 'Los datos sensibles se muestran como marcadores.'));
+  messages.appendChild(details);
 }
 function clearStatus() { if (status) status.remove(); status = undefined; }
 function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
@@ -122,10 +134,13 @@ window.addEventListener('message', (event) => {
     sentText = '';
     status = add('Enviando…', 'status');
   }
+  else if (data.type === 'comparison') comparison = typeof data.original === 'string' ? data : undefined;
   else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
   else if (data.type === 'reply') {
     finish();
     if (data.report?.detections?.length > 0) addAlert(data.report);
+    if (comparison) addComparison(comparison);
+    comparison = undefined;
     if (typeof data.notice === 'string') add(data.notice, 'optimization-notice');
     add(data.text, 'assistant');
   }
