@@ -1,0 +1,3646 @@
+{
+  "train_sha256": "925ca447d4b271b75357404b94508df3ef9f45c4163fd2b5b32e0445acb63af4",
+  "references": 357,
+  "references_by_label": {
+    "depuracion": 87,
+    "implementacion": 93,
+    "pruebas": 87,
+    "explicacion": 90
+  },
+  "negative_references": 93,
+  "thresholds": {
+    "domain": 0.15710753684800904,
+    "margin": 0.12600033661598187
+  },
+  "calibration": [
+    {
+      "id": "C1",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.13361506268473805,
+      "margin": 0.05904369113934771,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C2",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.13992922619918707,
+      "margin": 0.11344078305967531,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C3",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.19404322824269865,
+      "margin": 0.13051264302616822,
+      "actual": "depuracion"
+    },
+    {
+      "id": "C4",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.01490193411132612,
+      "margin": 0.023786065598484618,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C5",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.20648183254776054,
+      "margin": 0.04996084002414003,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C6",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.30018567599390966,
+      "margin": 0.24173581054185533,
+      "actual": "depuracion"
+    },
+    {
+      "id": "C7",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.1911084931588296,
+      "margin": 0.10103954521385222,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C8",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.06596433958766035,
+      "margin": 0.04627036695696063,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C9",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.15186622659470905,
+      "margin": 0.07174786189345883,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C10",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.30129813134847194,
+      "margin": 0.2821142038725013,
+      "actual": "implementacion"
+    },
+    {
+      "id": "C11",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.39303888382603025,
+      "margin": 0.16236986445015567,
+      "actual": "implementacion"
+    },
+    {
+      "id": "C12",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.2179391700298392,
+      "margin": 0.055262717882844425,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C13",
+      "expected": "pruebas",
+      "nearest": "explicacion",
+      "domain": 0.11493265722284035,
+      "margin": 0.1273386134249772,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C14",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.019574500794813487,
+      "margin": 0.038313977052096826,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C15",
+      "expected": "pruebas",
+      "nearest": "depuracion",
+      "domain": 0.10737703958465383,
+      "margin": 0.059245682356484086,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C16",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.19613830392874754,
+      "margin": 0.2838703844369136,
+      "actual": "pruebas"
+    },
+    {
+      "id": "C17",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.032732119539309545,
+      "margin": 0.2163252323618292,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C18",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.10327776568964786,
+      "margin": 0.010859041204909103,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C19",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.2733628471262539,
+      "margin": 0.09786122017669607,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C20",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.44321453352315293,
+      "margin": 0.035902584190095344,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C21",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.4451794817404787,
+      "margin": 0.12883840033415228,
+      "actual": "explicacion"
+    },
+    {
+      "id": "C22",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.1134592987857469,
+      "margin": 0.1135769355153321,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C23",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.3588969114476014,
+      "margin": 0.3380905161003483,
+      "actual": "explicacion"
+    },
+    {
+      "id": "C24",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.2007798397647364,
+      "margin": 0.2251758132119771,
+      "actual": "explicacion"
+    },
+    {
+      "id": "C25",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.19783743445311847,
+      "margin": 0.025784364301607576,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C26",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.14041351718110373,
+      "margin": 0.037330430139513204,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C27",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.1341627399484535,
+      "margin": 0.06100418767148752,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C28",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.3295461351064531,
+      "margin": 0.13976461650460487,
+      "actual": "depuracion"
+    },
+    {
+      "id": "C29",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.40664846110692476,
+      "margin": 0.12630886851906076,
+      "actual": "depuracion"
+    },
+    {
+      "id": "C30",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.12146195428813056,
+      "margin": 0.10430448709219003,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C31",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.1511809380750016,
+      "margin": 0.03555087262896006,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C32",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.18280740543559465,
+      "margin": 0.004852008610717107,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C33",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.3231810239830447,
+      "margin": 0.07467239749033694,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C34",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.14353654616194628,
+      "margin": 0.03214940146636419,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C35",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.15710753684800904,
+      "margin": 0.12600033661598187,
+      "actual": "implementacion"
+    },
+    {
+      "id": "C36",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.1377033930375487,
+      "margin": 0.01352603792926338,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C37",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.26733230297992694,
+      "margin": 0.04923780142222861,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C38",
+      "expected": "implementacion",
+      "nearest": "depuracion",
+      "domain": -0.008778875566783473,
+      "margin": 0.031241438853264025,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C39",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.23233427686613706,
+      "margin": 0.12233977977971161,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C40",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.22229081348237084,
+      "margin": 0.04517530026775429,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C41",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.12671581019170364,
+      "margin": 0.08850544760748003,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C42",
+      "expected": "pruebas",
+      "nearest": "depuracion",
+      "domain": 0.021557705486648704,
+      "margin": 0.002117262143311871,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C43",
+      "expected": "pruebas",
+      "nearest": "depuracion",
+      "domain": 0.1923187381888411,
+      "margin": 0.05576581830835303,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C44",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": -0.04928086791617803,
+      "margin": 0.01943309897421519,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C45",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.1805874250839974,
+      "margin": 0.1135036355313217,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C46",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2636612458226816,
+      "margin": 0.11150926153769591,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C47",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": -0.0024967560948043754,
+      "margin": 0.035614293124324625,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C48",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2560774317779889,
+      "margin": 0.04431408379119384,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C49",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.4753127166789175,
+      "margin": 0.1834925112176714,
+      "actual": "explicacion"
+    },
+    {
+      "id": "C50",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": -0.009515845414961754,
+      "margin": 0.004142898283895136,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C51",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.21260950805270973,
+      "margin": 0.07676907549990175,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C52",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.41137270143463534,
+      "margin": 0.006560531307729822,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C53",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.007421674928315136,
+      "margin": 0.12648195422165714,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C54",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.6071831696970909,
+      "margin": 0.5948998610463327,
+      "actual": "explicacion"
+    },
+    {
+      "id": "C55",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.2878341977275118,
+      "margin": 0.2548562316523778,
+      "actual": "explicacion"
+    },
+    {
+      "id": "C56",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.08643842994912632,
+      "margin": 0.0539836242442735,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C57",
+      "expected": "abstencion",
+      "nearest": "depuracion",
+      "domain": 0.03673444047161001,
+      "margin": 0.08992831523775646,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C58",
+      "expected": "abstencion",
+      "nearest": "explicacion",
+      "domain": -0.09904424830821079,
+      "margin": 0.07000330920686426,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C59",
+      "expected": "abstencion",
+      "nearest": "depuracion",
+      "domain": 0.04147389116294642,
+      "margin": 0.1299262166845529,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C60",
+      "expected": "abstencion",
+      "nearest": "implementacion",
+      "domain": 0.023029477464576065,
+      "margin": 0.06378466749676709,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C61",
+      "expected": "abstencion",
+      "nearest": "explicacion",
+      "domain": -0.025451387843002493,
+      "margin": 0.053795592911817125,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C62",
+      "expected": "abstencion",
+      "nearest": "explicacion",
+      "domain": -0.09678912263714731,
+      "margin": 0.03226886802703807,
+      "actual": "abstencion"
+    },
+    {
+      "id": "C63",
+      "expected": "abstencion",
+      "nearest": "pruebas",
+      "domain": -0.051302254145090265,
+      "margin": 0.13294789009981411,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1842",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "weather_query",
+      "nearest": "implementacion",
+      "domain": -0.11703404934251382,
+      "margin": 0.07879431730366468,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5464",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "weather_query",
+      "nearest": "explicacion",
+      "domain": 0.013711790206102414,
+      "margin": 0.18280975868356286,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1405",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "weather_query",
+      "nearest": "implementacion",
+      "domain": -0.2133629498552403,
+      "margin": 0.2737604930849084,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3773",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "weather_query",
+      "nearest": "explicacion",
+      "domain": -0.1604855710625812,
+      "margin": 0.030131630372129625,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6459",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "weather_query",
+      "nearest": "explicacion",
+      "domain": -0.06470198712662201,
+      "margin": 0.012331509932302087,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3156",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "alarm_set",
+      "nearest": "explicacion",
+      "domain": -0.21818136963001067,
+      "margin": 0.023942799992063335,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7472",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "alarm_set",
+      "nearest": "implementacion",
+      "domain": -0.15744281269865734,
+      "margin": 0.12330978250665625,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6837",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "alarm_set",
+      "nearest": "implementacion",
+      "domain": -0.13024241223539545,
+      "margin": 0.047442666393341604,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1772",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "alarm_set",
+      "nearest": "implementacion",
+      "domain": -0.36999667994477836,
+      "margin": 0.07886074446952052,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1721",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "alarm_set",
+      "nearest": "pruebas",
+      "domain": -0.44901470533846566,
+      "margin": 0.04177584694207437,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1495",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "music_query",
+      "nearest": "implementacion",
+      "domain": -0.5182512211797992,
+      "margin": 0.05532125164606155,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3655",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "music_query",
+      "nearest": "implementacion",
+      "domain": -0.5131001847876889,
+      "margin": 0.016016004866823946,
+      "actual": "abstencion"
+    },
+    {
+      "id": "137",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "music_query",
+      "nearest": "pruebas",
+      "domain": -0.6063114983056708,
+      "margin": 0.032496063029767625,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1178",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "music_query",
+      "nearest": "explicacion",
+      "domain": -0.459965445704908,
+      "margin": 0.060236895077872055,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1893",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "music_query",
+      "nearest": "explicacion",
+      "domain": -0.479246072736681,
+      "margin": 0.06554939066720905,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5677",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "datetime_query",
+      "nearest": "explicacion",
+      "domain": -0.3409702758267208,
+      "margin": 0.05631238523394283,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3957",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "datetime_query",
+      "nearest": "implementacion",
+      "domain": -0.25211508316190645,
+      "margin": 0.01442578543645201,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5486",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "datetime_query",
+      "nearest": "implementacion",
+      "domain": -0.2953424730197698,
+      "margin": 0.14429089323184557,
+      "actual": "abstencion"
+    },
+    {
+      "id": "4193",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "datetime_query",
+      "nearest": "explicacion",
+      "domain": -0.22348428650187047,
+      "margin": 0.01925909137597759,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1851",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "datetime_query",
+      "nearest": "depuracion",
+      "domain": -0.15398839407284148,
+      "margin": 0.006609131322547479,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7848",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_set",
+      "nearest": "explicacion",
+      "domain": -0.19202832666205577,
+      "margin": 0.079345637806917,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8922",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_set",
+      "nearest": "explicacion",
+      "domain": -0.3709868754086459,
+      "margin": 0.014913280386175842,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8173",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_set",
+      "nearest": "pruebas",
+      "domain": -0.14335289154309894,
+      "margin": 0.0032415321608011416,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7706",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_set",
+      "nearest": "pruebas",
+      "domain": -0.3383851590351027,
+      "margin": 0.00735141777782794,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7176",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_set",
+      "nearest": "implementacion",
+      "domain": -0.26998279492119365,
+      "margin": 0.030301264997587174,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8790",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_query",
+      "nearest": "explicacion",
+      "domain": -0.21788019389160096,
+      "margin": 0.03523172100398986,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8760",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_query",
+      "nearest": "pruebas",
+      "domain": -0.07193243423150197,
+      "margin": 0.08965958246848316,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6976",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_query",
+      "nearest": "explicacion",
+      "domain": -0.4422942155898955,
+      "margin": 0.005939316522454108,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8724",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_query",
+      "nearest": "implementacion",
+      "domain": -0.24326843959836253,
+      "margin": 0.159066060243591,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9163",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "calendar_query",
+      "nearest": "implementacion",
+      "domain": -0.26550365721406344,
+      "margin": 0.050468849433996765,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1887",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "play_music",
+      "nearest": "implementacion",
+      "domain": -0.40072064358998377,
+      "margin": 0.04924421354840908,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5076",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "play_music",
+      "nearest": "explicacion",
+      "domain": -0.20024595566688075,
+      "margin": 0.12256608994989027,
+      "actual": "abstencion"
+    },
+    {
+      "id": "2968",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "play_music",
+      "nearest": "explicacion",
+      "domain": -0.10219489722559871,
+      "margin": 0.002856668308527377,
+      "actual": "abstencion"
+    },
+    {
+      "id": "4002",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "play_music",
+      "nearest": "explicacion",
+      "domain": -0.3503371426786624,
+      "margin": 0.008872086169830762,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5852",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "play_music",
+      "nearest": "pruebas",
+      "domain": -0.05561493881386392,
+      "margin": 0.08928569385136698,
+      "actual": "abstencion"
+    },
+    {
+      "id": "10180",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "cooking_recipe",
+      "nearest": "explicacion",
+      "domain": -0.2795765442258588,
+      "margin": 0.019735490565027047,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9992",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "cooking_recipe",
+      "nearest": "implementacion",
+      "domain": -0.432256489879968,
+      "margin": 0.0068966565928816614,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9960",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "cooking_recipe",
+      "nearest": "implementacion",
+      "domain": -0.6109126534052798,
+      "margin": 0.0527018904809059,
+      "actual": "abstencion"
+    },
+    {
+      "id": "10111",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "cooking_recipe",
+      "nearest": "depuracion",
+      "domain": -0.4224807568174007,
+      "margin": 0.00608524985667902,
+      "actual": "abstencion"
+    },
+    {
+      "id": "10062",
+      "expected": "abstencion",
+      "lang": "es-ES",
+      "intent": "cooking_recipe",
+      "nearest": "explicacion",
+      "domain": -0.5627993406251357,
+      "margin": 0.002907912035652771,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1842",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "weather_query",
+      "nearest": "implementacion",
+      "domain": -0.17981859302324868,
+      "margin": 0.015889860898504193,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5464",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "weather_query",
+      "nearest": "explicacion",
+      "domain": -0.018108322395522125,
+      "margin": 0.1636357385021629,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1405",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "weather_query",
+      "nearest": "implementacion",
+      "domain": -0.14064442857227305,
+      "margin": 0.1980346418320008,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3773",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "weather_query",
+      "nearest": "implementacion",
+      "domain": -0.231938264354966,
+      "margin": 0.18395492633105864,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6459",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "weather_query",
+      "nearest": "implementacion",
+      "domain": -0.1410099794644636,
+      "margin": 0.21282159133016942,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3156",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "alarm_set",
+      "nearest": "explicacion",
+      "domain": -0.21644350409745394,
+      "margin": 0.03172460629785412,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7472",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "alarm_set",
+      "nearest": "implementacion",
+      "domain": -0.17981174608714912,
+      "margin": 0.15331885536733036,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6837",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "alarm_set",
+      "nearest": "implementacion",
+      "domain": -0.16758131273889354,
+      "margin": 0.0004790525566972792,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1772",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "alarm_set",
+      "nearest": "implementacion",
+      "domain": -0.3546073497949769,
+      "margin": 0.10197821135033314,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1721",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "alarm_set",
+      "nearest": "depuracion",
+      "domain": -0.4985898915583799,
+      "margin": 0.004658636498453328,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1495",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "music_query",
+      "nearest": "implementacion",
+      "domain": -0.566360751702285,
+      "margin": 0.056447719312001876,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3655",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "music_query",
+      "nearest": "explicacion",
+      "domain": -0.5458883831654203,
+      "margin": 0.0037284244903727504,
+      "actual": "abstencion"
+    },
+    {
+      "id": "137",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "music_query",
+      "nearest": "pruebas",
+      "domain": -0.5476557859909242,
+      "margin": 0.014094370163586722,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1178",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "music_query",
+      "nearest": "implementacion",
+      "domain": -0.4655004237808994,
+      "margin": 0.005549228577761606,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1893",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "music_query",
+      "nearest": "explicacion",
+      "domain": -0.4890565348558995,
+      "margin": 0.0007107770896526977,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5677",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "datetime_query",
+      "nearest": "explicacion",
+      "domain": -0.29451214472581433,
+      "margin": 0.04535698912620445,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3957",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "datetime_query",
+      "nearest": "implementacion",
+      "domain": -0.11373800878544615,
+      "margin": 0.005788753306370631,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5486",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "datetime_query",
+      "nearest": "implementacion",
+      "domain": 0.044211114183719924,
+      "margin": 0.14972000096844434,
+      "actual": "abstencion"
+    },
+    {
+      "id": "4193",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "datetime_query",
+      "nearest": "implementacion",
+      "domain": -0.20212635118033384,
+      "margin": 0.0009354833695435216,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1851",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "datetime_query",
+      "nearest": "implementacion",
+      "domain": -0.053049994015187785,
+      "margin": 0.021068481359776292,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7848",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_set",
+      "nearest": "explicacion",
+      "domain": -0.28610684034738537,
+      "margin": 0.03383751382466499,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8922",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_set",
+      "nearest": "depuracion",
+      "domain": -0.3568412121251294,
+      "margin": 0.029189451051589765,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8173",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_set",
+      "nearest": "explicacion",
+      "domain": -0.10335561991946429,
+      "margin": 0.08567971755227313,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7706",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_set",
+      "nearest": "pruebas",
+      "domain": -0.361868922607652,
+      "margin": 0.04104408957397576,
+      "actual": "abstencion"
+    },
+    {
+      "id": "7176",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_set",
+      "nearest": "implementacion",
+      "domain": -0.2663762054001003,
+      "margin": 0.04481826472307482,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8790",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_query",
+      "nearest": "implementacion",
+      "domain": -0.204256699680467,
+      "margin": 0.02349149315007093,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8760",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_query",
+      "nearest": "pruebas",
+      "domain": -0.026094347361997172,
+      "margin": 0.0559916358419128,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6976",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_query",
+      "nearest": "explicacion",
+      "domain": -0.36877315073311945,
+      "margin": 0.032068821504727896,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8724",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_query",
+      "nearest": "implementacion",
+      "domain": -0.18536153446959752,
+      "margin": 0.02917635870090135,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9163",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "calendar_query",
+      "nearest": "implementacion",
+      "domain": -0.27329969500796714,
+      "margin": 0.030284543611056203,
+      "actual": "abstencion"
+    },
+    {
+      "id": "1887",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "play_music",
+      "nearest": "implementacion",
+      "domain": -0.31831659444105,
+      "margin": 0.08517170703848154,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5076",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "play_music",
+      "nearest": "explicacion",
+      "domain": -0.39672007331099846,
+      "margin": 0.06412108203704309,
+      "actual": "abstencion"
+    },
+    {
+      "id": "2968",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "play_music",
+      "nearest": "pruebas",
+      "domain": -0.043216380192308224,
+      "margin": 0.010349675009999837,
+      "actual": "abstencion"
+    },
+    {
+      "id": "4002",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "play_music",
+      "nearest": "pruebas",
+      "domain": -0.3480120803003034,
+      "margin": 0.01081470230000875,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5852",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "play_music",
+      "nearest": "implementacion",
+      "domain": -0.047125793218111944,
+      "margin": 0.0778229878920989,
+      "actual": "abstencion"
+    },
+    {
+      "id": "10180",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "cooking_recipe",
+      "nearest": "implementacion",
+      "domain": -0.30063588853076445,
+      "margin": 0.008223055179416294,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9992",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "cooking_recipe",
+      "nearest": "implementacion",
+      "domain": -0.39899286222606084,
+      "margin": 0.08068117110306977,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9960",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "cooking_recipe",
+      "nearest": "implementacion",
+      "domain": -0.48042964282048517,
+      "margin": 0.08301832823298819,
+      "actual": "abstencion"
+    },
+    {
+      "id": "10111",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "cooking_recipe",
+      "nearest": "implementacion",
+      "domain": -0.4439595239778491,
+      "margin": 0.08106570152374401,
+      "actual": "abstencion"
+    },
+    {
+      "id": "10062",
+      "expected": "abstencion",
+      "lang": "en-US",
+      "intent": "cooking_recipe",
+      "nearest": "explicacion",
+      "domain": -0.5006991996984099,
+      "margin": 0.012854569984660974,
+      "actual": "abstencion"
+    }
+  ],
+  "external": [
+    {
+      "id": "95acef62ab",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.5857000482315613,
+      "margin": 0.04793370965331667,
+      "actual": "abstencion"
+    },
+    {
+      "id": "d7757f477d",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.14710761470723865,
+      "margin": 0.024103684744266607,
+      "actual": "abstencion"
+    },
+    {
+      "id": "9c67972e2b",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.22827217546494266,
+      "margin": 0.08658926006079426,
+      "actual": "abstencion"
+    },
+    {
+      "id": "876059482f",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.5920426267868717,
+      "margin": 0.3004775691564977,
+      "actual": "depuracion"
+    },
+    {
+      "id": "ef2756e4b7",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.548002988423665,
+      "margin": 0.007968659363115194,
+      "actual": "abstencion"
+    },
+    {
+      "id": "bebbbad1d3",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.324410228155276,
+      "margin": 0.010646912159118838,
+      "actual": "abstencion"
+    },
+    {
+      "id": "65225f7106",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.34902667882784166,
+      "margin": 0.028242737630844506,
+      "actual": "abstencion"
+    },
+    {
+      "id": "d8955f4fac",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.39531615360457295,
+      "margin": 0.06324754486115303,
+      "actual": "abstencion"
+    },
+    {
+      "id": "73fd7df496",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.0644558922004177,
+      "margin": 0.015968819264082335,
+      "actual": "abstencion"
+    },
+    {
+      "id": "2ca137ca8c",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.2786028331850593,
+      "margin": 0.01600583169391645,
+      "actual": "abstencion"
+    },
+    {
+      "id": "235586c09f",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.2563274201072471,
+      "margin": 0.05614422289475424,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6082d8131a",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.3029979921049417,
+      "margin": 0.19901428761644208,
+      "actual": "depuracion"
+    },
+    {
+      "id": "18ce1586a4",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.330194834235638,
+      "margin": 0.02681391624042906,
+      "actual": "abstencion"
+    },
+    {
+      "id": "b368ae8ff7",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.37338443707711666,
+      "margin": 0.386952665200877,
+      "actual": "depuracion"
+    },
+    {
+      "id": "1cc45b6ab9",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.42720272558718597,
+      "margin": 0.07745002286883235,
+      "actual": "abstencion"
+    },
+    {
+      "id": "874d583849",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.25458919532422786,
+      "margin": 0.03167884159830936,
+      "actual": "abstencion"
+    },
+    {
+      "id": "12f50bf1af",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.18259071956284278,
+      "margin": 0.06055471619684882,
+      "actual": "abstencion"
+    },
+    {
+      "id": "ad13f3499e",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.348161691152198,
+      "margin": 0.09050232335329844,
+      "actual": "abstencion"
+    },
+    {
+      "id": "0df5188118",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.12101756929656032,
+      "margin": 0.12544258841729644,
+      "actual": "abstencion"
+    },
+    {
+      "id": "52a7d7f265",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.1789430389366104,
+      "margin": 0.18650312437271843,
+      "actual": "implementacion"
+    },
+    {
+      "id": "8428bd3c19",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.2351098803521272,
+      "margin": 0.0911196571878704,
+      "actual": "abstencion"
+    },
+    {
+      "id": "78a048272d",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.3566618234147434,
+      "margin": 0.0025400443062733036,
+      "actual": "abstencion"
+    },
+    {
+      "id": "587f3391ec",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.25112603932091204,
+      "margin": 0.1422313378551513,
+      "actual": "implementacion"
+    },
+    {
+      "id": "a67bdc1f99",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.4784371458161952,
+      "margin": 0.23601778919436778,
+      "actual": "implementacion"
+    },
+    {
+      "id": "a92931bf83",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.3293492333668738,
+      "margin": 0.0549433477093666,
+      "actual": "abstencion"
+    },
+    {
+      "id": "d082dfbb4a",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.21329845906614509,
+      "margin": 0.005501667628336648,
+      "actual": "abstencion"
+    },
+    {
+      "id": "77178eb30a",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.2715707312439844,
+      "margin": 0.04403621822303361,
+      "actual": "abstencion"
+    },
+    {
+      "id": "3df74012d6",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.3074800127067657,
+      "margin": 0.11112361711694874,
+      "actual": "abstencion"
+    },
+    {
+      "id": "64edea28ec",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.6227481561754933,
+      "margin": 0.27837071552588166,
+      "actual": "implementacion"
+    },
+    {
+      "id": "c6d606b861",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.5003960685590998,
+      "margin": 0.19338025084582355,
+      "actual": "implementacion"
+    },
+    {
+      "id": "6ece9c02b4",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.06354225509171552,
+      "margin": 0.0404409441502398,
+      "actual": "abstencion"
+    },
+    {
+      "id": "55752c51d5",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.5356803748546712,
+      "margin": 0.18608478724376953,
+      "actual": "implementacion"
+    },
+    {
+      "id": "45e14f6f05",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.39237080698853793,
+      "margin": 0.15141619242029047,
+      "actual": "explicacion"
+    },
+    {
+      "id": "3d508d3e9f",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.41136022006154777,
+      "margin": 0.044243281452708505,
+      "actual": "abstencion"
+    },
+    {
+      "id": "57cd97a3f3",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.27319913646780136,
+      "margin": 0.04563621281020269,
+      "actual": "abstencion"
+    },
+    {
+      "id": "65e3519112",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.4351500754559933,
+      "margin": 0.17363070756134613,
+      "actual": "pruebas"
+    },
+    {
+      "id": "ec890372fd",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.42198944100029,
+      "margin": 0.1778807144774479,
+      "actual": "pruebas"
+    },
+    {
+      "id": "808379b66f",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.2903320028892188,
+      "margin": 0.05524805401673272,
+      "actual": "abstencion"
+    },
+    {
+      "id": "e45259873d",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.4319862299946502,
+      "margin": 0.21383007533425524,
+      "actual": "pruebas"
+    },
+    {
+      "id": "c977766d58",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.42151548238653586,
+      "margin": 0.04776092328474668,
+      "actual": "abstencion"
+    },
+    {
+      "id": "6e41ff9d47",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.35648993510131666,
+      "margin": 0.09144729087444148,
+      "actual": "abstencion"
+    },
+    {
+      "id": "a3b2df9264",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.37270354512086656,
+      "margin": 0.14531040284694563,
+      "actual": "pruebas"
+    },
+    {
+      "id": "0137cd0348",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.3177952991830667,
+      "margin": 0.15636678504861612,
+      "actual": "pruebas"
+    },
+    {
+      "id": "93768d7f22",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.3152654065060778,
+      "margin": 0.017935497502563513,
+      "actual": "abstencion"
+    },
+    {
+      "id": "ce1402ccf9",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2573128428895265,
+      "margin": 0.09662866720185692,
+      "actual": "abstencion"
+    },
+    {
+      "id": "93839430fe",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2911873012248224,
+      "margin": 0.1213187180197115,
+      "actual": "abstencion"
+    },
+    {
+      "id": "87798e02d2",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2538437301561955,
+      "margin": 0.18992860819355584,
+      "actual": "pruebas"
+    },
+    {
+      "id": "0727b9140a",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.17142917870688518,
+      "margin": 0.0812494632267734,
+      "actual": "abstencion"
+    },
+    {
+      "id": "0b8b5aa546",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2003889799278742,
+      "margin": 0.12102548236772748,
+      "actual": "abstencion"
+    },
+    {
+      "id": "a156b85ba7",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2642750009981909,
+      "margin": 0.3381454500799987,
+      "actual": "pruebas"
+    },
+    {
+      "id": "6b11c278a3",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.32669725013475076,
+      "margin": 0.22041632038128145,
+      "actual": "pruebas"
+    },
+    {
+      "id": "727cc5a360",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.19305218560121196,
+      "margin": 0.19716959153698876,
+      "actual": "pruebas"
+    },
+    {
+      "id": "5ca8d22e37",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.12767488035899233,
+      "margin": 0.058198096019958734,
+      "actual": "abstencion"
+    },
+    {
+      "id": "d6d432b61f",
+      "expected": "explicacion",
+      "nearest": "depuracion",
+      "domain": 0.22256317280737697,
+      "margin": 0.09650052341602972,
+      "actual": "abstencion"
+    },
+    {
+      "id": "5bb88a29c7",
+      "expected": "explicacion",
+      "nearest": "depuracion",
+      "domain": 0.07792297713792706,
+      "margin": 0.0036939250946966817,
+      "actual": "abstencion"
+    },
+    {
+      "id": "d01df82d7b",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.46833787386003567,
+      "margin": 0.3263861073652566,
+      "actual": "explicacion"
+    },
+    {
+      "id": "cb446092d0",
+      "expected": "explicacion",
+      "nearest": "depuracion",
+      "domain": 0.38048299099736876,
+      "margin": 0.1863944156833387,
+      "actual": "depuracion"
+    },
+    {
+      "id": "e94db35bc2",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.5204107258947621,
+      "margin": 0.3897974334159985,
+      "actual": "explicacion"
+    },
+    {
+      "id": "3e08957283",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.1875059410787283,
+      "margin": 0.24556774904001683,
+      "actual": "explicacion"
+    },
+    {
+      "id": "8319943846",
+      "expected": "explicacion",
+      "nearest": "depuracion",
+      "domain": 0.30613702234968054,
+      "margin": 0.15297050331029127,
+      "actual": "depuracion"
+    },
+    {
+      "id": "8e49f54fa8",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.14485476943782627,
+      "margin": 0.01960415174105401,
+      "actual": "abstencion"
+    },
+    {
+      "id": "8ee1fba59b",
+      "expected": "explicacion",
+      "nearest": "depuracion",
+      "domain": 0.18760159396543946,
+      "margin": 0.03590324783228582,
+      "actual": "abstencion"
+    },
+    {
+      "id": "dca12feca5",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.33924626868672536,
+      "margin": 0.07269510222739006,
+      "actual": "abstencion"
+    },
+    {
+      "id": "56a77e4533",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.14841082785072102,
+      "margin": 0.10222723224125363,
+      "actual": "abstencion"
+    },
+    {
+      "id": "305d991070",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.21470372853458616,
+      "margin": 0.1244452533180277,
+      "actual": "abstencion"
+    },
+    {
+      "id": "0ed24cb94e",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.2994496337955704,
+      "margin": 0.10508004965881168,
+      "actual": "abstencion"
+    },
+    {
+      "id": "621b041346",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.5521955756444057,
+      "margin": 0.05603570912477662,
+      "actual": "abstencion"
+    },
+    {
+      "id": "ddab144fdc",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.42720364479619494,
+      "margin": 0.0926834009172659,
+      "actual": "abstencion"
+    },
+    {
+      "id": "b7a9931ba0",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.5057826747357399,
+      "margin": 0.17713297543667106,
+      "actual": "explicacion"
+    },
+    {
+      "id": "a70bccf596",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.23720621062616654,
+      "margin": 0.17789088000752196,
+      "actual": "implementacion"
+    }
+  ],
+  "mimo_observed": [
+    {
+      "id": "mimo_code_005879",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.1955938597507988,
+      "margin": 0.0025565453834706098,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000556",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.08913074826536393,
+      "margin": 0.012196554862421105,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002790",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.22204341252580506,
+      "margin": 0.12715821065577881,
+      "actual": "explicacion"
+    },
+    {
+      "id": "mimo_code_000245",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.19174068719985765,
+      "margin": 0.042864147353339266,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003823",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.16162624515906643,
+      "margin": 0.021190003492024823,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003815",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.1495076901670066,
+      "margin": 0.051353628366740955,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005679",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.39667192116336447,
+      "margin": 0.08833017547419342,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001691",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.03374098764431688,
+      "margin": 0.016363718678605754,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004256",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.12810114221072355,
+      "margin": 0.044092420259184584,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003417",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.09552966066443219,
+      "margin": 0.03059652938097146,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001035",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.26793349114567816,
+      "margin": 0.13218137568922345,
+      "actual": "depuracion"
+    },
+    {
+      "id": "mimo_code_003789",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.17319236474530947,
+      "margin": 0.04063987668696323,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003545",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.1848015149765576,
+      "margin": 0.0017243774669047918,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_006232",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.3426617424893616,
+      "margin": 0.09758046989176561,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005299",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.3029019825567052,
+      "margin": 0.0793328703069952,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000171",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.24047697947073343,
+      "margin": 0.10982912066107609,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000169",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.17689275481598676,
+      "margin": 0.07191527988337676,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000482",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.12231020925148128,
+      "margin": 0.03106922132539003,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005172",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.2022371817275479,
+      "margin": 0.0246823035198539,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002288",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.04311721867255236,
+      "margin": 0.057998292355254666,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004219",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.3173332739076078,
+      "margin": 0.11751737494447018,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005450",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.0001250630394393215,
+      "margin": 0.032239035689831996,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000371",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.24464605302104114,
+      "margin": 0.07188503133958035,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005525",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.290159074350708,
+      "margin": 0.049852870259091686,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000933",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.07039697334092043,
+      "margin": 0.020170848451679158,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003579",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.07264196775954535,
+      "margin": 0.005576969907334028,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_006000",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.16433144963975216,
+      "margin": 0.012539610896170672,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002143",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.0960513156983323,
+      "margin": 0.04835115619470265,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003467",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.3127551363346007,
+      "margin": 0.02631587790177281,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002436",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.3553393152653746,
+      "margin": 0.09357338894993816,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004698",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.1965662362893007,
+      "margin": 0.006677338308615721,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_006164",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.23155391901392597,
+      "margin": 0.003729344828033221,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005011",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.15867865591014313,
+      "margin": 0.005127262577545144,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000656",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.076967255695368,
+      "margin": 0.03362335694867491,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002775",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.14763271829665436,
+      "margin": 0.18002615095726038,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004661",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.1604109843815329,
+      "margin": 0.057182122429280335,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003167",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": -0.02034653820731841,
+      "margin": 0.04199004793343386,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002563",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.30259039115694775,
+      "margin": 0.042038230102367624,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001075",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.17454229276414163,
+      "margin": 0.05829905969344262,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003125",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.0729537138523243,
+      "margin": 0.056225956215670225,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003100",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.15062924338035116,
+      "margin": 0.002204504146748276,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005464",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.13254871823522102,
+      "margin": 0.007301325867090647,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000550",
+      "expected": "depuracion",
+      "nearest": "pruebas",
+      "domain": 0.1335970973780708,
+      "margin": 0.05339728068407412,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003077",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.14017132614024247,
+      "margin": 0.06675788049870945,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004892",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.10324089842016193,
+      "margin": 0.050042813356022786,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004562",
+      "expected": "depuracion",
+      "nearest": "implementacion",
+      "domain": 0.07554010139623041,
+      "margin": 0.009414761056798171,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003561",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.1630232433505625,
+      "margin": 0.09891558595075539,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004056",
+      "expected": "depuracion",
+      "nearest": "depuracion",
+      "domain": 0.19429912687779805,
+      "margin": 0.04014766302755918,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000759",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.24332566127234911,
+      "margin": 0.021543043520655614,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002936",
+      "expected": "depuracion",
+      "nearest": "explicacion",
+      "domain": 0.307042259087428,
+      "margin": 0.07868463977423867,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001625",
+      "expected": "implementacion",
+      "nearest": "depuracion",
+      "domain": 0.21811872434956175,
+      "margin": 0.025008753609168766,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002248",
+      "expected": "implementacion",
+      "nearest": "depuracion",
+      "domain": 0.08513153490199477,
+      "margin": 0.05733237592809226,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003271",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.33705728959223735,
+      "margin": 0.061439082894082064,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002895",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.16133373856543287,
+      "margin": 0.03058944205249281,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005197",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.15473374170756743,
+      "margin": 0.07518300757055424,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004888",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.03327724285469558,
+      "margin": 0.028537146135115765,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001921",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.17485823472657364,
+      "margin": 0.002338976402555981,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001109",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.1937571388577809,
+      "margin": 0.2558709186502508,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_000829",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.1344737746250279,
+      "margin": 0.06595472441757544,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003990",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.17100402741804016,
+      "margin": 0.0014330508139157594,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002340",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.012593342050941314,
+      "margin": 0.11683640410130886,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005864",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.15266190523001388,
+      "margin": 0.0430709003661397,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000560",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.25473237008515826,
+      "margin": 0.009801074526201048,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004110",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.20131227704704685,
+      "margin": 0.012855726299834946,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002241",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.2654808148388947,
+      "margin": 0.10838092211981948,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002955",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.3869314365722162,
+      "margin": 0.08736161254363084,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005808",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.08402545946407025,
+      "margin": 0.06183070060759177,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002672",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.15773961987871077,
+      "margin": 0.09049688380767507,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001342",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.1853861798141645,
+      "margin": 0.11261225671629926,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002587",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.2316552644931561,
+      "margin": 0.006997774574231896,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002051",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.061136830810809895,
+      "margin": 0.09111226626787289,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002342",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.2958603054135733,
+      "margin": 0.11406951660374753,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005151",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.2123711462286132,
+      "margin": 0.13404866841952345,
+      "actual": "implementacion"
+    },
+    {
+      "id": "mimo_code_005167",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.12795694409692082,
+      "margin": 0.01677792622932872,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001444",
+      "expected": "implementacion",
+      "nearest": "depuracion",
+      "domain": 0.1437129158444287,
+      "margin": 0.012091645218083702,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005531",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.2384796053439025,
+      "margin": 0.02053169912416164,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000861",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.10840594314886137,
+      "margin": 0.014947034746993992,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003929",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.11789302986419997,
+      "margin": 0.02588852003232006,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001774",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.2188842569834737,
+      "margin": 0.022550274312413188,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004132",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.13791157345899918,
+      "margin": 0.008048913517691547,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004868",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.29751251580946464,
+      "margin": 0.09507026107943062,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004800",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.01665724852432071,
+      "margin": 0.03239205647082899,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004581",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.20215065789151399,
+      "margin": 0.06245322895400163,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002139",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.2639483242310043,
+      "margin": 0.006427073760690183,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000524",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": -0.0156144811390998,
+      "margin": 0.008492059261142715,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005064",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.15715050667786723,
+      "margin": 0.01691627596657086,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001958",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.23231410864943314,
+      "margin": 0.10275452819113967,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005420",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.11424289130710374,
+      "margin": 0.030397432068340557,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000878",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.22207089980898986,
+      "margin": 0.019352456376588112,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002457",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.01527759485574609,
+      "margin": 0.030385847325396675,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003740",
+      "expected": "implementacion",
+      "nearest": "depuracion",
+      "domain": 0.2559112825541149,
+      "margin": 0.01889280851816333,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001339",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.12195676726055166,
+      "margin": 0.11782650230633207,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002453",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.15664526182122318,
+      "margin": 0.10057402980037977,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003513",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.10089690373941906,
+      "margin": 0.029963598743827535,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005013",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.1724793294035396,
+      "margin": 0.04427003268476426,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004454",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.12068274657917671,
+      "margin": 0.02279348917086582,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003828",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.34985341115442503,
+      "margin": 0.03196727923207632,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004361",
+      "expected": "implementacion",
+      "nearest": "implementacion",
+      "domain": 0.2884391454395993,
+      "margin": 0.05632392889085658,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005558",
+      "expected": "implementacion",
+      "nearest": "explicacion",
+      "domain": 0.1897582188672965,
+      "margin": 0.10219233637972103,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001228",
+      "expected": "implementacion",
+      "nearest": "pruebas",
+      "domain": 0.0337512854413895,
+      "margin": 0.15514255555423395,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001986",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.05116765924078237,
+      "margin": 0.10457566271863117,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000749",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.05881332321179533,
+      "margin": 0.13211663811392205,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004781",
+      "expected": "pruebas",
+      "nearest": "explicacion",
+      "domain": 0.1271009285544763,
+      "margin": 0.00766751760763551,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001088",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.024098658206977985,
+      "margin": 0.04855266129250435,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003962",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": -0.051604802993166166,
+      "margin": 0.11482227583767396,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001840",
+      "expected": "pruebas",
+      "nearest": "explicacion",
+      "domain": 0.18744064829806883,
+      "margin": 0.006025176359888418,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000036",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.3061536038775875,
+      "margin": 0.1541368693522236,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_001951",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.056805741994764236,
+      "margin": 0.02411660608494287,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003542",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.2722675208598578,
+      "margin": 0.04567752815871029,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004925",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.19377742569146994,
+      "margin": 0.09106651110540176,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000241",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.3698459136115231,
+      "margin": 0.09456394509224708,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000362",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.05533205859352924,
+      "margin": 0.032400658864961684,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002124",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.10402016695842686,
+      "margin": 0.05944788947673252,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002673",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.0267629677890574,
+      "margin": 0.1173928895680656,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004262",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.03785982469171312,
+      "margin": 0.05706874965896053,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000932",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": -0.01520526779692577,
+      "margin": 0.06345769677694779,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000816",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.3126984572349549,
+      "margin": 0.034562998231454034,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004701",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.21967054744768438,
+      "margin": 0.18052114360283378,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_005437",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.1387037712007343,
+      "margin": 0.16764704350992599,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001873",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.187329375516938,
+      "margin": 0.13702358207782722,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_001426",
+      "expected": "pruebas",
+      "nearest": "explicacion",
+      "domain": 0.0712977878343416,
+      "margin": 0.006563605615179879,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004513",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.09909544751264332,
+      "margin": 0.16652879985078806,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003286",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.033819214650568474,
+      "margin": 0.061512594560356626,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005825",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.16032359752859793,
+      "margin": 0.13293816699231698,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_004432",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.08674778952584483,
+      "margin": 0.11462082497621473,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001547",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.1319849889969279,
+      "margin": 0.01578888081289992,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004532",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.07010070919600198,
+      "margin": 0.09753574107362983,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003655",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.010756324475645451,
+      "margin": 0.011218446614401856,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004477",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.0596654356926003,
+      "margin": 0.14275841047941928,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001396",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.1923519873980304,
+      "margin": 0.03017280948358747,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004494",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.054845156241821846,
+      "margin": 0.004367059163733589,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000427",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.0700935578184102,
+      "margin": 0.10253661331229036,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001164",
+      "expected": "pruebas",
+      "nearest": "depuracion",
+      "domain": 0.23706307958299033,
+      "margin": 0.034271120666616084,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000579",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.3033684384773104,
+      "margin": 0.10493356301086165,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002126",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.38799195611735815,
+      "margin": 0.17879286163705432,
+      "actual": "implementacion"
+    },
+    {
+      "id": "mimo_code_001305",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.06704280668787066,
+      "margin": 0.13838192798342686,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003749",
+      "expected": "pruebas",
+      "nearest": "explicacion",
+      "domain": 0.1288409561209546,
+      "margin": 0.03342858390184367,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003248",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.12695811303424354,
+      "margin": 0.033683752697691804,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003683",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.08857069869741996,
+      "margin": 0.06026712288546365,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000671",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.06681090440427873,
+      "margin": 0.1152689109220052,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004942",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.16354666104437526,
+      "margin": 0.10036662608251412,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002815",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.10246593875652782,
+      "margin": 0.0590872981554067,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003183",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.0990945616459844,
+      "margin": 0.1438294843815613,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004658",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.04380166178560685,
+      "margin": 0.010222449575593595,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_006199",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.13647365084692498,
+      "margin": 0.09804446385218535,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003607",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.20363514635868118,
+      "margin": 0.22011865511090561,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_003452",
+      "expected": "pruebas",
+      "nearest": "implementacion",
+      "domain": 0.19727433113460996,
+      "margin": 0.06365164366152504,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000512",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.11997265340419339,
+      "margin": 0.1010564069181199,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002721",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.17640733271065312,
+      "margin": 0.1359857784557954,
+      "actual": "pruebas"
+    },
+    {
+      "id": "mimo_code_000063",
+      "expected": "pruebas",
+      "nearest": "pruebas",
+      "domain": 0.12057511914421004,
+      "margin": 0.032581441417721235,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003953",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.23647663829220433,
+      "margin": 0.11119388109304507,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004618",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.12466499485813265,
+      "margin": 0.05596814251443705,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003310",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.16580828506856737,
+      "margin": 0.041740363544986114,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000755",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.009575545352504156,
+      "margin": 0.052126962717858105,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_006123",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.03060485774723698,
+      "margin": 0.08130714849175424,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005753",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.11800375840594335,
+      "margin": 0.06028205347477866,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000801",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.07971467598063375,
+      "margin": 0.027893273261293317,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003977",
+      "expected": "explicacion",
+      "nearest": "depuracion",
+      "domain": 0.008822328029432669,
+      "margin": 0.021465023023232555,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003540",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": -0.014474284360960876,
+      "margin": 0.018294051802053346,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005068",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.06076888486354015,
+      "margin": 0.0319215976042897,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000132",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.0396001170330435,
+      "margin": 0.0005946769793165885,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000974",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.10481269081756106,
+      "margin": 0.038651042040291794,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001778",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.2292918489570151,
+      "margin": 0.10671428831569585,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002501",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.1555277207559269,
+      "margin": 0.13514928408287374,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000197",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.0876256674733013,
+      "margin": 0.01120212304009749,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004411",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.06970613273516801,
+      "margin": 0.11126338677339376,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003551",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.1858859760727425,
+      "margin": 0.08203166708693921,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002022",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.1667166491955009,
+      "margin": 0.006915640881972607,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000030",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.10009526265028701,
+      "margin": 0.12074241318721668,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000222",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.21073785748983798,
+      "margin": 0.0194430471769651,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004669",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.23264274049007416,
+      "margin": 0.07465298640630869,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001140",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.01280038414285678,
+      "margin": 0.0570912434100076,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002789",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.09130554356448906,
+      "margin": 0.0012838477600839449,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001507",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": -0.022984021078934713,
+      "margin": 0.029497482588118795,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004384",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": -0.04791237510187957,
+      "margin": 0.017057272276017443,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_000140",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.08634851544625793,
+      "margin": 0.0007363721374419319,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004731",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.14387867538046206,
+      "margin": 0.021395819689664197,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001791",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.025130786021189122,
+      "margin": 0.09982823246144895,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002564",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.14127345977710176,
+      "margin": 0.15252474817407985,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004095",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.11327633788732305,
+      "margin": 0.0022000207049009957,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001913",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.09732827533906319,
+      "margin": 0.15773572280100456,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005826",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": -0.0034199202802102646,
+      "margin": 0.009333709069145546,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003112",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.22130639360885251,
+      "margin": 0.07747083820689726,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004608",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.14514689625373878,
+      "margin": 0.09124548544411937,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001922",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.0888402681919071,
+      "margin": 0.053570500122174625,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003462",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.4405589901538058,
+      "margin": 0.1308041538427248,
+      "actual": "explicacion"
+    },
+    {
+      "id": "mimo_code_001500",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.15225299599900022,
+      "margin": 0.01686472028138597,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002165",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.18234693212403758,
+      "margin": 0.10575064444345605,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002828",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": -0.03853471694455973,
+      "margin": 0.0008092857160160172,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003567",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.019967874030773047,
+      "margin": 0.10428885947007294,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004221",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.1281114054106619,
+      "margin": 0.09970184273968408,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_001087",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.21169300742321884,
+      "margin": 0.0180562407086301,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005763",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.0478834163419829,
+      "margin": 0.043476526571717466,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005515",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.1355610464141941,
+      "margin": 0.03240806398624596,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_003309",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.17042571686898633,
+      "margin": 0.09870464886113295,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_002928",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.04107277965041556,
+      "margin": 0.014718902499156528,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004825",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.05421922981128424,
+      "margin": 0.16913853788775807,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_005581",
+      "expected": "explicacion",
+      "nearest": "pruebas",
+      "domain": 0.04339883399260325,
+      "margin": 0.006882389344297191,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_004932",
+      "expected": "explicacion",
+      "nearest": "implementacion",
+      "domain": 0.010465471916158653,
+      "margin": 0.026015360222086614,
+      "actual": "abstencion"
+    },
+    {
+      "id": "mimo_code_006176",
+      "expected": "explicacion",
+      "nearest": "explicacion",
+      "domain": 0.051492122933382456,
+      "margin": 0.08343550071578204,
+      "actual": "abstencion"
+    }
+  ],
+  "general_observed": {
+    "es-ES/weather_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/alarm_set": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/music_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/datetime_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/calendar_set": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/calendar_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/play_music": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/cooking_recipe": {
+      "total": 25,
+      "decisiones": 1
+    },
+    "en-US/weather_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/alarm_set": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/music_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/datetime_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/calendar_set": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/calendar_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/play_music": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/cooking_recipe": {
+      "total": 25,
+      "decisiones": 0
+    }
+  },
+  "general_mimo_observed": {
+    "es-ES/lists_remove": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/lists_remove": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/news_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/news_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "es-ES/transport_query": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/transport_query": {
+      "total": 25,
+      "decisiones": 1
+    },
+    "es-ES/iot_coffee": {
+      "total": 25,
+      "decisiones": 0
+    },
+    "en-US/iot_coffee": {
+      "total": 25,
+      "decisiones": 0
+    }
+  },
+  "metadata": {
+    "semilla": 46,
+    "ids_por_intencion": {
+      "weather_query": [
+        "1842",
+        "5464",
+        "1405",
+        "3773",
+        "6459"
+      ],
+      "alarm_set": [
+        "3156",
+        "7472",
+        "6837",
+        "1772",
+        "1721"
+      ],
+      "music_query": [
+        "1495",
+        "3655",
+        "137",
+        "1178",
+        "1893"
+      ],
+      "datetime_query": [
+        "5677",
+        "3957",
+        "5486",
+        "4193",
+        "1851"
+      ],
+      "calendar_set": [
+        "7848",
+        "8922",
+        "8173",
+        "7706",
+        "7176"
+      ],
+      "calendar_query": [
+        "8790",
+        "8760",
+        "6976",
+        "8724",
+        "9163"
+      ],
+      "play_music": [
+        "1887",
+        "5076",
+        "2968",
+        "4002",
+        "5852"
+      ],
+      "cooking_recipe": [
+        "10180",
+        "9992",
+        "9960",
+        "10111",
+        "10062"
+      ]
+    }
+  }
+}
