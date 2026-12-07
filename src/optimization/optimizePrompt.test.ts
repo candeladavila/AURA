@@ -103,6 +103,32 @@ describe("optimizePrompt (HU05-T03)", () => {
     });
   });
 
+  it.each([
+    ["un bloque <pre>", "<pre>\nprimera linea  \n\n\nsegunda linea\n</pre>"],
+    ["un bloque <script> con sangría", "   <script>\nconst a = 1;  \n\n\n</script>"],
+    ["un comentario HTML", "<!--\nnota  \n\n\nfin -->"],
+    ["una instrucción de procesamiento", "<?php\necho 1;  \n\n\n?>"],
+    ["una declaración", "<!DOCTYPE html>\ntexto  \n\n\nmás"],
+    ["una sección CDATA", "<![CDATA[\ndato  \n\n\n]]>"],
+    ["una etiqueta de bloque", "<div>\ntexto  \n\n\nmás\n</div>"],
+    ["una etiqueta de cierre", "</section>\ntexto  \n\n\nmás"],
+    ["otra etiqueta completa sola en su línea", "<mi-componente class=\"a\">\ntexto  \n\n\nmás"],
+  ])("devuelve sin cambios todo el prompt si contiene %s", async (_case, html) => {
+    const prompt = masked(`Explica esto.  \n\n\nRevisa:\n\n${html}`);
+
+    expect(await optimizePrompt({ prompt, pair }, counterFor)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe",
+    });
+  });
+
+  it("sigue optimizando la prosa que empieza por un marcador de secreto", async () => {
+    const prompt = masked("<SECRET_1> es la clave.  \n\n\nNo la compartas.");
+
+    const result = await optimizePrompt({ prompt, pair }, counterFor);
+
+    expect(result.optimized).toBe("<SECRET_1> es la clave.\n\nNo la compartas.");
+  });
+
   it.each<[string, CounterFor]>([
     ["no hay contador para la pareja", () => undefined],
     ["el contador falla", () => ({ ...byCharacter, count: async () => { throw new Error("fallo del contador"); } })],
