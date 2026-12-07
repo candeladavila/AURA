@@ -810,3 +810,18 @@ it("HU05-T05: comunica a la webview el aviso O-01 si el optimizador falla", asyn
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain("Fallo interno");
   provider.assertNoPendingInterceptors();
 });
+
+it("HU05-T05: si la pareja manual no está disponible, no llama al optimizador", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const optimize = vi.fn();
+
+  await view.handleConversationMessage({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" }, {
+    ...conversationDeps([{ ...simulated, status: "invalid" }]), history, chatId: chat.id, postMessage, optimize,
+  });
+
+  expect(postedTypes(postMessage)).toContain("unavailable");
+  expect(optimize).not.toHaveBeenCalled();
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
+});
