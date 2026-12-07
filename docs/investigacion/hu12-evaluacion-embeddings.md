@@ -295,6 +295,8 @@ Se compararán, en los mismos datos, KNN con `K=3`, `5` y `7`. Cada vecino votar
 
 La muestra externa `test` y MASSIVE, ya observadas, solo se usarán como diagnóstico. Comparar varias opciones sobre la misma calibración también introduce ajuste: aunque alguna alcance los objetivos en esos datos, hará falta una evaluación nueva y separada antes de darla por validada.
 
+Con [el prototipo](../prototipos/hu12-knn-varios-vecinos.py), ninguna de las tres opciones obtuvo umbrales válidos en calibración. Por tanto, las tres se abstienen en las muestras de diagnóstico; no hay precisión entre decisiones calculable. Las puntuaciones y los identificadores, sin textos, están en los [resultados](hu12-exploracion-knn-varios-vecinos.json).
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
