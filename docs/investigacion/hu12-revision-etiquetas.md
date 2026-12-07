@@ -47,4 +47,4 @@ Para cada consulta, elegir una sola opción: **depuracion**, **implementacion**,
 | R39 | Implement a timeout for a request using an abort signal. | implementacion | |
 | R40 | ¿Para qué se usa un archivo de migración de base de datos? | explicacion | |
 
-Las etiquetas se fijaron antes de ejecutar la [evaluación exploratoria](hu12-evaluacion-embeddings.md#evaluación-exploratoria-con-etiquetas-del-autor). Tras ejecutarla se detectó que R13 coincidía con una referencia; se informa también del resultado sin ese caso. No usar este conjunto para ajustar referencias o umbrales como si aún estuviera reservado.
+Las etiquetas se fijaron antes de ejecutar la [evaluación exploratoria](hu12-evaluacion-etiquetas-exploratorias.json). Tras ejecutarla se detectó que R13 coincidía con una referencia. No usar este conjunto para ajustar referencias o umbrales como si aún estuviera reservado.

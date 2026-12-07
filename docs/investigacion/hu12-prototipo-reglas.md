@@ -19,4 +19,4 @@ Entre los fallos, «El programa falla al iniciar» se abstiene porque `programa`
 - Elegir los umbrales de cada nivel a partir de calibración y verificar después el resultado en el conjunto final. Una similitud o puntuación del modelo no es, por sí sola, una probabilidad calibrada.
 - Evaluar también abstenciones, empate y ausencia de proveedor apto. Si ningún nivel decide con la confianza establecida, el contrato de HU07/HU12 devuelve la pareja manual.
 
-El [ADR-006](../adr/006-enrutador-multinivel.md) sigue **Propuesto**: este ensayo no usa embeddings y no mide calidad, latencia ni tamaño de un modelo candidato. No permite elegirlo ni aceptar el ADR.
+Este ensayo de reglas no usa embeddings ni mide calidad, latencia o tamaño del modelo. La [evaluación de embeddings](hu12-evaluacion-embeddings.md) recoge las mediciones utilizadas para elegir el modelo de diseño en el [ADR-006](../adr/006-enrutador-multinivel.md).
