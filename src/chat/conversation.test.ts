@@ -48,7 +48,7 @@ it("presenta el error del proveedor sin añadir una respuesta exitosa al chat", 
   const result: unknown = await run({
     history, chatId: chat.id, text: "Hola", model: "modelo-simulado",
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
-    credentials: { getApiKey: async () => "clave-ficticia" },
+    readChatApiKeys: async () => new Map([["simulado", "clave-ficticia"]]),
   });
 
   expect(result).toEqual({ ok: false, message: "El proveedor no devolvió una respuesta válida." });
@@ -83,7 +83,7 @@ it("envía el prompt enmascarado y conserva la respuesta en el chat", async () =
   const result = await conversation.sendConversation({
     history, chatId: chat.id, text: `AWS=${fakeSecret}`, model: "modelo-simulado",
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
-    credentials: { getApiKey: async () => "clave-ficticia" },
+    readChatApiKeys: async () => new Map([["simulado", "clave-ficticia"]]),
   });
   expect(result).toEqual({ ok: true, reply: "Respuesta simulada" });
   expect((await history.getMessagesForDisplay(chat.id)).map(({ role, content }) => ({ role, content })))
@@ -112,7 +112,7 @@ it("muestra restaurado el marcador de la respuesta correspondiente a la petició
   const result = await conversation.sendConversation({
     history, chatId: chat.id, text: `AWS=${fakeSecret}`, model: "modelo-simulado",
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
-    credentials: { getApiKey: async () => "clave-ficticia" },
+    readChatApiKeys: async () => new Map([["simulado", "clave-ficticia"]]),
   });
   expect(result).toEqual({ ok: true, reply: `AWS=${fakeSecret}` });
   expect(JSON.stringify(history.getMaskedMessages(chat.id))).not.toContain(fakeSecret);
@@ -142,7 +142,7 @@ it("mantiene oculta la API Key aunque el proveedor devuelva el marcador correspo
   const result = await conversation.sendConversation({
     history, chatId: chat.id, text: `AWS=${key}`, model: "modelo-simulado",
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
-    credentials: { getApiKey: async () => key },
+    readChatApiKeys: async () => new Map([["simulado", key]]),
   });
   expect(result).toEqual({ ok: true, reply: "AWS=<SECRET_API_KEY>" });
   agent.assertNoPendingInterceptors();
@@ -171,7 +171,7 @@ it("elimina la clave sin patrón del historial SQLite antes de guardar el prompt
   const result = await conversation.sendConversation({
     history, chatId: chat.id, text, model: "modelo",
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
-    credentials: { getApiKey: async () => key },
+    readChatApiKeys: async () => new Map([["simulado", key]]),
   });
 
   expect(result).toEqual({ ok: true, reply: "Revisa <SECRET_API_KEY>" });
@@ -202,7 +202,7 @@ it("conserva la ubicación original de otra detección tras la clave del proveed
   const result = await conversation.sendConversation({
     history, chatId: chat.id, text, model: "modelo",
     provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
-    credentials: { getApiKey: async () => key },
+    readChatApiKeys: async () => new Map([["simulado", key]]),
     onReport: (value) => { report = value; },
   });
 

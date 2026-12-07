@@ -20,10 +20,10 @@ function isRequestMapping(mapping: unknown): mapping is RequestMapping {
 export class SecretMapStore {
   constructor(private readonly storage: Pick<SecretStorage, "get" | "store" | "delete">) {}
 
-  async maskPrompt(chatId: string, text: string, apiKey?: string) {
+  async maskPrompt(chatId: string, text: string, apiKeys?: Iterable<string>) {
     const mappings = await this.read(chatId);
     const knownValues = Array.from(mappings.values()).flatMap((mapping) => [...mapping.values()]);
-    const { requestId, content, mapping, detections } = maskRequest(text, knownValues, apiKey);
+    const { requestId, content, mapping, detections } = maskRequest(text, knownValues, apiKeys);
     // Conserva también las peticiones sin secretos para distinguirlas de un mapeo borrado.
     mappings.set(requestId, mapping);
     await this.write(chatId, mappings);
