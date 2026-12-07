@@ -33,7 +33,7 @@ it("HU05-T05: muestra el aviso O-01 junto a la respuesta", async () => {
   page.receive({ type: "reply", text: "Respuesta", notice });
 
   expect(page.messages().map((element) => [element.className, element.textContent])).toEqual([
-    ["notice", notice],
+    ["optimization-notice", notice],
     ["assistant", "Respuesta"],
   ]);
 });

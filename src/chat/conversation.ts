@@ -1,5 +1,5 @@
-import { hideApiKey, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
-import { optimizePrompt, type CounterFor, type OptimizationResult } from "../optimization/optimizePrompt";
+import { hideApiKey, type DetectionMetadata } from "../masking/mask-secrets";
+import { optimizePrompt, type CounterFor, type OptimizationInput, type OptimizationResult } from "../optimization/optimizePrompt";
 import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
@@ -10,13 +10,13 @@ export const OPTIMIZATION_FAILED_NOTICE = "No se pudo optimizar el prompt; se ha
 
 /** Optimiza para la pareja del envío. Un fallo nunca impide el envío: se envía el original enmascarado. */
 async function optimizeSafely(
-  options: { provider: { id: string }; model: string; optimize?: typeof optimizePrompt; counterFor?: CounterFor },
-  prompt: MaskedText,
+  input: OptimizationInput,
+  optimize: typeof optimizePrompt = optimizePrompt,
+  counterFor: CounterFor = tokenCounterFor,
 ): Promise<OptimizationResult> {
-  const optimize = options.optimize ?? optimizePrompt;
-  const pair = { providerId: options.provider.id, model: options.model };
+  const { prompt } = input;
   try {
-    return await optimize({ prompt, pair }, options.counterFor ?? tokenCounterFor);
+    return await optimize(input, counterFor);
   } catch {
     return { status: "failed", original: prompt, optimized: prompt };
   }
@@ -50,7 +50,8 @@ export async function sendConversation(options: {
   const redactedText = hideApiKey(options.text, apiKey);
   const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKey);
   await options.onPrepared?.(prompt, redactedText);
-  const optimization = await optimizeSafely(options, prompt.content);
+  const pair = { providerId: options.provider.id, model: options.model };
+  const optimization = await optimizeSafely({ prompt: prompt.content, pair }, options.optimize, options.counterFor);
   await options.history.saveOptimization(options.chatId, prompt.requestId,
     optimization.status === "optimized" ? optimization.optimized : undefined);
   let reply: string;

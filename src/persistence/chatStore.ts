@@ -22,7 +22,7 @@ export interface Message {
   content: MaskedText;
   createdAt: Date;
   requestId?: string;
-  /** Prompt optimizado y enmascarado que se envió (HU05-T05). Solo existe si el mensaje se optimizó (`optimized` = 1). */
+  /** Prompt optimizado y enmascarado del último envío o reintento (HU05-T05). Solo existe si el mensaje se optimizó (`optimized` = 1). */
   optimizedContent?: MaskedText;
 }
 
@@ -95,6 +95,8 @@ export class ChatStore {
     }
     if (!columns.some(([, name]) => name === "optimized_content")) {
       db.run("ALTER TABLE messages ADD COLUMN optimized_content TEXT");
+    }
+    if (!columns.some(([, name]) => name === "optimized")) {
       db.run("ALTER TABLE messages ADD COLUMN optimized INTEGER NOT NULL DEFAULT 0 CHECK (optimized IN (0, 1))");
     }
     return new ChatStore(db, filePath, options.now ?? Date.now);
