@@ -205,6 +205,17 @@ También se exploró un margen diferente para cada categoría predicha, eligiend
 
 El criterio por categoría se diseñó después de observar las evaluaciones anteriores, y la calibración v4 y las etiquetas tienen las limitaciones ya descritas. Los resultados se obtuvieron mediante el prototipo `5569012` de la rama local experimental. El aumento de cobertura al relajar filtros no justifica sacrificar la precisión acordada: se necesita mejorar el método y evaluarlo con una muestra nueva, separada y revisada independientemente.
 
+## Otros modelos sobre los ejemplos exploratorios
+
+Se ejecutaron DistilUSE y E5 con el prototipo Python `17d08b6`, sus referencias y los umbrales de margen v4 ya fijados, sin reajustar con estas consultas. Se excluyó R13 por coincidir con una referencia. La comparación se realiza después de observar los resultados de MiniLM: no es una prueba independiente ni permite elegir el mejor modelo para uso real.
+
+| Modelo | Decisiones correctas / tomadas | Precisión observada | Conocidas con decisión / 31 | Casos que debían abstenerse clasificados |
+| :--- | :--- | :--- | :--- | :--- |
+| DistilUSE, margen v4 | 11/13 | 84,62 % | 12/31 (38,71 %) | 1/8 |
+| E5, margen v4 | 18/23 | 78,26 % | 20/31 (64,52 %) | 3/8 |
+
+En esta muestra ambos superan la cobertura mínima, pero incumplen el objetivo de precisión del 95 %. DistilUSE tomó al menos una decisión para cada categoría; E5 también. Estas cifras no son directamente comparables con el filtro combinado de MiniLM como si fueran el mismo método. Los [resultados completos](hu12-evaluacion-otros-candidatos-39.json) registran etiquetas, puntuaciones y revisiones sin copiar los textos. No se ha medido el consumo de estos candidatos en el anfitrión de VS Code con el tokenizador alternativo.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
