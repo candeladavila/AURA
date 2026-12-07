@@ -218,6 +218,58 @@ describe.each(providers)("$name", (provider) => {
   });
 });
 
+describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso crítico)", (provider) => {
+  it("tras alta, cambio de clave rechazado, envío, fallo y prueba de conexión, la clave solo viaja en su cabecera a su proveedor", async () => {
+    const outcomes: unknown[] = [];
+    const record = async (run: () => Promise<unknown>) => {
+      outcomes.push(await run().catch((error: unknown) => error));
+    };
+
+    const chat = await addAndOpenChat(provider);
+    answer(provider.models.origin, provider.models.path, "GET", provider.rejected.status, provider.rejected.body);
+    await record(() => service.updateApiKey(provider.id, provider.key.slice(0, -4) + "zzzz"));
+    // El usuario pega por error la clave del proveedor en el prompt.
+    answer(provider.chat.origin, provider.chat.path, "POST", 200, provider.reply("Respuesta simulada"));
+    await record(() => send(provider, chat, `Mi clave es ${provider.key}, ¿por qué no funciona?`));
+    answer(provider.chat.origin, provider.chat.path, "POST", 500, { error: { message: `fallo con ${provider.key}` } });
+    await record(() => send(provider, chat, "Otra pregunta"));
+    failNetwork(provider.models.origin, provider.models.path, "GET");
+    await record(() => service.testConnection(provider.id));
+    await record(() => service.listProviders());
+    outcomes.push(await history.getMessagesForDisplay(chat.id));
+    await deactivate();
+
+    const leaks: Record<string, string> = {
+      "resultados, errores y listados": JSON.stringify(outcomes, (_name, value: unknown) =>
+        value instanceof Error ? { ...value, errorName: value.name, errorMessage: value.message } : value),
+      logs: logs.flatMap(({ mock }) => mock.calls).map((args) =>
+        formatWithOptions({ depth: null, maxStringLength: null, showHidden: true }, ...args)).join("\n"),
+      globalState: JSON.stringify([...stateEntries]),
+      "cuerpos enviados": sent.map(({ body }) => body).join("\n"),
+      "historial en disco": (await import("node:fs/promises").then(({ readFile }) =>
+        readFile(join(directory, "aura.sqlite")))).toString("latin1"),
+    };
+    for (const [place, text] of Object.entries(leaks)) {
+      expect(text.includes(provider.key), `Clave de ${provider.name} presente en ${place}`).toBe(false);
+    }
+
+    const withKey = sent.filter(({ headers }) => Object.values(headers).some((value) => value.includes(provider.key)));
+    expect(withKey.length, `Ninguna petición de ${provider.name} llevó su clave`).toBeGreaterThan(0);
+    for (const request of sent) {
+      const authHeaders = Object.fromEntries(Object.entries(request.headers).filter(([name]) => AUTH_HEADERS.includes(name)));
+      const carriesKey = Object.values(authHeaders).some((value) => value.includes(provider.key));
+      if (!carriesKey) continue;
+      expect([provider.models.origin, provider.chat.origin], `Clave de ${provider.name} enviada a otro servidor`)
+        .toContain(request.origin);
+      const expected = request.path === provider.models.path
+        ? connectivityAuth(provider, provider.key)
+        : provider.auth(provider.key);
+      const expectedAuth = Object.fromEntries(Object.entries(expected).filter(([name]) => AUTH_HEADERS.includes(name)));
+      expect(authHeaders, `Cabeceras de autenticación de ${provider.name}`).toEqual(expectedAuth);
+    }
+  });
+});
+
 // Clave de AWS inventada que el usuario pega en el prompt; el enmascarado la sustituye por un marcador.
 const AWS_KEY = "AKIA" + "FICTICIO00000001";
 
