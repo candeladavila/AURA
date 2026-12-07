@@ -860,3 +860,57 @@ it("HU05-T04: manda antes de la respuesta la comparación con el original y el o
     .not.toContain(fakeSecret);
   provider.assertNoPendingInterceptors();
 });
+
+it("HU05-T04: indica en la comparación que el prompt no se optimizó, si no hubo cambios o el optimizador falló", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+      .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  }
+  const unchanged = async ({ prompt }: { prompt: string }) =>
+    ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" }) as OptimizationResult;
+  const failing = async (): Promise<OptimizationResult> => { throw new Error("Fallo interno"); };
+
+  for (const [text, optimize] of [["Hola", unchanged], ["Adiós", failing]] as const) {
+    await view.handleConversationMessage({ type: "send", text, providerId: "simulado", model: "modelo-simulado" }, {
+      ...conversationDeps([simulated]), history, chatId: chat.id, postMessage, optimize,
+    });
+  }
+
+  const comparisons = postMessage.mock.calls.map(([message]) => message)
+    .filter((message) => (message as { type: string }).type === "comparison");
+  expect(comparisons).toEqual([{ type: "comparison", original: "Hola" }, { type: "comparison", original: "Adiós" }]);
+  provider.assertNoPendingInterceptors();
+});
+
+it("HU05-T04: al reintentar compara con la última optimización y no compara un envío fallido o no disponible", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  let calls = 0;
+  const optimize = async ({ prompt }: { prompt: string }) => {
+    calls += 1;
+    return calls === 1
+      ? ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter" }) as OptimizationResult
+      : optimizeSpaces({ prompt });
+  };
+  await view.openConversation({
+    ...conversationDeps([simulated, { ...simulated, id: "otro", name: "Otro", status: "invalid" }],
+      { ...endpoints, otro: "https://otro.invalid/chat" }),
+    history, webview, optimize,
+  });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" }).reply(503, {});
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" })
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+
+  await receive({ type: "send", text: "Revisa   esto", providerId: "simulado", model: "modelo-simulado" });
+  await receive({ type: "retry", providerId: "otro", model: "modelo-simulado" });
+  expect(postedTypes(postMessage)).not.toContain("comparison");
+  await receive({ type: "retry", providerId: "simulado", model: "modelo-simulado" });
+
+  const comparisons = postMessage.mock.calls.map(([message]) => message)
+    .filter((message) => (message as { type: string }).type === "comparison");
+  expect(comparisons).toEqual([{ type: "comparison", original: "Revisa   esto", optimized: "Revisa esto" }]);
+  provider.assertNoPendingInterceptors();
+});
