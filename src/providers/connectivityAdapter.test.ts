@@ -21,7 +21,7 @@ async function checkWithoutLeaks(run: () => Promise<ConnectionResult>): Promise<
 
 describe("contrato entre la comprobación de conectividad (HU09-T05) y el servicio de proveedores (HU09-T03)", () => {
   it("solo declara comprobables los proveedores con dirección de comprobación conocida", () => {
-    expect(checkableProviders).toEqual(["openai"]);
+    expect(checkableProviders).toEqual(["openai", "groq", "deepseek", "anthropic", "gemini"]);
   });
 
   it("comprueba OpenAI contra su listado de modelos con la clave como Bearer", async () => {
@@ -36,11 +36,96 @@ describe("contrato entre la comprobación de conectividad (HU09-T05) y el servic
     );
   });
 
+  it("comprueba Groq contra su listado de modelos con la clave como Bearer", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const result = await checkWithoutLeaks(() => createConnectionChecker()("groq", fakeKey));
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      new URL("https://api.groq.com/openai/v1/models"),
+      expect.objectContaining({ redirect: "error", headers: { Authorization: `Bearer ${fakeKey}` } }),
+    );
+  });
+
+  it("comprueba DeepSeek contra su listado de modelos con la clave como Bearer", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const result = await checkWithoutLeaks(() => createConnectionChecker()("deepseek", fakeKey));
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      new URL("https://api.deepseek.com/models"),
+      expect.objectContaining({ redirect: "error", headers: { Authorization: `Bearer ${fakeKey}` } }),
+    );
+  });
+
+  it("comprueba Anthropic con su clave y versión de API", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const result = await checkWithoutLeaks(() => createConnectionChecker()("anthropic", fakeKey));
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      new URL("https://api.anthropic.com/v1/models"),
+      expect.objectContaining({ redirect: "error", headers: { "x-api-key": fakeKey, "anthropic-version": "2023-06-01" } }),
+    );
+  });
+
+  it("comprueba Gemini con la clave en su cabecera, sin incluirla en la URL", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const result = await checkWithoutLeaks(() => createConnectionChecker()("gemini", fakeKey));
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      new URL("https://generativelanguage.googleapis.com/v1beta/models"),
+      expect.objectContaining({ redirect: "error", headers: { "x-goog-api-key": fakeKey } }),
+    );
+  });
+
   it.each([401, 403])("traduce el rechazo de la clave (HTTP %i) a invalid-key", async (status) => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(fakeKey, { status }));
 
     expect(await checkWithoutLeaks(() => createConnectionChecker()("openai", fakeKey)))
       .toEqual({ ok: false, reason: "invalid-key" });
+  });
+
+  it("reconoce una clave de Gemini inválida cuando devuelve HTTP 400 con API_KEY_INVALID", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({
+      error: { message: fakeKey, details: [{ reason: "API_KEY_INVALID" }] },
+    }), { status: 400 }));
+
+    expect(await checkWithoutLeaks(() => createConnectionChecker()("gemini", fakeKey)))
+      .toEqual({ ok: false, reason: "invalid-key" });
+  });
+
+  it.each(["openai", "anthropic", "gemini", "groq", "deepseek"])(
+    "distingue errores de autenticación, proveedor y red sin revelar la clave para %s",
+    async (providerId) => {
+      const fetchMock = vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(fakeKey, { status: 401 }))
+        .mockResolvedValueOnce(new Response(fakeKey, { status: 403 }))
+        .mockResolvedValueOnce(new Response(fakeKey, { status: 503 }))
+        .mockRejectedValueOnce(new Error(fakeKey));
+      const check = createConnectionChecker();
+
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "invalid-key" });
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "invalid-key" });
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "provider-error" });
+      expect(await checkWithoutLeaks(() => check(providerId, fakeKey))).toEqual({ ok: false, reason: "network" });
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    },
+  );
+
+  it.each([
+    JSON.stringify({ error: { details: [{ reason: "OTHER_ERROR" }], message: fakeKey } }),
+    fakeKey,
+  ])("no confunde otros errores 400 de Gemini con una clave inválida", async (body) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(body, { status: 400 }));
+
+    expect(await checkWithoutLeaks(() => createConnectionChecker()("gemini", fakeKey)))
+      .toEqual({ ok: false, reason: "provider-error" });
   });
 
   it("traduce un error del proveedor (HTTP 503) a provider-error", async () => {
@@ -104,7 +189,7 @@ describe("contrato entre la comprobación de conectividad (HU09-T05) y el servic
   it("no hace ninguna petición para un proveedor sin dirección de comprobación", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
 
-    expect(await createConnectionChecker()("anthropic", fakeKey)).toEqual({ ok: false, reason: "provider-error" });
+    expect(await createConnectionChecker()("desconocido", fakeKey)).toEqual({ ok: false, reason: "provider-error" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
