@@ -4,7 +4,7 @@
 
 ¿Bastan unas reglas léxicas pequeñas para clasificar consultas de desarrollo sin decidir ante una entrada ambigua? Se ensayó un prototipo local desechable que identifica cuatro categorías: depuración, implementación, pruebas y explicación. Si coinciden categorías distintas o no coincide ninguna, se abstiene. La abstención del prototipo no es todavía la decisión final del modo auto.
 
-El prototipo está en la rama local `prototype/hu12-t01-clasificacion`, commit `46e7e91`, fichero `src/chat/prototipo-hu12-clasificacion.html`. Se abre el HTML y se pulsa **Evaluar ejemplos**. El código y las 20 consultas inventadas no requieren conexión ni registran datos. Esta rama es experimental y no contiene la implementación de HU12-T02.
+El [prototipo autocontenido](../prototipos/hu12-clasificacion.html) se abre en el navegador; al pulsar **Evaluar ejemplos** muestra las 20 consultas inventadas, sus etiquetas y el resultado. No requiere conexión ni registra datos. Es una demostración experimental, no la implementación de HU12-T02.
 
 ## Resultado exploratorio
 
