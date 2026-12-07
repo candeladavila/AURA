@@ -288,13 +288,8 @@ async function addAndOpenChat(provider: ProviderCase) {
 async function send(provider: ProviderCase, chat: { id: string }, text: string) {
   const entry = (await service.listCatalog()).find(({ id }) => id === provider.id);
   if (!entry?.chat) throw new Error(`El catálogo no tiene dirección de chat para ${provider.name}.`);
-  const credentials = new SecretStorageCredentialStore({
-    get: async (key) => secretEntries.get(key),
-    store: async (key, value) => { secretEntries.set(key, value); },
-    delete: async (key) => { secretEntries.delete(key); },
-  });
   return sendConversation({
     history, chatId: chat.id, text, model: provider.model,
-    provider: { id: provider.id, ...entry.chat }, credentials,
+    provider: { id: provider.id, ...entry.chat }, readChatApiKeys: () => service.readChatApiKeys(),
   });
 }

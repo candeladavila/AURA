@@ -78,6 +78,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Fixed
 
+- #112 (RNF-01). El chat oculta las claves de todos los proveedores configurados antes de enviar o guardar el prompt, aunque se elija otro proveedor. Si falla la lectura del almacén, el chat conserva el borrador o la petición pendiente.
 - Las pruebas con proveedor simulado fallaban en Node.js 26 (#94): `undici` pasa de la versión 6 a la 7, cuyo `MockAgent` también lo usa el `fetch` de Node 26. La CI prueba además con Node 26.
 - Las pruebas de integración (`npm run test:integration`) fallaban en Windows si la ruta del repositorio tenía espacios: `@vscode/test-electron` pasa a la versión 3, que lanza VS Code sin la consola de Windows. Ahora necesitan Node.js 22 o superior.
 - La extensión no se activaba en VS Code: al resolver conflictos con `develop` (commit `e82fb10`), el módulo `vscode` pasó a cargarse con un `import()` dinámico, que no funciona dentro del editor. Ahora se carga con `require` (HU09-T07).
