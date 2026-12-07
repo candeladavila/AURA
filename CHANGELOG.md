@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU09-T11 (#87). Pruebas de los cinco proveedores con los módulos reales encadenados: alta, comprobación de conexión y envío de cada uno, y la clave fuera de resultados, errores, logs, `globalState`, cuerpos enviados e historial. Resultado para el KPI 4 en `docs/sprints/HU09-T11-evidencia-proveedores.md` (RF-06, RF-09, RNF-01 y RNF-02).
 - HU09-T10 (#86). El selector del chat envía prompts enmascarados por HTTPS a OpenAI, Anthropic, Gemini, Groq y DeepSeek. Usa el modelo configurado y el protocolo del catálogo de HU09-T09 (#85). La clave del proveedor seleccionado se oculta en el historial y en el mensaje mostrado (RF-09, RNF-01 y RNF-03).
 - HU09-T09 (#85). Groq y DeepSeek se incorporan al catálogo y la vista de gestión permite configurar y comprobar los cinco proveedores con las claves enmascaradas (RF-06, RNF-02 y RNF-10).
 - HU09-T08 (#84): comprobación de conectividad para OpenAI, Anthropic, Gemini, Groq y DeepSeek con la autenticación de cada proveedor y errores sin claves. HU09-T09 (#85) incorpora Groq y DeepSeek a la vista (RF-06, RNF-01, RNF-02 y RNF-03).
