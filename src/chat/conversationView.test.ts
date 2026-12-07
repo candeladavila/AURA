@@ -8,7 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
 import { activate, deactivate } from "../extension";
-import { maskSecrets } from "../masking/mask-secrets";
+import { maskSecrets, type MaskedText } from "../masking/mask-secrets";
+import type { optimizePrompt } from "../optimization/optimizePrompt";
 import { ProvidersService, type CatalogEntry, type ProviderView } from "../providers/providersService";
 import { ChatSelections } from "./chatSelections";
 import * as view from "./conversationView";
@@ -994,7 +995,10 @@ it("protege en el reintento una clave que se configuró después del primer env�
   const b = catalogRoutes[3];
   const c = catalogRoutes[2];
   const laterKey = "credencial-ficticia-para-rotacion";
-  const { history, providers, receive, postMessage } = await openCatalogConversation();
+  const optimize = vi.fn<typeof optimizePrompt>(async ({ prompt }) => ({
+    status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity",
+  }));
+  const { history, providers, receive, postMessage } = await openCatalogConversation({ optimize });
 
   provider.enableCallHistory();
   provider.get(a.origin).intercept({ path: a.path, method: "POST" }).reply(503, {});
@@ -1005,6 +1009,10 @@ it("protege en el reintento una clave que se configuró después del primer env�
   const before = history.getMaskedMessages(chat.id);
 
   await providers.updateApiKey(c.id, laterKey);
+  optimize.mockImplementationOnce(async ({ prompt }) => ({
+    status: "optimized", original: prompt, optimized: `${prompt} (resumen)` as MaskedText,
+    tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+  }));
   provider.get(b.origin).intercept({
     path: b.path, method: "POST", headers: { authorization: `Bearer ${fakeCatalogKey(b.id)}` },
   }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
@@ -1014,9 +1022,13 @@ it("protege en el reintento una clave que se configuró después del primer env�
   expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
   const body = provider.getCallHistory()?.lastCall()?.body;
   expect.soft(body?.includes(laterKey)).toBe(false);
-  expect.soft(body).toContain("Revisa <SECRET_API_KEY>");
+  const expected = "Revisa <SECRET_API_KEY> (resumen)";
+  expect.soft(body).toContain(expected);
+  expect(optimize).toHaveBeenLastCalledWith({
+    prompt: "Revisa <SECRET_API_KEY>", pair: { providerId: b.id, model: b.model },
+  }, expect.any(Function));
   const after = history.getMaskedMessages(chat.id);
-  expect(after.filter(({ role }) => role === "user")).toEqual(before);
+  expect(after.filter(({ role }) => role === "user")).toEqual([{ ...before[0], optimizedContent: expected }]);
   expect(after[1]?.requestId).toBe(before[0]?.requestId);
   provider.assertNoPendingInterceptors();
 });

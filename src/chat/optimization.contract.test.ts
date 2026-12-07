@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
@@ -159,4 +159,49 @@ it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado
   expect(sent.prompt).toBe(messages[0]?.content);
   expect(messages[0]?.optimizedContent).toBeUndefined();
   agent.assertNoPendingInterceptors();
+});
+
+it("protege las claves de otro proveedor en la entrada y la salida del optimizador", async () => {
+  const { history, chatId } = await openChat();
+  const sent = captureProviderPrompt();
+  const otherKey = "credencial-ficticia-de-otro-proveedor";
+  const configured = await readChatApiKeys();
+  configured.set("otro", otherKey);
+  const optimize = vi.fn(async ({ prompt }: OptimizationInput): Promise<OptimizationResult> => ({
+    status: "optimized", original: prompt,
+    optimized: `${prompt} (resumen: ${otherKey})` as MaskedText,
+    tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+  }));
+
+  const result = await sendConversation({
+    history, chatId, provider, model: "modelo-simulado", text: `Revisa ${otherKey}`,
+    readChatApiKeys: async () => configured, optimize, counterFor,
+  });
+
+  expect(result).toEqual({ ok: true, reply: "Respuesta" });
+  expect(optimize).toHaveBeenCalledExactlyOnceWith({
+    prompt: "Revisa <SECRET_API_KEY>", pair: { providerId: provider.id, model: "modelo-simulado" },
+  }, counterFor);
+  const [user] = history.getMaskedMessages(chatId);
+  expect(user?.content).toBe("Revisa <SECRET_API_KEY>");
+  const expected = "Revisa <SECRET_API_KEY> (resumen: <SECRET_API_KEY>)";
+  expect.soft(user?.optimizedContent === expected).toBe(true);
+  expect.soft(sent.prompt === expected).toBe(true);
+  expect.soft((await readFile(join(directory, "aura.sqlite"))).includes(Buffer.from(otherKey))).toBe(false);
+  agent.assertNoPendingInterceptors();
+});
+
+it("si falta la clave seleccionada, detiene el envío antes de guardar u optimizar", async () => {
+  const { history, chatId } = await openChat();
+  const optimize = vi.fn();
+  agent.enableCallHistory();
+  const result = await sendConversation({
+    history, chatId, provider, model: "modelo-simulado", text: "Revisa credencial-ficticia-ajena",
+    readChatApiKeys: async () => new Map([["otro", "credencial-ficticia-ajena"]]), optimize, counterFor,
+  });
+
+  expect(result).toEqual({ ok: false, message: "No se pudo autenticar la petición al proveedor." });
+  expect(history.getMaskedMessages(chatId)).toEqual([]);
+  expect(optimize).not.toHaveBeenCalled();
+  expect(agent.getCallHistory()?.calls() ?? []).toEqual([]);
 });
