@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import type { CatalogEntry, ProviderView } from "../providers/providersService";
 import { isAvailablePair, listPairOptions, type PairOption } from "./availablePairs";
 import type { ChatSelections } from "./chatSelections";
@@ -199,9 +200,12 @@ export async function openConversation(options: ConversationDeps & {
     if (isSend) sending = true;
     try {
       await handleConversationMessage(message, session);
-    } catch {
-      session.pending = undefined;
-      await webview.postMessage({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
+    } catch (error) {
+      if (!(error instanceof CredentialStoreUnavailableError)) session.pending = undefined;
+      await webview.postMessage({
+        type: "error", message: "No se pudo completar la petición.",
+        ...(session.pending ? {} : { canRetry: false }),
+      });
     } finally {
       if (isSend) sending = false;
     }
