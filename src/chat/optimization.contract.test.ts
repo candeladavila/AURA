@@ -1,0 +1,87 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { activate, deactivate } from "../extension";
+import type { MaskedText } from "../masking/mask-secrets";
+import type { OptimizationInput, OptimizationResult } from "../optimization/optimizePrompt";
+import { sendConversation } from "./conversation";
+
+// Contrato de HU05-T02 (docs/hu05-modulo-optimizacion.md#prueba-de-contrato) entre el flujo de envío y el optimizador.
+
+const origin = "https://proveedor.invalid";
+const fakeSecret = "AKIA" + "EXAMPLE000000000";
+const originalDispatcher = getGlobalDispatcher();
+let directory: string;
+let agent: MockAgent;
+let secrets: Map<string, string>;
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), "aura-optimizacion-"));
+  secrets = new Map();
+  agent = new MockAgent();
+  agent.disableNetConnect();
+  setGlobalDispatcher(agent);
+});
+
+afterEach(async () => {
+  await deactivate();
+  setGlobalDispatcher(originalDispatcher);
+  await agent.close();
+  await rm(directory, { recursive: true, force: true });
+});
+
+async function openChat() {
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: {
+      get: async (key) => secrets.get(key),
+      store: async (key, value) => { secrets.set(key, value); },
+      delete: async (key) => { secrets.delete(key); },
+    },
+  });
+  const chat = await history.createChat("Prueba");
+  return { history, chatId: chat.id };
+}
+
+/** Intercepta el envío y devuelve el prompt que recibió el proveedor. */
+function captureProviderPrompt(): { readonly prompt: string } {
+  const sent = { prompt: "" };
+  agent.get(origin).intercept({
+    path: "/chat", method: "POST",
+    body: (body) => { sent.prompt = JSON.parse(body).messages[0].content; return true; },
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  return sent;
+}
+
+const provider = { id: "simulado", chatCompletionsUrl: `${origin}/chat` };
+const credentials = { getApiKey: async () => "clave-ficticia" };
+const counterFor = () => undefined;
+
+it("el optimizador recibe solo el prompt enmascarado y la pareja, y el proveedor recibe el optimizado", async () => {
+  const { history, chatId } = await openChat();
+  const sent = captureProviderPrompt();
+  const optimize = vi.fn(async (input: OptimizationInput): Promise<OptimizationResult> => ({
+    status: "optimized", original: input.prompt, optimized: `${input.prompt} (optimizado)` as MaskedText,
+    tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+  }));
+
+  const result = await sendConversation({
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    optimize, counterFor,
+  });
+
+  expect(result).toEqual({ ok: true, reply: "Respuesta" });
+  const [user] = history.getMaskedMessages(chatId);
+  expect(optimize).toHaveBeenCalledExactlyOnceWith(
+    { prompt: user?.content, pair: { providerId: "simulado", model: "modelo-simulado" } },
+    counterFor,
+  );
+  expect(Object.keys(optimize.mock.calls[0]?.[0] ?? {})).toEqual(["prompt", "pair"]);
+  expect(user?.content).toMatch(/^Revisa AWS=<SECRET_[^>]+>$/);
+  expect(sent.prompt).toBe(`${user?.content} (optimizado)`);
+  expect(user?.optimizedContent).toBe(sent.prompt);
+  expect(JSON.stringify(history.getMaskedMessages(chatId))).not.toContain(fakeSecret);
+  agent.assertNoPendingInterceptors();
+});
