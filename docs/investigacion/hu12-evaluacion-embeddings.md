@@ -331,6 +331,14 @@ La cascada tomó **64 decisiones y acertó 58 (90,63 %)** sobre las 200 instrucc
 
 Para reducir los errores observados se limitarán `debug` y `fix` al comienzo de la solicitud, opcionalmente precedidos de `please`, y se añadirá `explain` como señal de explicación. Si aparecen señales de más de una categoría, la regla se abstendrá. Se mantienen las referencias y la calibración del control de dominio; el filtro de embeddings no cambia. Las muestras MiMo anteriores pasan a ser desarrollo y no se modificarán sus etiquetas. Se registrará la calibración antes de usar ejemplos reservados nuevos.
 
+La variante tomó 21 decisiones en calibración, con 20 aciertos, y obtuvo 62 aciertos de 68 decisiones (91,18 %) sobre las 200 instrucciones MiMo ya observadas. Se abstuvo en los 200 textos generales de ese ensayo. No alcanza el objetivo de precisión. El [registro](hu12-exploracion-reglas-v3.json) conserva las puntuaciones e identificadores; no es una evaluación independiente.
+
+## Protocolo: KNN con control semántico de dominio
+
+Para medir el nivel de embeddings por separado, se comparará el KNN de un vecino sobre las 357 referencias de programación con las 93 referencias negativas ya preparadas. La puntuación de dominio será la máxima similitud con programación menos la máxima similitud con una referencia negativa; el margen de categoría será la diferencia entre las dos mejores categorías de programación. Se añadirán a calibración cinco identificadores emparejados de la partición `train` de MASSIVE por cada una de las ocho intenciones anteriores, elegidos con semilla 46 y excluyendo las referencias negativas (80 textos). Se combinarán con las 63 consultas restantes de calibración v4.
+
+Se elegirán los umbrales de dominio y de margen que den más decisiones con al menos cuatro decisiones, 95 % de precisión y 20 % de cobertura conocida; en caso de empate, se elegirán los mayores. Si no existen, el nivel se abstendrá. Las muestras MiMo, py-harness y MASSIVE de `test` ya observadas servirán solo como diagnóstico; se medirá la precisión del nivel KNN sin usar las reglas ni la salida de la cascada. Las etiquetas sintéticas y los idiomas limitados impiden extrapolar estos resultados a producción.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
