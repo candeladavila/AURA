@@ -1,0 +1,100 @@
+{
+  "grupos": {
+    "es-ES/weather_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/alarm_set": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/music_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/datetime_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/calendar_set": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/calendar_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/play_music": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "es-ES/cooking_recipe": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/weather_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/alarm_set": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/music_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/datetime_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/calendar_set": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/calendar_query": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/play_music": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    },
+    "en-US/cooking_recipe": {
+      "total": 25,
+      "abstencion": 25,
+      "decisiones": 0,
+      "ids": []
+    }
+  }
+}
