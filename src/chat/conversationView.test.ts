@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Memento } from "vscode";
@@ -6,6 +6,7 @@ import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
 import { activate, deactivate } from "../extension";
+import { maskSecrets } from "../masking/mask-secrets";
 import { ProvidersService, type CatalogEntry, type ProviderView } from "../providers/providersService";
 import { ChatSelections } from "./chatSelections";
 import * as view from "./conversationView";
@@ -787,5 +788,54 @@ it("resuelve el protocolo y modelo del catálogo de nuevo al reintentar", async 
   const [chat] = history.listChats();
   if (!chat) throw new Error("No se creó el chat.");
   expect(history.getMaskedMessages(chat.id).map(({ content }) => content)).toEqual(["Hola", "Respuesta"]);
+  provider.assertNoPendingInterceptors();
+});
+
+it.each([false, true])("oculta desde el primer guardado la clave de otro proveedor (reintento=%s)", async (retry) => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const keyB = fakeCatalogKey(b.id);
+  const text = `Usa ${keyB}`;
+  const masked = "Usa <SECRET_API_KEY>";
+  expect(maskSecrets(text)).toBe(text);
+  const { history, receive, postMessage } = await openCatalogConversation();
+
+  provider.enableCallHistory();
+  provider.get(a.origin).intercept({
+    path: a.path, method: "POST",
+    headers: { "x-api-key": fakeCatalogKey(a.id), "anthropic-version": "2023-06-01" },
+  }).reply(503, {});
+  if (retry) {
+    matchCatalogRequest(b, /^Usa <SECRET_API_KEY>$/)
+      .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  }
+
+  await receive({ type: "ready" });
+  await receive({ type: "select", providerId: a.id, model: a.model });
+  await receive({ type: "send", providerId: a.id, model: a.model, text });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "error", message: "El proveedor no devolvió una respuesta válida." });
+
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const before = history.getMaskedMessages(chat.id);
+  const bodyA = provider.getCallHistory()?.firstCall()?.body;
+  expect.soft(bodyA?.includes(keyB)).toBe(false);
+  expect.soft(bodyA).toContain(masked);
+  expect.soft(before.map(({ role, content }) => [role, content])).toEqual([["user", masked]]);
+  expect.soft((await readFile(join(directory, "aura.sqlite"))).includes(Buffer.from(keyB))).toBe(false);
+  expect.soft(postMessage).toHaveBeenCalledWith({ type: "accepted", text: masked });
+
+  if (retry) {
+    await receive({ type: "select", providerId: b.id, model: b.model });
+    await receive({ type: "retry", providerId: b.id, model: b.model });
+    expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+    const after = history.getMaskedMessages(chat.id);
+    expect(after.filter(({ role }) => role === "user")).toEqual(before);
+    expect(after[1]?.requestId).toBe(before[0]?.requestId);
+    expect.soft(after.some(({ content }) => content.includes(keyB))).toBe(false);
+    expect.soft((await readFile(join(directory, "aura.sqlite"))).includes(Buffer.from(keyB))).toBe(false);
+  }
+
+  expect(provider.getCallHistory()?.calls()).toHaveLength(retry ? 2 : 1);
   provider.assertNoPendingInterceptors();
 });
