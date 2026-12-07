@@ -45,12 +45,16 @@ La versión del prompt mejorada por AURA antes de enviarla. Se conserva junto al
 _Avoid_: Prompt mejorado, reescrito
 
 **Petición**:
-Un prompt procesado de principio a fin: enmascarado, optimizado, enrutado y enviado. Cada petición queda registrada en el historial.
+Un prompt procesado de principio a fin: enmascarado, enrutado, optimizado y enviado. Cada petición queda registrada en el historial.
 _Avoid_: Request, llamada
 
 **Chat**:
 La conversación persistente entre el usuario y un modelo, formada por varias peticiones.
 _Avoid_: Sesión de chat, conversación
+
+**Sesión**:
+El periodo autenticado de un usuario en el backend de cuentas, desde que inicia sesión hasta que la cierra o caduca. No tiene relación con los chats.
+_Avoid_: Sesión de chat, login
 
 **Proveedor**:
 Un servicio de IA externo configurado por el usuario con su API Key.

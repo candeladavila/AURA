@@ -6,6 +6,10 @@ import { toProviderItem } from "../../providers/ui/providerItem";
 import { createProvidersViewHost } from "../../providers/ui/vscodeHost";
 import { openConversation } from "../../chat/conversationView";
 import type { ChatHistory } from "../../chat/chatHistory";
+import { transportKind } from "../../account/selectTransport";
+import { ChatSelections } from "../../chat/chatSelections";
+import { SecretStorageCredentialStore } from "../../credentials/secretStorageCredentialStore";
+import { ProvidersService } from "../../providers/providersService";
 
 const manifest = JSON.parse(readFileSync(resolve(__dirname, "../../../package.json"), "utf8"));
 const extensionId = `${manifest.publisher ?? "undefined_publisher"}.${manifest.name}`;
@@ -31,6 +35,124 @@ async function withTimeout<T>(operation: Thenable<T>, message: string, ms = 5000
   }
 }
 
+/** Memento en memoria para no tocar el estado global del perfil de pruebas. */
+function memoryState(): { get<T>(key: string, fallback?: T): T | undefined; update(key: string, value: unknown): Promise<void> } {
+  const values = new Map<string, unknown>();
+  return {
+    get: <T>(key: string, fallback?: T) => (values.has(key) ? values.get(key) as T : fallback),
+    update: async (key, value) => { values.set(key, value); },
+  };
+}
+
+/** SecretStorage en memoria: las claves ficticias no llegan al almacén cifrado del perfil de pruebas. */
+function memorySecrets() {
+  const values = new Map<string, string>();
+  return {
+    get: async (key: string) => values.get(key),
+    store: async (key: string, value: string) => { values.set(key, value); },
+    delete: async (key: string) => { values.delete(key); },
+  };
+}
+
+interface ProviderRequest {
+  url: string;
+  authorization: string | null;
+  body: { model: string; messages: { role: string; content: string }[] };
+}
+
+/** Proveedor simulado: sustituye `fetch`, guarda cada petición y contesta como un chat compatible con OpenAI. */
+function simulatedProvider(reply: string): { requests: ProviderRequest[]; restore(): void } {
+  const requests: ProviderRequest[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({
+      url: String(input),
+      authorization: new Headers(init?.headers).get("Authorization"),
+      body: JSON.parse(String(init?.body)),
+    });
+    return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), {
+      status: 200, headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+  return { requests, restore: () => { globalThis.fetch = original; } };
+}
+
+const openAIKey = "sk-test-FAKE-openai-0000000000000000";
+const anthropicKey = "sk-test-FAKE-anthropic-00000000000000";
+const manualEndpoints = {
+  openai: "https://openai.simulado.invalid/v1/chat/completions",
+  anthropic: "https://anthropic.simulado.invalid/v1/chat/completions",
+};
+
+type ManualChoiceChat = Awaited<ReturnType<typeof manualChoiceConversation>>;
+
+/**
+ * Conversación abierta en un panel real de VS Code con dos proveedores configurados (OpenAI y Anthropic).
+ * `deliver` hace de webview: entrega a la conversación los mensajes que enviaría el selector.
+ */
+async function manualChoiceConversation(history: ChatHistory) {
+  const credentials = new SecretStorageCredentialStore(memorySecrets());
+  const service = new ProvidersService(memoryState(), credentials, async () => ({ ok: true }));
+  await service.addProvider("openai", ["gpt-4.1"], openAIKey);
+  await service.addProvider("anthropic", ["claude-haiku-4-5-20251001"], anthropicKey);
+  const panel = vscode.window.createWebviewPanel("aura.chat.test", "Chat de prueba", vscode.ViewColumn.Active, { enableScripts: true });
+  const posted: { type: string; [field: string]: unknown }[] = [];
+  let listener: ((message: unknown) => unknown) | undefined;
+  try {
+    const conversation = await openConversation({
+      history, providers: service, chatEndpoints: manualEndpoints,
+      selections: new ChatSelections(memoryState()),
+      openProviders: () => undefined,
+      webview: {
+        get html() { return panel.webview.html; },
+        set html(value: string) { panel.webview.html = value; },
+        postMessage: (message) => {
+          posted.push(message as (typeof posted)[number]);
+          return panel.webview.postMessage(message);
+        },
+        onDidReceiveMessage: (received) => {
+          listener = received;
+          return panel.webview.onDidReceiveMessage(received);
+        },
+      },
+    });
+    return {
+      service, posted,
+      deliver: async (message: unknown) => { await listener?.(message); },
+      close: () => { conversation.dispose(); panel.dispose(); },
+    };
+  } catch (error) {
+    panel.dispose();
+    throw error;
+  }
+}
+
+/**
+ * Abre la conversación de elección manual con el proveedor simulado, elige `pair` en el selector y ejecuta
+ * `body`. Al terminar, cierra el panel y devuelve `fetch` a su estado original, también si la prueba falla.
+ */
+async function withManualChoice(
+  reply: string,
+  pair: { providerId: string; model: string },
+  body: (chat: ManualChoiceChat, requests: ProviderRequest[]) => Promise<void>,
+): Promise<void> {
+  const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
+  assert.ok(extension, "no se encuentra la extensión");
+  const chat = await manualChoiceConversation(await extension.activate());
+  try {
+    const provider = simulatedProvider(reply);
+    try {
+      await chat.deliver({ type: "ready" });
+      await chat.deliver({ type: "select", ...pair });
+      await body(chat, provider.requests);
+    } finally {
+      provider.restore();
+    }
+  } finally {
+    chat.close();
+  }
+}
+
 const checks: Check[] = [
   ["la extensión se activa sin errores", async () => {
     const extension = vscode.extensions.getExtension(extensionId);
@@ -44,6 +166,19 @@ const checks: Check[] = [
     assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
   }],
 
+  ["la extensión registra los comandos de cuenta (HU01-T03)", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout"]) {
+      assert.ok(commands.includes(command), `falta el comando ${command}`);
+    }
+  }],
+
+  ["los comandos de cuenta eligen el transporte que confía en los certificados del sistema (HU01-T03)", () => {
+    // VS Code 1.95 (la versión mínima) no adapta fetch a los certificados del sistema; las versiones recientes sí.
+    const expected = vscode.version === "1.95.0" ? "node:https" : "fetch";
+    assert.equal(transportKind(vscode.workspace.getConfiguration("http")), expected);
+  }],
+
   ["la conversación se abre en una webview real de VS Code", async () => {
     const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
     assert.ok(extension, "no se encuentra la extensión");
@@ -51,9 +186,13 @@ const checks: Check[] = [
     const panel = vscode.window.createWebviewPanel("aura.chat.test", "Chat de prueba", vscode.ViewColumn.Active, { enableScripts: true });
     try {
       const listener = await openConversation({
-        history, webview: panel.webview, model: "modelo-simulado",
-        provider: { id: "simulado", chatCompletionsUrl: "https://proveedor.invalid/chat" },
-        credentials: { getApiKey: async () => "clave-ficticia" },
+        history, webview: panel.webview,
+        providers: {
+          listProviders: async () => [], listCatalog: async () => [], readChatApiKeys: async () => new Map(),
+        },
+        chatEndpoints: { simulado: "https://proveedor.invalid/chat" },
+        selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
+        openProviders: () => undefined,
       });
       assert.match(panel.webview.html, /AURA CHAT/);
       assert.match(panel.webview.html, /Content-Security-Policy/);
@@ -61,6 +200,68 @@ const checks: Check[] = [
     } finally {
       panel.dispose();
     }
+  }],
+
+  ["HU07-T03: la petición llega al proveedor y al modelo elegidos en el selector", async () => {
+    const pair = { providerId: "anthropic", model: "claude-haiku-4-5-20251001" };
+    await withManualChoice("Respuesta de Anthropic simulada", pair, async (chat, requests) => {
+      assert.deepEqual(chat.posted.filter((message) => message.type === "selection").at(-1)?.selected, pair);
+
+      await chat.deliver({ type: "send", text: "Explica qué es un proxy", ...pair });
+
+      assert.equal(requests.length, 1, "debe enviarse una sola petición");
+      const [request] = requests;
+      assert.equal(request.url, manualEndpoints.anthropic);
+      assert.equal(request.body.model, "claude-haiku-4-5-20251001");
+      assert.equal(request.authorization, `Bearer ${anthropicKey}`);
+      assert.deepEqual(chat.posted.find((message) => message.type === "reply"), {
+        type: "reply", text: "Respuesta de Anthropic simulada",
+      });
+    });
+  }],
+
+  ["HU07-T03: si el proveedor elegido deja de estar disponible, avisa y no envía nada", async () => {
+    const pair = { providerId: "openai", model: "gpt-4.1" };
+    await withManualChoice("No debe pedirse", pair, async (chat, requests) => {
+      await chat.service.deleteProvider("openai");
+
+      await chat.deliver({ type: "send", text: "Explica qué es un proxy", ...pair });
+
+      assert.equal(requests.length, 0, "no debe llegar ninguna petición al proveedor");
+      assert.deepEqual(chat.posted.find((message) => message.type === "unavailable"), {
+        type: "unavailable",
+        message: "OpenAI · gpt-4.1 ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.",
+      });
+      const selection = chat.posted.filter((message) => message.type === "selection").at(-1);
+      assert.equal(selection?.selected, undefined, "la pareja no disponible sigue elegida");
+      assert.ok(!JSON.stringify(selection?.pairs).includes("openai"), "OpenAI sigue en la lista");
+      assert.equal(chat.posted.some((message) => message.type === "accepted" || message.type === "reply"), false);
+    });
+  }],
+
+  ["HU07-T03: lo que llega al proveedor elegido va enmascarado", async () => {
+    const pair = { providerId: "openai", model: "gpt-4.1" };
+    const secret = "sk-proj-FAKEintegracionHU07T03000000000000";
+    await withManualChoice("Revisado", pair, async (chat, requests) => {
+      await chat.deliver({ type: "send", text: `Mi clave es ${secret}, ¿está bien escrita?`, ...pair });
+
+      assert.equal(requests.length, 1, "debe enviarse una sola petición");
+      const [request] = requests;
+      assert.equal(request.url, manualEndpoints.openai);
+      assert.ok(!JSON.stringify(request.body).includes(secret), "el secreto llegó en claro al proveedor");
+      assert.match(request.body.messages[0].content, /^Mi clave es <SECRET_[0-9a-f-]{36}_1>, ¿está bien escrita\?$/);
+    });
+  }],
+
+  ["el comando abre el chat con el selector de modelo, sin preguntar antes por la pareja", async () => {
+    await withTimeout(
+      vscode.commands.executeCommand("aura.chat.open"),
+      "aura.chat.open no terminó: no debe preguntar por la pareja antes de abrir el chat",
+    );
+    await pause();
+    const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((item) => item.label === "AURA Chat");
+    assert.ok(tab, "no se abrió la pestaña del chat");
+    await vscode.window.tabGroups.close(tab);
   }],
 
   ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {

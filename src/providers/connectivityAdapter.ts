@@ -3,10 +3,14 @@ import type { ConnectionResult } from "./providersService";
 
 /**
  * Direcciones del listado de modelos con las que se comprueba cada proveedor. La comprobación de
- * HU09-T05 solo admite claves enviadas como `Bearer`, así que de momento solo está OpenAI.
+ * Cada proveedor utiliza la autenticación correspondiente en la comprobación de HU09-T05.
  */
 const defaultEndpoints: Readonly<Record<string, string>> = {
   openai: "https://api.openai.com/v1/models",
+  groq: "https://api.groq.com/openai/v1/models",
+  deepseek: "https://api.deepseek.com/models",
+  anthropic: "https://api.anthropic.com/v1/models",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/models",
 };
 
 /** Proveedores cuya conexión se puede comprobar; la interfaz solo ofrece estos en el alta. */

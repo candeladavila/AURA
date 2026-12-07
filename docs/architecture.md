@@ -6,15 +6,17 @@ Este documento es el mapa del proyecto: muestra dónde está cada cosa y las reg
 
 ## Visión general
 
-AURA se ejecuta como extensión de Visual Studio Code (RNF-09). Cada prompt del desarrollador pasa por una cadena de proxy local antes de llegar al proveedor de IA: se enmascaran los secretos, se optimiza el prompt y se elige el modelo. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+AURA se ejecuta como extensión de Visual Studio Code (RNF-09). El flujo propuesto en el [ADR-011](adr/011-optimizacion-local-de-prompts.md) enmascara los secretos, selecciona el proveedor y el modelo a partir del prompt original enmascarado y después optimiza el prompt con el contador de la pareja elegida, antes de enviarlo. El optimizador está implementado (HU05-T03) y el envío lo llama (HU05-T05); el modo auto está pendiente de implementación. La respuesta vuelve por el mismo camino, donde se revierte el enmascarado si es necesario y se adjuntan las alertas de seguridad.
+
+El siguiente diagrama representa ese flujo propuesto:
 
 ```mermaid
 flowchart LR
     Dev["Desarrollador<br/>(VS Code)"] --> Ext["Extensión AURA"]
     Ext --> Mask["Enmascaramiento<br/>de secretos"]
-    Mask --> Opt["Optimización<br/>de prompts"]
-    Opt --> Router["Enrutador<br/>(modo auto)"]
-    Router -->|"HTTPS"| Prov["Proveedores de IA"]
+    Mask --> Router["Selección de proveedor y modelo<br/>(manual o modo auto)"]
+    Router --> Opt["Optimización<br/>con el contador de la pareja"]
+    Opt -->|"HTTPS"| Prov["Proveedores de IA"]
     Ext --> DB[("Base de datos local")]
 ```
 
@@ -35,8 +37,15 @@ AURA/
 │   ├── patrones-de-secretos.md  # Catálogo de patrones y sus límites
 │   ├── investigacion/      # Notas de investigación con sus fuentes
 │   ├── ui/                 # Diseño de las vistas de la extensión
+│   ├── backend/            # Modelo de datos del backend de cuentas
 │   └── adr/                # Decisiones de arquitectura
+├── backend/                # Backend de cuentas (ADR-002), paquete npm propio (ADR-010)
+│   ├── compose.yaml        # PostgreSQL local con las migraciones aplicadas
+│   ├── db/migrations/      # Esquema de usuarios y sesiones, en SQL
+│   ├── src/                # API: registro, inicio y cierre de sesión, solo por HTTPS
+│   └── test/               # Base de datos en memoria para las pruebas
 └── src/
+    ├── account/            # Cuenta en la extensión: cliente HTTPS del backend, sesión en SecretStorage y comandos (HU01)
     ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
     ├── credentials/        # Almacén cifrado de API Keys sobre SecretStorage y su enmascarado (ADR-007)
@@ -54,13 +63,15 @@ Módulos lógicos que se desprenden de los requisitos. No tienen por qué ser pr
 
 Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Valida contraseñas y unicidad de correo (RNF-04), exige sesión activa en operaciones críticas (RNF-05) y garantiza que la baja no deja datos huérfanos sin anonimizar (RNF-06).
 
+Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. La [API](backend/api-cuentas.md) (Fastify) genera el hash con argon2id, abre sesiones con tokens de 60 minutos de los que solo guarda el SHA-256 y solo se sirve por HTTPS. Sus logs no incluyen cuerpos, cabeceras ni detalles de error.
+
 ### Proveedores y modelos
 
 CRUD de proveedores de IA y sus API Keys, con comprobación de conectividad (RF-06), y selección manual del modelo (RF-07). Las API Keys se guardan cifradas en `SecretStorage` y se muestran enmascaradas (RNF-02). La configuración no sensible de cada proveedor se guarda en `globalState` ([ADR-004](adr/004-almacen-de-credenciales.md), [ADR-007](adr/007-almacenamiento-de-proveedores.md)).
 
-[`ProvidersService`](../src/providers/providersService.ts) implementa el CRUD de HU09-T03 sobre `globalState` (`aura.providers`). El catálogo incluye OpenAI, Anthropic y Gemini. El alta y el cambio de clave delegan la comprobación de conectividad antes de escribir, y la edición de modelos comprueba que la selección pertenezca al catálogo sin repetir la comprobación de la clave. El listado solo consulta `getMaskedApiKey`. Si una escritura de configuración falla tras cambiar una clave, el servicio intenta restaurar ambos almacenes y comunica cualquier fallo de restauración con mensajes fijos.
+[`ProvidersService`](../src/providers/providersService.ts) implementa el CRUD de HU09-T03 sobre `globalState` (`aura.providers`). El catálogo incluye OpenAI, Anthropic, Gemini, Groq y DeepSeek (HU09-T09). El alta y el cambio de clave delegan la comprobación de conectividad antes de escribir, y la edición de modelos comprueba que la selección pertenezca al catálogo sin repetir la comprobación de la clave. El listado solo consulta `getMaskedApiKey`. Si una escritura de configuración falla tras cambiar una clave, el servicio intenta restaurar ambos almacenes y comunica cualquier fallo de restauración con mensajes fijos.
 
-El servicio recibe el almacén de credenciales y la comprobación de conectividad como dependencias. La [prueba de contrato](../src/providers/providersService.test.ts) usa dobles de ambos y de `globalState`. El ensamblaje con el almacén de HU09-T04 y la interfaz de HU09-T07 queda para la integración.
+El servicio recibe el almacén de credenciales y la comprobación de conectividad como dependencias. La [prueba de contrato](../src/providers/connectivityAdapter.test.ts) comprueba el adaptador y el transporte con `fetch` simulado. La comprobación usa los listados de modelos de OpenAI, Anthropic, Gemini, Groq y DeepSeek por HTTPS, sin redirecciones: Anthropic usa `x-api-key` y su versión de API, Gemini `x-goog-api-key`, y los demás autorización Bearer. No incluye claves en resultados ni errores. La vista ofrece los cinco proveedores a través del catálogo y los identificadores del adaptador.
 
 ### Enmascaramiento de secretos
 
@@ -70,6 +81,16 @@ El envío y la persistencia reciben `MaskedText` después del enmascarado local 
 
 Transforma el prompt antes del envío y conserva el original para que el usuario pueda compararlos (RF-10).
 
+La [estrategia de HU05-T01](hu05-estrategia-optimizacion.md) y el [ADR-011](adr/011-optimizacion-local-de-prompts.md) proponen reglas locales conservadoras y su evaluación. El [diseño de HU05-T02](hu05-modulo-optimizacion.md) define la interfaz `optimizePrompt`, qué pasa si falla y su posición en el envío.
+
+HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
+
+- [`promptRules.ts`](../src/optimization/promptRules.ts) aplica las dos reglas solo a la prosa. Conserva tal cual el código, las listas, las tablas, las citas, los títulos, el texto indentado y el JSON (entero, desde la línea que lo abre hasta la que lo cierra, aunque alguna parezca prosa), y deja todo el prompt sin cambios si un bloque de código o un JSON no se cierra, o si hay un bloque HTML según CommonMark (`<pre>`, `<div>`, comentarios, etc.).
+- [`markers.ts`](../src/optimization/markers.ts) descarta el candidato si cambia el contenido, el número o el orden de los marcadores.
+- [`tokenCounters.ts`](../src/optimization/tokenCounters.ts) cuenta los tokens en local con `gpt-tokenizer` (vocabulario `o200k_base`): de forma exacta para OpenAI y como estimación, marcada con `estimate: true`, para el resto de proveedores.
+
+HU05-T05 lo integra en [`conversation.ts`](../src/chat/conversation.ts): `sendConversation` optimiza el original enmascarado para la pareja del envío. Comprueba las claves configuradas en el resultado antes de enviarlo o guardarlo en el mensaje del usuario en las columnas `optimized_content` y `optimized`, que `ChatStore` expone como `optimizedContent` (solo existe si el mensaje se optimizó). Si el optimizador devuelve `failed` o rechaza la promesa, envía el original y la respuesta lleva el aviso O-01, que la webview muestra antes de la respuesta. La [prueba de contrato](../src/chat/optimization.contract.test.ts) cubre la interfaz de HU05-T02.
+
 ### Enrutador (modo auto)
 
 Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).
@@ -78,7 +99,7 @@ Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-
 
 Gestiona las sesiones, envía el prompt al proveedor elegido y persiste las conversaciones en la base de datos local (RF-09, RNF-07).
 
-El comando `aura.chat.open` permite elegir un modelo configurado de OpenAI y abre la conversación en una webview ([ADR-009](adr/009-interfaz-conversacion.md)). `sendConversation` guarda y enmascara el prompt antes del envío, guarda la respuesta y obtiene el texto apto para mostrar desde `ChatHistory`. Un fallo del proveedor muestra un error fijo y permite reenviar el mismo prompt enmascarado sin duplicarlo. La webview no recibe API Keys ni mapeos; muestra contenido como texto. El envío de otros proveedores y la reapertura de conversaciones anteriores desde la vista están pendientes.
+El comando `aura.chat.open` abre la conversación en una webview ([ADR-009](adr/009-interfaz-conversacion.md)) sin preguntar antes por el modelo. El compositor incluye el selector de modo y de pareja de proveedor y modelo ([diseño de HU07](ui/hu07-seleccion-modelo.md)): solo ofrece los proveedores configurados con clave y con dirección de chat, y los que tienen la clave inválida aparecen en gris con su motivo. La extensión vuelve a leer los proveedores y comprueba la pareja antes de cada envío y de cada reintento; si ya no está disponible, avisa y el texto se conserva. También vuelve a enviar la lista cuando el panel vuelve a estar visible y cuando la vista de proveedores avisa de un cambio, así que un chat abierto sin proveedores se activa al añadir uno. La pareja de cada chat se guarda en `globalState` (`ChatSelections`) solo con el proveedor y el modelo, y se borra con el chat. El modo automático está desactivado hasta HU12; su enganche (`resolveAutoPair`) usa la pareja manual si el enrutador no decide ([ADR-006](adr/006-enrutador-multinivel.md)). `sendConversation` guarda y enmascara el prompt antes del envío, guarda la respuesta y obtiene el texto apto para mostrar desde `ChatHistory`. Un fallo del proveedor muestra un error fijo y permite reenviar el mismo prompt enmascarado sin duplicarlo. La webview no recibe API Keys ni mapeos; muestra contenido como texto. El envío de otros proveedores y la reapertura de conversaciones anteriores desde la vista están pendientes.
 
 La persistencia vive en `src/persistence/chatStore.ts` (`ChatStore`), el único módulo que accede a la base de datos (ADR-003). Guarda los chats en un fichero SQLite dentro del almacenamiento global de la extensión y lo vuelca a disco tras cada escritura, mediante un fichero temporal que se renombra, para no perder ni corromper datos si VS Code se cierra de golpe.
 
@@ -95,13 +116,22 @@ La activación de la extensión entrega [`ChatHistory`](../src/chat/chatHistory.
 
 La última escritura de un mensaje determina la actividad del chat. Los mapeos caducados se eliminan al arrancar, cada hora con la extensión activa y antes de que el chat vuelva a registrar actividad o a recuperar su texto original. La vista, los avisos de RNF-13 y el borrado asociado a la cuenta requieren sus flujos de integración. La [prueba de contrato](../src/chat/chatHistory.test.ts) comprueba el envío con un proveedor simulado y el historial al reabrir SQLite.
 
-#### Contrato de envío al proveedor (HU02-T01)
+#### Contrato de envío al proveedor (HU02-T01 y HU09-T10)
 
 El llamador usa `sendPrompt({ provider, model, prompt }, credentials)`, de [src/chat/sendPrompt.ts](../src/chat/sendPrompt.ts). Entrega el modelo seleccionado y un `MaskedText` producido por el enmascarado local. El tipo conserva la marca del prompt durante la compilación. Es responsabilidad del llamador obtenerlo del módulo de enmascarado antes de invocar el envío.
 
-El adaptador de catálogo de confianza entrega juntos el identificador del proveedor y su `chatCompletionsUrl`. La URL pertenece al proveedor identificado y procede del catálogo del equipo. El texto del chat y las entradas libres del usuario no son fuentes válidas de esa URL. El lector de credenciales ofrece `getApiKey(providerId)` y devuelve la clave de ese proveedor para una sola petición. La firma coincide con la propuesta de HU09-T04 en la [PR #30](https://github.com/candeladavila/AURA/pull/30).
+La selección manual (HU07-T02) y el enrutamiento (HU12-T02) usan el mismo contrato. El llamador selecciona el identificador y el modelo, y resuelve el destino de confianza en `CatalogEntry.chat`, que contiene `url` y `protocol`. La extensión vuelve a resolver la pareja y su destino desde el catálogo con cada envío y reintento. Para el envío manual, `ProvidersService` obtiene las claves de los proveedores configurados dentro del proceso de la extensión, en serie con los cambios de configuración. Cada intento requiere esa lectura para enmascarar el prompt y autenticar con la clave seleccionada.
 
-El transporte utiliza el formato Chat Completions. Envía un POST por HTTPS con el modelo y un mensaje de usuario, y devuelve el texto de `choices[0].message.content`. Rechaza redirecciones para que el prompt y la autorización solo se envíen al destino seleccionado. La respuesta llega al llamador como texto pendiente del tratamiento local que corresponda. [Referencia del formato](https://platform.openai.com/docs/api-reference/chat/create)
+El envío usa un POST por HTTPS con el modelo y el prompt enmascarado. El transporte rechaza redirecciones y usa dos protocolos.
+
+- Chat Completions para OpenAI, Gemini, Groq y DeepSeek. Autentica con `Authorization: Bearer`. Envía `messages` con un mensaje de usuario y lee el texto en `choices[0].message.content`. [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Gemini](https://ai.google.dev/gemini-api/docs/openai) · [Groq](https://console.groq.com/docs/api-reference) · [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/)
+- Messages para Anthropic. AURA usa `x-api-key` y fija `anthropic-version` en `2023-06-01`. Solicita hasta 1024 tokens de salida por respuesta y concatena los bloques de tipo `text`. [Autenticación](https://platform.claude.com/docs/en/manage-claude/api-keys) · [Versiones](https://platform.claude.com/docs/en/api/versioning)
+
+Si alguna clave configurada aparece en el prompt, el enmascarado local la sustituye por `<SECRET_API_KEY>` antes de guardar en SQLite y mostrar el mensaje aceptado. El marcador es irreversible y queda fuera del informe de recuperación. Las demás detecciones conservan la ubicación del prompt original. La lectura omite las claves ajenas ausentes o en blanco y exige la clave seleccionada para autenticar. Si el almacén seguro falla al cargar la selección o al obtener las claves del envío, el chat muestra «No se puede acceder al almacén seguro del sistema.» y conserva el borrador o la petición pendiente.
+
+Al reintentar, el chat vuelve a enmascarar con las claves vigentes antes de optimizar. Conserva el `requestId` y actualiza el contenido optimizado en el mismo mensaje. El transporte rechaza una respuesta que repita la clave del proveedor seleccionado. El chat aplica el marcador a las demás claves configuradas antes de guardar y vuelve a aplicarlo al texto visible después de reidentificarlo con el mapeo.
+
+HU09-T09 (#85) habilita la gestión de los cinco proveedores. El chat ofrece los modelos configurados que tienen un descriptor de envío en el catálogo.
 
 Ante un fallo, la promesa se rechaza con un `ProviderError` de mensaje fijo. El código permite al llamador distinguir el motivo.
 
@@ -110,9 +140,9 @@ Ante un fallo, la promesa se rechaza con un `ProviderError` de mensaje fijo. El 
 | `ENDPOINT` | La URL es inválida, contiene credenciales o carece de HTTPS. |
 | `AUTHENTICATION` | La clave falta, el almacén no puede entregarla o el proveedor responde 401 o 403. |
 | `NETWORK` | Falla la conexión, se rechaza una redirección o se interrumpe la lectura. |
-| `PROVIDER` | El proveedor devuelve otro estado de error o una respuesta sin el texto esperado. |
+| `PROVIDER` | El proveedor devuelve otro estado de error, una respuesta sin el texto esperado o su propia API Key en el texto. |
 
-La [prueba de contrato](../src/chat/sendPrompt.test.ts) verifica la petición y la respuesta a través de `fetch` con un proveedor simulado. HU02-T03 puede usar la misma entrada para probar el flujo del chat. La implementación de HU02-T01 no escribe logs ni guarda prompts, respuestas o claves.
+La prueba de contrato verifica la petición y la respuesta de los cinco destinos con transporte simulado. La prueba de conversación recorre `ready`, `select` y `send` con los cinco proveedores del catálogo real. Comprueba el modelo, la autenticación, el enmascarado, la respuesta y los errores fijos. También verifica el reintento con otra pareja y el rechazo de redirecciones. [Prueba de contrato](../src/chat/sendPrompt.contract.test.ts) · [Prueba de conversación](../src/chat/conversationView.test.ts)
 
 ### Auditoría e historial
 
@@ -126,12 +156,14 @@ Vistas de VS Code para el selector de modelos, el panel de proveedores y el hist
 
 ### Envío de un prompt
 
+Los pasos de selección automática y optimización siguen el [ADR-011](adr/011-optimizacion-local-de-prompts.md). El optimizador existe (HU05-T03) y el envío lo llama (HU05-T05); el modo auto está pendiente.
+
 1. El desarrollador escribe un prompt en la extensión.
 2. El módulo de enmascaramiento sustituye los secretos detectados y guarda el mapeo cifrado por petición, asociado al chat.
-3. El optimizador transforma el prompt y conserva el original.
-4. Si el modo auto está activo, el enrutador elige proveedor y modelo; si no, se usa el seleccionado manualmente.
+3. Si el modo auto está activo, el enrutador elige proveedor y modelo a partir del prompt original enmascarado; si no decide o se usa el modo manual, se emplea la pareja seleccionada manualmente.
+4. El optimizador transforma el prompt enmascarado y comprueba la reducción con el contador de la pareja elegida. Conserva el original enmascarado y lo usa si no puede verificar el resultado o falla; en este último caso avisa con O-01. El historial guarda el optimizado, también enmascarado, junto al original.
 5. El prompt se envía al proveedor por un canal cifrado (RNF-03).
-6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades.
+6. La extensión guarda la respuesta enmascarada y desenmascara el texto que entrega a la vista local. El flujo de alertas adjunta el informe de secretos y vulnerabilidades ([estructura del informe](informe-de-detecciones.md)).
 7. La auditoría registra los secretos interceptados mediante sus metadatos, de acuerdo con RNF-01.
 
 ## Interfaces externas
