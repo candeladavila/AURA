@@ -1,4 +1,4 @@
-import { hideApiKey, hideApiKeys, type DetectionMetadata } from "../masking/mask-secrets";
+import { hideApiKeys, type DetectionMetadata } from "../masking/mask-secrets";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
 import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
@@ -44,10 +44,10 @@ export async function sendConversation(options: {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
     throw error;
   }
-  const saved = await options.history.saveReply(options.chatId, prompt.requestId, reply);
+  const saved = await options.history.saveReply(options.chatId, prompt.requestId, hideApiKeys(reply, apiKeys));
   // Guardar la respuesta renueva la última actividad del chat, de la que depende el plazo de recuperación.
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
   const displayed = await options.history.getMessagesForDisplay(options.chatId);
   const displayText = displayed.find((message) => message.id === saved.id)?.content ?? saved.content;
-  return { ok: true, reply: hideApiKey(displayText, apiKey) };
+  return { ok: true, reply: hideApiKeys(displayText, apiKeys) };
 }
