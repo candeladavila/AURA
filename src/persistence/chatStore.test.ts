@@ -40,6 +40,22 @@ describe("ChatStore", () => {
     await reopened.close();
   });
 
+  it("keeps the optimized prompt of a user message after reopening, and replaces it on retry", async () => {
+    const store = await ChatStore.open(dbPath);
+    const chat = await store.createChat({ title: masked("Optimización") });
+    await store.appendMessage(chat.id, { role: "user", content: masked("Hola\n\n\nadiós"), requestId: "peticion-1" });
+    await store.setOptimization(chat.id, "peticion-1", masked("Hola\n\nadiós"));
+    await store.close();
+
+    const reopened = await ChatStore.open(dbPath);
+    expect(reopened.getMessages(chat.id).map((m) => [m.content, m.optimizedContent])).toEqual([
+      ["Hola\n\n\nadiós", "Hola\n\nadiós"],
+    ]);
+    await reopened.setOptimization(chat.id, "peticion-1", undefined);
+    expect(reopened.getMessages(chat.id)[0]?.optimizedContent).toBeUndefined();
+    await reopened.close();
+  });
+
   it("lists the most recently active chat first", async () => {
     let now = 1_000;
     const store = await ChatStore.open(dbPath, { now: () => now });
