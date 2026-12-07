@@ -1,6 +1,5 @@
 import type { Memento } from "vscode";
 import type { ChatEndpoint } from "../chat/sendPrompt";
-import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 
 export interface CatalogEntry {
   id: string;
@@ -108,10 +107,9 @@ export class ProvidersService {
     return this.run(async () => {
       const entries = await Promise.all(this.read().map(async ({ id }) => {
         const key = await this.credentials.getApiKey(id);
-        if (!key?.trim()) throw new CredentialStoreUnavailableError();
-        return [id, key] as const;
+        return key?.trim() ? [id, key] as const : undefined;
       }));
-      return new Map(entries);
+      return new Map(entries.filter((entry) => entry !== undefined));
     });
   }
 

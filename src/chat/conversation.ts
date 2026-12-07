@@ -1,3 +1,4 @@
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import { hideApiKeys, type DetectionMetadata } from "../masking/mask-secrets";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
@@ -27,8 +28,11 @@ export async function sendConversation(options: {
       : { getApiKey: async (id: string) => configured.get(id) };
     apiKey = await readApiKey(credentials, options.provider.id);
     apiKeys = configured === undefined ? [apiKey] : [...configured.values()];
-  } catch {
-    return { ok: false, message: new ProviderError("AUTHENTICATION").message };
+  } catch (error) {
+    if (error instanceof ProviderError || error instanceof CredentialStoreUnavailableError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
   }
 
   const redactedText = hideApiKeys(options.text, apiKeys);
