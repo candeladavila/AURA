@@ -260,6 +260,15 @@ Se seleccionarán todas las filas de esa partición con estas correspondencias f
 
 Se medirán, sin recalibrar, el filtro combinado de MiniLM y la cascada con control semántico cuyos umbrales ya están registrados. Se comunicará precisión entre decisiones, cobertura y errores por categoría. Esta muestra solo contiene categorías conocidas: la abstención fuera de dominio y las consultas multilingües requieren controles separados. No se usará la partición para ajustar el método y luego presentarla como prueba reservada.
 
+La partición contiene 203 filas, de las que 70 pertenecen a las cuatro intenciones elegidas: 17 de depuración, 18 de implementación, 17 de pruebas y 18 de explicación. No se encontraron coincidencias exactas con las referencias ni la calibración de AURA. El [resultado](hu12-evaluacion-intents-externo.json), obtenido con el prototipo `fdba8a8`, registra la huella SHA-256 de la partición e identificadores sin copiar sus textos.
+
+| Método | Decisiones correctas / tomadas | Precisión observada | Cobertura de conocidas | Decisiones por categoría esperada |
+| :--- | :--- | :--- | :--- | :--- |
+| MiniLM, filtro combinado | 3/4 | 75 % | 4/70 (5,71 %) | 0 depuración, 2 implementación, 1 pruebas, 1 explicación |
+| Cascada con control semántico | 11/12 | 91,67 % | 12/70 (17,14 %) | 0 depuración, 2 implementación, 9 pruebas, 1 explicación |
+
+En ambos métodos la única decisión incorrecta clasificó como implementación una solicitud breve de escribir una prueba con `pytest`. La cascada no alcanzó ninguno de los dos objetivos y no decidió ninguna consulta de depuración. Las 12 decisiones son insuficientes para estimar la precisión real con confianza. La muestra externa no se había usado para ajustar las referencias o umbrales, pero es sintética, solo en inglés y sus etiquetas proceden de un modelo; no es una revisión humana independiente. Se ejecutó en Python y no mide el consumo del método en VS Code.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
