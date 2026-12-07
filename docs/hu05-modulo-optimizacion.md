@@ -5,7 +5,7 @@ Este documento fija la interfaz del optimizador de prompts y su posición en el 
 - **Tarea:** HU05-T02 ([#63](https://github.com/candeladavila/AURA/issues/63)), parte de HU05 ([#55](https://github.com/candeladavila/AURA/issues/55)).
 - **Requisitos:** RF-10, además de RNF-01 (ningún secreto en claro) y RNF-12.
 - **Estrategia:** [HU05-T01](hu05-estrategia-optimizacion.md), con las reglas, las salvaguardas y el plan de medición.
-- **Decisión relacionada:** [ADR-011](adr/011-optimizacion-local-de-prompts.md), en estado `Propuesto`. Este diseño no lo implementa: HU05-T03 debe pasarlo a `Aceptado` (o sustituirlo) en su pull request, como exige el proceso.
+- **Decisión relacionada:** [ADR-011](adr/011-optimizacion-local-de-prompts.md), aceptado en HU05-T03.
 
 ## Alcance
 
@@ -116,12 +116,12 @@ flowchart LR
     Provider --> Reply["saveReply<br/>+ informe (HU10-T04)"]
 ```
 
-El código actual ya hace el primer paso como pide el [diseño de HU07](ui/hu07-seleccion-modelo.md): `conversationView` comprueba la pareja manual (`resolvePair`) antes de llamar a `sendConversation`, que es donde se enmascara. Falta llamar a `resolveAutoPair` detrás del enmascarado (HU12-T02) y a `optimizePrompt` antes de `sendPrompt` (HU05-T05).
+El código actual ya hace el primer paso como pide el [diseño de HU07](ui/hu07-seleccion-modelo.md): `conversationView` comprueba la pareja manual (`resolvePair`) antes de llamar a `sendConversation`, que es donde se enmascara. HU05-T05 llama a `optimizePrompt` antes de `sendPrompt`; falta llamar a `resolveAutoPair` detrás del enmascarado (HU12-T02).
 
 1. **Pareja manual.** Antes de guardar nada, se comprueba que la pareja elegida sigue disponible y se busca la dirección de su proveedor. Si no lo está, se avisa con M-02 y el prompt no se guarda, para no dejar en el historial un mensaje que no se envía. En modo automático es la pareja de respaldo.
 2. **Enmascarado.** `ChatHistory.savePromptWithDetections` guarda y enmascara el prompt y devuelve el original enmascarado, su `requestId` y las detecciones.
 3. **Pareja automática.** Solo en modo automático: `resolveAutoPair` recibe el **original enmascarado**, no el optimizado, y si el enrutador no decide usa la pareja manual del paso 1 (ADR-006, ADR-011). Si elige otra pareja, se busca la dirección de su proveedor. En modo manual se usa la pareja del paso 1.
-4. **Optimización.** `optimizePrompt({ prompt: original, pair }, counterFor)`. HU05-T05 actualiza el mensaje del usuario guardado en el paso 2 con `optimized_content` y `optimized`. Hoy `ChatHistory` y `ChatStore` solo añaden mensajes y no tienen esas columnas: HU05-T05 añade ambas cosas.
+4. **Optimización.** `optimizePrompt({ prompt: original, pair }, counterFor)`. HU05-T05 actualiza el mensaje del usuario guardado en el paso 2 con `optimized_content` y `optimized` (`ChatHistory.saveOptimization`). `ChatStore.getMessages` expone `optimized_content` como `optimizedContent`, que solo existe si `optimized` = 1; HU05-T04 lo lee de ahí.
 5. **Envío.** `sendPrompt` recibe `result.optimized` y la pareja del paso 3.
 6. **Respuesta y alerta.** `saveReply` y el informe de detecciones siguen como en HU10-T04.
 
@@ -142,7 +142,7 @@ Al reintentar, la extensión reutiliza el original enmascarado guardado (no vuel
 
 ## Prueba de contrato
 
-HU05-T05 y HU12-T02 cubren esta interfaz con una prueba de contrato que compruebe, con un optimizador y un proveedor simulados:
+HU05-T05 y HU12-T02 cubren esta interfaz con una prueba de contrato que compruebe, con un optimizador y un proveedor simulados (la parte del optimizador está en [`optimization.contract.test.ts`](../src/chat/optimization.contract.test.ts); la del enrutador corresponde a HU12-T02):
 
 - si la pareja manual no está disponible, no se guarda el prompt ni se llama al enrutador ni al optimizador;
 - el enrutador recibe el original enmascarado;
@@ -158,4 +158,4 @@ HU05-T05 y HU12-T02 cubren esta interfaz con una prueba de contrato que comprueb
 | O-S1 | La pareja manual se comprueba antes de enmascarar; el enrutador recibe el original enmascarado y el optimizador la pareja resultante, sin volver a enrutar. | Confirmado por HU12-T02 |
 | O-S2 | El informe de detecciones no depende de la optimización y O-01 va aparte de la alerta. | Confirmado por HU10-T04 |
 | O-S3 | Al reintentar se vuelve a optimizar con la pareja resuelta en ese momento. | Confirmado por HU05-T05 |
-| O-S4 | HU05-T03 elige el contador de cada pareja; si necesita una dependencia, la justifica en su pull request. | Pendiente de HU05-T03 |
+| O-S4 | HU05-T03 elige el contador de cada pareja; si necesita una dependencia, la justifica en su pull request. | Resuelto en HU05-T03: `gpt-tokenizer` (`o200k_base`), exacto para OpenAI y estimación para el resto |

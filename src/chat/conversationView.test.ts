@@ -1001,3 +1001,39 @@ it("protege en el reintento una clave que se configuró después del primer env�
   expect(after[1]?.requestId).toBe(before[0]?.requestId);
   provider.assertNoPendingInterceptors();
 });
+
+it("HU05-T05: comunica a la webview el aviso O-01 si el optimizador falla", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  provider.get("https://proveedor.invalid").intercept({
+    path: "/chat", method: "POST",
+    body: JSON.stringify({ model: "modelo-simulado", messages: [{ role: "user", content: "Hola" }] }),
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+
+  await view.handleConversationMessage({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" }, {
+    ...conversationDeps([simulated]), history, chatId: chat.id, postMessage,
+    optimize: async () => { throw new Error("Fallo interno"); },
+  });
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "reply", text: "Respuesta", notice: "No se pudo optimizar el prompt; se ha enviado sin optimizar.",
+  });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("Fallo interno");
+  provider.assertNoPendingInterceptors();
+});
+
+it("HU05-T05: si la pareja manual no está disponible, no llama al optimizador", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const optimize = vi.fn();
+
+  await view.handleConversationMessage({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" }, {
+    ...conversationDeps([{ ...simulated, status: "invalid" }]), history, chatId: chat.id, postMessage, optimize,
+  });
+
+  expect(postedTypes(postMessage)).toContain("unavailable");
+  expect(optimize).not.toHaveBeenCalled();
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
+});

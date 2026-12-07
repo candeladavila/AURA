@@ -182,6 +182,7 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "gpt-tokenizer": "4.1.2",
     "sql.js": "^1.16.0"
   },
   "devDependencies": {

@@ -26,6 +26,8 @@ export interface ConversationDeps {
   chatEndpoints?: Readonly<Record<string, string>>;
   selections: Pick<ChatSelections, "get" | "remember" | "initialPair">;
   openProviders(): unknown;
+  /** Optimizador simulado por las pruebas de HU05-T05; por defecto, el de `sendConversation`. */
+  optimize?: SendOptions["optimize"];
 }
 
 /** Estado de una conversación abierta. `pending` es el prompt ya guardado del último envío fallido. */
@@ -111,6 +113,7 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
       ? { readChatApiKeys: session.providers.readChatApiKeys.bind(session.providers) }
       : {}),
     ...(pending ? { preparedPrompt: pending } : {}),
+    ...(session.optimize ? { optimize: session.optimize } : {}),
     onPrepared: async (prompt, redactedText) => {
       session.pending = prompt;
       if (!pending) {
@@ -130,7 +133,11 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
     return;
   }
   session.pending = undefined;
-  await session.postMessage({ type: "reply", text: result.reply, ...(report ? { report } : {}) });
+  await session.postMessage({
+    type: "reply", text: result.reply,
+    ...(report ? { report } : {}),
+    ...(result.notice ? { notice: result.notice } : {}),
+  });
 }
 
 /** Atiende un mensaje de la webview de la conversación (diseño de HU07-T01). */
