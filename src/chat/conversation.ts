@@ -5,6 +5,9 @@ import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
 import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
 
+/** Aviso O-01 (docs/hu05-modulo-optimizacion.md). Es fijo para no filtrar contenido del prompt. */
+export const OPTIMIZATION_FAILED_NOTICE = "No se pudo optimizar el prompt; se ha enviado sin optimizar.";
+
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
 export async function sendConversation(options: {
@@ -21,7 +24,7 @@ export async function sendConversation(options: {
   /** Optimizador y contadores; las pruebas de contrato los simulan (HU05-T02). */
   optimize?: typeof optimizePrompt;
   counterFor?: CounterFor;
-}): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
+}): Promise<{ ok: false; message: string } | { ok: true; reply: string; notice?: string }> {
   let apiKey: string;
   try {
     apiKey = await readApiKey(options.credentials, options.provider.id);
@@ -35,7 +38,9 @@ export async function sendConversation(options: {
   await options.onPrepared?.(prompt, redactedText);
   const optimize = options.optimize ?? optimizePrompt;
   const pair = { providerId: options.provider.id, model: options.model };
-  const optimization = await optimize({ prompt: prompt.content, pair }, options.counterFor ?? tokenCounterFor);
+  // Un fallo del optimizador nunca impide el envío: se envía el original enmascarado.
+  const optimization = await optimize({ prompt: prompt.content, pair }, options.counterFor ?? tokenCounterFor)
+    .catch(() => ({ status: "failed", original: prompt.content, optimized: prompt.content } as const));
   await options.history.saveOptimization(options.chatId, prompt.requestId,
     optimization.status === "optimized" ? optimization.optimized : undefined);
   let reply: string;
@@ -52,5 +57,8 @@ export async function sendConversation(options: {
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
   const displayed = await options.history.getMessagesForDisplay(options.chatId);
   const displayText = displayed.find((message) => message.id === saved.id)?.content ?? saved.content;
-  return { ok: true, reply: hideApiKey(displayText, apiKey) };
+  const reply_ = hideApiKey(displayText, apiKey);
+  return optimization.status === "failed"
+    ? { ok: true, reply: reply_, notice: OPTIMIZATION_FAILED_NOTICE }
+    : { ok: true, reply: reply_ };
 }
