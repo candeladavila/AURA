@@ -6,7 +6,7 @@ export function conversationHtml(nonce: string): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
 <style nonce="${nonce}">
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
-main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status{color:var(--vscode-descriptionForeground)}.error{color:var(--vscode-errorForeground)}
+main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
@@ -123,7 +123,12 @@ window.addEventListener('message', (event) => {
     status = add('Enviando…', 'status');
   }
   else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
-  else if (data.type === 'reply') { finish(); if (data.report?.detections?.length > 0) addAlert(data.report); add(data.text, 'assistant'); }
+  else if (data.type === 'reply') {
+    finish();
+    if (data.report?.detections?.length > 0) addAlert(data.report);
+    if (typeof data.notice === 'string') add(data.notice, 'optimization-notice');
+    add(data.text, 'assistant');
+  }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
 });
 vscode.postMessage({ type: 'ready' });
