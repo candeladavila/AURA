@@ -1,5 +1,6 @@
 import type { Memento } from "vscode";
 import type { ChatEndpoint } from "../chat/sendPrompt";
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 
 export interface CatalogEntry {
   id: string;
@@ -100,6 +101,18 @@ export class ProvidersService {
       const maskedApiKey = await this.credentials.getMaskedApiKey(provider.id);
       return maskedApiKey === undefined ? provider : { ...provider, maskedApiKey };
     })));
+  }
+
+  /** Lee las claves configuradas dentro del proceso de la extensión, en serie con sus cambios. */
+  readChatApiKeys(): Promise<ReadonlyMap<string, string>> {
+    return this.run(async () => {
+      const entries = await Promise.all(this.read().map(async ({ id }) => {
+        const key = await this.credentials.getApiKey(id);
+        if (!key?.trim()) throw new CredentialStoreUnavailableError();
+        return [id, key] as const;
+      }));
+      return new Map(entries);
+    });
   }
 
   addProvider(id: string, models: string[], apiKey: string): Promise<ConnectionResult> {

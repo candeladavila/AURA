@@ -19,6 +19,7 @@ export interface ConversationDeps {
   providers: {
     listProviders(): Promise<readonly ProviderView[]>;
     listCatalog(): Promise<readonly CatalogEntry[]>;
+    readChatApiKeys?(): Promise<ReadonlyMap<string, string>>;
   };
   /** Destinos inyectados por las pruebas de integración de HU07-T03. */
   chatEndpoints?: Readonly<Record<string, string>>;
@@ -105,6 +106,9 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
   const result = await sendConversation({
     history: session.history, credentials: session.credentials, chatId: session.chatId,
     text, model: pair.model, provider,
+    ...(session.providers.readChatApiKeys
+      ? { readChatApiKeys: session.providers.readChatApiKeys.bind(session.providers) }
+      : {}),
     ...(pending ? { preparedPrompt: pending } : {}),
     onPrepared: async (prompt, redactedText) => {
       session.pending = prompt;

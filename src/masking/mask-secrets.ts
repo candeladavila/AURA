@@ -36,7 +36,11 @@ export function hideApiKey(text: string, key: string): string {
   return key ? text.replaceAll(key, API_KEY_MARKER) : text;
 }
 
-export function maskRequest(text: string, knownValues: Iterable<string> = [], apiKey?: string) {
+export function hideApiKeys(text: string, keys: Iterable<string>): string {
+  return maskRanges(text, { ...sequentialMarkers, irreversible: findApiKeyRanges(text, keys) }, false);
+}
+
+export function maskRequest(text: string, knownValues: Iterable<string> = [], apiKeys: Iterable<string> = []) {
   const requestId = randomUUID();
   const mapping = new Map<string, string>();
   const detections: DetectionMetadata[] = [];
@@ -57,7 +61,7 @@ export function maskRequest(text: string, knownValues: Iterable<string> = [], ap
       detections.push({ type, location: { line, column: start - lineStart + 1 }, marker });
     },
     known: { ranges: findKnownRanges(text, knownValues), markersByValue: new Map() },
-    irreversible: apiKey ? findKnownRanges(text, [apiKey]).map((range) => ({ ...range, irreversible: true })) : [],
+    irreversible: findApiKeyRanges(text, apiKeys),
   });
   return { requestId, content, mapping, detections };
 }
@@ -78,6 +82,10 @@ export function maskReply(text: string, mapping: ReadonlyMap<string, string>): M
   });
 }
 
+function findApiKeyRanges(text: string, keys: Iterable<string>): Range[] {
+  return findKnownRanges(text, keys).map((range) => ({ ...range, irreversible: true }));
+}
+
 function findKnownRanges(text: string, values: Iterable<string>): Range[] {
   const ranges: Range[] = [];
   for (const value of new Set(values)) {
@@ -91,10 +99,14 @@ function findKnownRanges(text: string, values: Iterable<string>): Range[] {
   return ranges;
 }
 
-function maskRanges(text: string, { pattern, format, remember, annotate, known, irreversible }: Markers): MaskedText {
-  const matches: Range[] = SECRET_PATTERNS.flatMap((pattern) =>
+function maskRanges(
+  text: string,
+  { pattern, format, remember, annotate, known, irreversible }: Markers,
+  detectPatterns = true,
+): MaskedText {
+  const matches: Range[] = detectPatterns ? SECRET_PATTERNS.flatMap((pattern) =>
     matchSecrets(pattern, text).map(({ start, end, patternId }) => ({ start, end, type: patternId })),
-  );
+  ) : [];
   for (const range of known?.ranges ?? []) matches.push(range);
   for (const range of irreversible ?? []) matches.push(range);
   if (matches.length === 0) return text as MaskedText;

@@ -1,4 +1,4 @@
-import { hideApiKey, type DetectionMetadata } from "../masking/mask-secrets";
+import { hideApiKey, hideApiKeys, type DetectionMetadata } from "../masking/mask-secrets";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
 import { ProviderError, readApiKey, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
@@ -12,21 +12,28 @@ export async function sendConversation(options: {
   model: string;
   provider: PromptRequest["provider"];
   credentials: CredentialReader;
+  readChatApiKeys?: () => Promise<ReadonlyMap<string, string>>;
   preparedPrompt?: PreparedPrompt;
   onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
 }): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
   let apiKey: string;
+  let apiKeys: readonly string[];
   try {
-    apiKey = await readApiKey(options.credentials, options.provider.id);
-  } catch (error) {
-    if (error instanceof ProviderError) return { ok: false, message: error.message };
-    throw error;
+    const configured = await options.readChatApiKeys?.();
+    const credentials = configured === undefined
+      ? options.credentials
+      : { getApiKey: async (id: string) => configured.get(id) };
+    apiKey = await readApiKey(credentials, options.provider.id);
+    apiKeys = configured === undefined ? [apiKey] : [...configured.values()];
+  } catch {
+    return { ok: false, message: new ProviderError("AUTHENTICATION").message };
   }
 
-  const redactedText = hideApiKey(options.text, apiKey);
-  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKey);
+  const redactedText = hideApiKeys(options.text, apiKeys);
+  const prompt = options.preparedPrompt
+    ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKeys);
   await options.onPrepared?.(prompt, redactedText);
   let reply: string;
   try {
