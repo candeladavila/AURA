@@ -189,6 +189,14 @@ También se midió la variante con un hilo, sin arena de CPU y sin optimización
 
 El [registro](hu12-medicion-vscode-tokenizerjs.json) conserva las seis ejecuciones y las opciones; los prototipos y la comparación están en la rama local `prototype/hu12-t01-clasificacion`, commits `864e0d1` y `99cf318`. Esta alternativa permite continuar la evaluación bajo el límite medido, pero siguen pendientes una muestra independiente con etiquetas revisadas, cobertura de implementación y verificación en otros equipos y cargas.
 
+## Evaluación exploratoria con etiquetas del autor
+
+Se evaluaron las 40 [consultas etiquetadas por el mismo agente que las redactó](hu12-revision-etiquetas.md), con las 64 referencias y los umbrales combinados ya registrados, sin reajustarlos. Se utilizó el prototipo `99cf318` en VS Code 1.95 con el tokenizador JavaScript. Las etiquetas se fijaron en el commit `307f2b7` antes de obtener los resultados. Estos ejemplos y etiquetas no son independientes ni representan tráfico real.
+
+El enrutador acertó **4 de 4 decisiones** y cubrió **4 de 32 consultas con categoría conocida (12,5 %)**, por debajo del objetivo provisional de 20 %. Las cuatro decisiones fueron de explicación; no decidió ninguna de depuración, implementación o pruebas, y se abstuvo en los ocho casos etiquetados como abstención. Después de ejecutar se detectó que R13 coincide exactamente con una referencia. Excluyendo ese caso contaminado, acertó **3 de 3** y cubrió **3 de 31 conocidas (9,68 %)**. La muestra es demasiado pequeña para demostrar precisión del 95 %; no debe usarse para recalibrar como si siguiera reservada.
+
+Los [resultados por identificador](hu12-evaluacion-etiquetas-exploratorias.json) registran puntuaciones y decisiones. Quedan pendientes ejemplos de origen independiente y etiquetas revisadas por otra persona. El resultado actual no permite aceptar el filtro combinado como cumplimiento de los objetivos acordados.
+
 ## Reproducibilidad y artefactos
 
 Los [resultados completos](hu12-resultados-embeddings.json) registran revisiones exactas, SHA-256, tamaños, puntuaciones y etiquetas, sin prompts reales. El programa experimental está en la rama local `prototype/hu12-t01-clasificacion`, commit `57199a2`, archivo `src/chat/prototipo-hu12-embeddings.py`; se ejecutó con `tokenizers` 0.23.3 y `huggingface-hub` 2.6.0 en un entorno temporal, sin añadir dependencias a la extensión. Recibe como argumento la ruta al corpus y descarga las revisiones fijadas en su código; `--offline --model minilm` o `--offline --model e5` repite cada candidato en un proceso separado tras descargarlo. El tiempo de descarga y la creación inicial de la caché quedan fuera de las latencias.
