@@ -28,7 +28,7 @@ Revisión de PR abiertas el 5 de diciembre de 2026; sus propuestas no forman par
 | [#89](https://github.com/candeladavila/AURA/pull/89) | Pruebas base de optimización y privacidad; está en borrador a la espera del optimizador. |
 | [#109](https://github.com/candeladavila/AURA/pull/109) | Comprobación de conectividad de cinco proveedores; Groq y DeepSeek quedan pendientes de incorporación al catálogo por #85. |
 
-En la [discusión de #106](https://github.com/candeladavila/AURA/pull/106#issuecomment-7436604821), el responsable de HU12-T02 confirmó que `ChoosePair` conserva su interfaz y clasifica el original enmascarado. Propone comprobar antes la disponibilidad de la pareja manual para no guardar un prompt rechazado: comprobar pareja manual → enmascarar y guardar → `resolveAutoPair` en modo auto → optimizar → enviar. Esta precisión aún debe reflejarse en el documento de la PR y no implica que el flujo esté implementado.
+El [acuerdo con HU12-T02](hu05-modulo-optimizacion.md#acuerdo-con-hu12-t02) conserva la interfaz `ChoosePair` y clasifica el original enmascarado. El flujo previsto es comprobar la pareja manual → enmascarar y guardar → `resolveAutoPair` en modo auto → optimizar → enviar. Los pasos de selección automática e integración del optimizador aún no están implementados.
 
 ## Categorías para evaluar
 
