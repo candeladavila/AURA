@@ -152,7 +152,7 @@ it.each(dataset)("HU10-T05 · informe y alerta sin el valor original: $id", asyn
     | { text: string; report?: { detections: { type: string; typeLabel: string; location: { line: number; column: number }; marker: string }[] } }
     | undefined;
   if (!reply) throw new Error("La conversación no devolvió la respuesta.");
-  const alert = chat.document.querySelector("#messages details");
+  const alert = chat.document.querySelector("#messages details.alert");
 
   // Caso crítico del KPI 4: se comprueba antes que la estructura para que una fuga se notifique como tal.
   const diagnostics = logs.flatMap(({ mock }) => mock.calls).map((args) =>

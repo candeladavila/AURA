@@ -105,6 +105,7 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
 async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
   const pending = session.pending;
   let report: DetectionReport | undefined;
+  let sent: { original: string; optimized?: string } | undefined;
   const result = await sendConversation({
     history: session.history, chatId: session.chatId,
     text, model: pair.model, provider,
@@ -121,6 +122,7 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
       }
     },
     onReport: (value) => { report = value; },
+    onSent: (value) => { sent = value; },
   });
   if (!result.ok) {
     await session.postMessage({
@@ -130,6 +132,8 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
     return;
   }
   session.pending = undefined;
+  // Comparación de HU05-T04: lo que se envió de verdad, ya enmascarado, nunca un secreto en claro.
+  if (sent) await session.postMessage({ type: "comparison", ...sent });
   await session.postMessage({
     type: "reply", text: result.reply,
     ...(report ? { report } : {}),
