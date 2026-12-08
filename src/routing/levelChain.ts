@@ -15,7 +15,16 @@ export interface Classification {
   readonly level: RoutingLevel;
 }
 
-/** Proxy de niveles del enrutador (RNF-08). */
-export function createLevelChain(_levels: readonly ChainLevel[]): (prompt: MaskedText) => Promise<Classification | undefined> {
-  return async () => undefined;
+/**
+ * Proxy de niveles del enrutador (RNF-08): consulta los niveles en orden y se detiene en el primero que decide.
+ * Un nivel que falla cuenta como abstención. Si ninguno decide, devuelve `undefined`.
+ */
+export function createLevelChain(levels: readonly ChainLevel[]): (prompt: MaskedText) => Promise<Classification | undefined> {
+  return async (prompt) => {
+    for (const { level, classify } of levels) {
+      const category = await Promise.resolve().then(() => classify(prompt)).catch(() => undefined);
+      if (category !== undefined) return { category, level };
+    }
+    return undefined;
+  };
 }
