@@ -65,6 +65,8 @@ export async function sendConversation(options: {
   onReport?: (report: DetectionReport) => void;
   /** Solo en modo automático: elige la pareja con el original enmascarado ya guardado. */
   route?: Route;
+  /** Recibe, tras un envío correcto, el prompt enmascarado y, si se optimizó, el optimizado que se envió (HU05-T04). */
+  onSent?: (sent: { original: string; optimized?: string }) => void;
   /** Optimizador y contadores; las pruebas de contrato los simulan (HU05-T02). */
   optimize?: typeof optimizePrompt;
   counterFor?: CounterFor;
@@ -113,6 +115,7 @@ export async function sendConversation(options: {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
     throw error;
   }
+  options.onSent?.({ original: maskedPrompt, ...(optimization.status === "optimized" ? { optimized: outgoingPrompt } : {}) });
   const saved = await options.history.saveReply(options.chatId, prompt.requestId, hideApiKeys(reply, apiKeys));
   // Guardar la respuesta renueva la última actividad del chat, de la que depende el plazo de recuperación.
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
