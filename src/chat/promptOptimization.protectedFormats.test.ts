@@ -151,3 +151,19 @@ it("CRLF devuelve unchanged y conserva el original enmascarado íntegro", async 
   expect(sent).toBe(input);
   expect(user.optimizedContent).toBeUndefined();
 });
+
+const unclosedFence = ["Explica el bloque.", "", "~~~text", "contenido  "];
+
+it("una valla sin cerrar con LF se envía íntegra por seguridad", async () => {
+  const { input, sent, user, optimization } = await sendProtectedPrompt(unclosedFence.join("\n"));
+
+  expect(optimization).toMatchObject({ status: "unchanged", reason: "unsafe" });
+  expect(sent).toBe(input);
+  expect(user.optimizedContent).toBeUndefined();
+});
+
+it.fails("#120 · una valla sin cerrar con CRLF conserva íntegro el original enmascarado", async () => {
+  const { input, sent } = await sendProtectedPrompt(unclosedFence.join("\r\n"));
+
+  expect(sent, "el cuerpo con CRLF conserva los espacios finales").toBe(input);
+});
