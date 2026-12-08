@@ -51,3 +51,35 @@ describe("nivel 1 con MiniLM (#122)", () => {
     expect(seen).toContain("La aplicación muestra un error al abrir un archivo");
   });
 });
+
+describe("preparación completa del nivel 1 antes de decidir (#126)", () => {
+  /** Resuelve con `undefined` si la consulta no responde enseguida. */
+  const answersAtOnce = (pending: Promise<unknown>) =>
+    Promise.race([pending, new Promise((resolve) => setTimeout(() => resolve("esperando"), 20))]);
+
+  it("se abstiene sin esperar mientras carga el modelo y calcula las referencias", async () => {
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { open = resolve; });
+    const slowEmbed: Embed = async (text) => { await gate; return embed(text); };
+    const level = createMiniLmLevel({ directory: "/modelos/minilm", ensure: async () => ({}), load: () => slowEmbed, references });
+
+    await level(prompt);
+    await flush();
+
+    expect(await answersAtOnce(Promise.resolve(level(prompt)))).toBeUndefined();
+    open();
+    await flush();
+    expect(await level(prompt)).toBe("explicacion");
+  });
+
+  it("si el modelo no carga, se abstiene y lo vuelve a preparar en la siguiente consulta", async () => {
+    const load = vi.fn((): Embed => async () => { throw new Error("modelo dañado"); });
+    const level = createMiniLmLevel({ directory: "/modelos/minilm", ensure: async () => ({}), load, references });
+
+    await level(prompt);
+    await flush();
+    expect(await level(prompt)).toBeUndefined();
+
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});
