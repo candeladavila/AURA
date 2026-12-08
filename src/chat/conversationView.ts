@@ -3,10 +3,10 @@ import { CredentialStoreUnavailableError } from "../credentials/credentialStore"
 import type { CatalogEntry, ProviderView } from "../providers/providersService";
 import { isAvailablePair, listPairOptions, type PairOption } from "./availablePairs";
 import type { ChatSelections } from "./chatSelections";
-import { sendConversation } from "./conversation";
+import { sendConversation, type Route } from "./conversation";
 import { conversationHtml } from "./conversationHtml";
 import type { DetectionReport } from "./detectionReport";
-import type { ChoosePair, ModelPair } from "./pairChooser";
+import { resolveAutoPair, type ChoosePair, type ModelPair } from "./pairChooser";
 import { parseSelectorMessage } from "./selectorMessages";
 import type { ChatEndpoint } from "./sendPrompt";
 
@@ -81,7 +81,10 @@ async function postSelection(session: ConversationSession, options: PairOption[]
   if (keepSelection && chosen) selected = isAvailablePair(chosen, options) ? chosen : undefined;
   else if (keepSelection) selected = session.selections.initialPair(session.chatId, options);
   if (selected) session.shown = selected;
-  await session.postMessage({ type: "selection", pairs: options, ...(selected ? { selected } : {}), auto });
+  await session.postMessage({
+    type: "selection", pairs: options, ...(selected ? { selected } : {}),
+    auto: session.choosePair ? { enabled: true } : auto,
+  });
 }
 
 /** M-02 con el nombre del proveedor en el catálogo, aunque ya no esté configurado. Nunca usa su identificador. */
@@ -104,7 +107,29 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
   return { id: pair.providerId, ...endpoint };
 }
 
-async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
+/**
+ * Enrutado del modo Auto (HU12-T02): el enrutador recibe el original enmascarado y las parejas disponibles.
+ * Si no decide, falla o elige una pareja sin destino, se usa la pareja manual (ADR-006).
+ */
+function autoRoute(session: ConversationSession, choose: ChoosePair, manual: ModelPair, provider: SendOptions["provider"]): Route {
+  return async (maskedPrompt) => {
+    const { options, destinations } = await readOptions(session);
+    const available = options.filter((option) => option.available).map(({ providerId, model }) => ({ providerId, model }));
+    const { pair, level } = await resolveAutoPair(choose, maskedPrompt, available, manual);
+    const endpoint = destinations[pair.providerId];
+    if (!endpoint) return { provider, model: manual.model };
+    return { provider: { id: pair.providerId, ...endpoint }, model: pair.model, ...(level === undefined ? {} : { level }) };
+  };
+}
+
+/** Nombre del proveedor para indicar en la conversación a qué pareja se envió. */
+function providerName(session: ConversationSession, providerId: string): string {
+  return session.lastOptions?.find((option) => option.providerId === providerId)?.providerName ?? providerId;
+}
+
+async function send(
+  session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string, mode?: "auto",
+): Promise<void> {
   const pending = session.pending;
   let report: DetectionReport | undefined;
   const result = await sendConversation({
@@ -113,6 +138,7 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
     readChatApiKeys: () => session.providers.readChatApiKeys(),
     ...(pending ? { preparedPrompt: pending } : {}),
     ...(session.optimize ? { optimize: session.optimize } : {}),
+    ...(mode === "auto" && session.choosePair ? { route: autoRoute(session, session.choosePair, pair, provider) } : {}),
     onPrepared: async (prompt, redactedText) => {
       session.pending = prompt;
       if (!pending) {
@@ -136,6 +162,12 @@ async function send(session: ConversationSession, pair: ModelPair, provider: Sen
     type: "reply", text: result.reply,
     ...(report ? { report } : {}),
     ...(result.notice ? { notice: result.notice } : {}),
+    ...(result.routed ? {
+      routed: {
+        providerName: providerName(session, result.routed.providerId), model: result.routed.model,
+        ...(result.routed.level === undefined ? {} : { level: result.routed.level }),
+      },
+    } : {}),
   });
 }
 
@@ -158,13 +190,13 @@ export async function handleConversationMessage(message: unknown, session: Conve
       session.pending = undefined;
       const provider = await resolvePair(session, parsed);
       if (!provider) return;
-      await send(session, parsed, provider, parsed.text);
+      await send(session, parsed, provider, parsed.text, parsed.mode);
       return;
     }
     case "retry": {
       if (!session.pending) return;
       const provider = await resolvePair(session, parsed);
-      if (provider) await send(session, parsed, provider, "");
+      if (provider) await send(session, parsed, provider, "", parsed.mode);
       return;
     }
     case "openProviders":
