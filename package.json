@@ -169,6 +169,16 @@
           "default": "https://localhost:8443",
           "pattern": "^https://",
           "markdownDescription": "Dirección del backend de cuentas. Solo se admite HTTPS."
+        },
+        "aura.routing.experimental": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Experimental. Permite que el modo **Auto** del chat elija el modelo. Sus decisiones aún no están validadas; desactivado, el modo Auto usa siempre el modelo elegido."
+        },
+        "aura.routing.localModel": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Modelo de decisión de Ollama instalado en este equipo para el nivel 2 del modo **Auto** (por ejemplo, `nimble`). Vacío, no se usa. Nunca se usan modelos en la nube."
         }
       }
     }
