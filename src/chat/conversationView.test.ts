@@ -1156,3 +1156,25 @@ it("HU05-T04: al reintentar compara con la última optimización y no compara un
   expect(comparisons).toEqual([{ type: "comparison", original: "Revisa   esto", optimized: "Revisa esto" }]);
   provider.assertNoPendingInterceptors();
 });
+
+it("HU05-T04: compara con lo que se envió y no muestra en claro una clave configurada antes del reintento", async () => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const c = catalogRoutes[2];
+  const laterKey = "credencial-ficticia-para-rotacion";
+  const { history, providers, receive, postMessage } = await openCatalogConversation({ optimize: optimizeSpaces });
+
+  provider.get(a.origin).intercept({ path: a.path, method: "POST" }).reply(503, {});
+  await receive({ type: "ready" });
+  await receive({ type: "send", text: `Revisa   ${laterKey}`, providerId: a.id, model: a.model });
+  await providers.updateApiKey(c.id, laterKey);
+  matchCatalogRequest(b, /^Revisa <SECRET_API_KEY>$/).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive({ type: "select", providerId: b.id, model: b.model });
+  await receive({ type: "retry", providerId: b.id, model: b.model });
+
+  const comparisons = postMessage.mock.calls.map(([message]) => message)
+    .filter((message) => (message as { type?: unknown }).type === "comparison");
+  expect(comparisons).toEqual([{ type: "comparison", original: "Revisa   <SECRET_API_KEY>", optimized: "Revisa <SECRET_API_KEY>" }]);
+  expect(JSON.stringify(comparisons)).not.toContain(laterKey);
+  provider.assertNoPendingInterceptors();
+});
