@@ -91,14 +91,16 @@ HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
 
 HU05-T05 lo integra en [`conversation.ts`](../src/chat/conversation.ts): `sendConversation` optimiza el original enmascarado para la pareja del envío. Comprueba las claves configuradas en el resultado antes de enviarlo o guardarlo en el mensaje del usuario en las columnas `optimized_content` y `optimized`, que `ChatStore` expone como `optimizedContent` (solo existe si el mensaje se optimizó). Si el optimizador devuelve `failed` o rechaza la promesa, envía el original y la respuesta lleva el aviso O-01, que la webview muestra antes de la respuesta. La [prueba de contrato](../src/chat/optimization.contract.test.ts) cubre la interfaz de HU05-T02.
 
+HU05-T04 muestra la comparación en la conversación ([diseño](ui/hu05-comparacion-prompts.md)). Tras una respuesta correcta, `sendConversation` entrega con `onSent` el prompt enmascarado que se envió realmente y, si se optimizó, el optimizado, y la extensión los manda a la webview en un mensaje `comparison` justo antes del `reply`. La webview lo pinta como un bloque desplegable entre la alerta de detecciones y el aviso O-01, con los secretos como marcadores.
+
 ### Enrutador (modo auto)
 
-El [diseño del enrutador](hu12-diseno-enrutamiento.md) encadena reglas por palabras, embeddings con KNN y un LLM local para clasificar la consulta y elegir proveedor y modelo según coste y capacidades (RF-08, RNF-08). El [ADR-006](adr/006-enrutador-multinivel.md) elige MiniLM multilingüe para el nivel de embeddings a partir de las mediciones de HU12-T01. HU12-T02 lo implementa en [`src/routing/`](../src/routing/):
+El [diseño del enrutador](hu12-diseno-enrutamiento.md) encadena reglas por palabras, embeddings con KNN y un LLM local para clasificar la consulta y elegir proveedor y modelo según coste y capacidades (RF-08, RNF-08). El [ADR-006](adr/006-enrutador-multinivel.md), sustituido por el [ADR-012](adr/012-enrutador-multinivel-experimental.md), elige MiniLM multilingüe para el nivel de embeddings a partir de las mediciones de HU12-T01. HU12-T02 lo implementa en [`src/routing/`](../src/routing/):
 
 - `ruleLevel.ts` (nivel 0), `knnLevel.ts` (nivel 1, con un generador de embeddings inyectable) y `localLlmLevel.ts` con `ollamaDecide.ts` (nivel 2, solo Ollama en `127.0.0.1`).
 - `levelChain.ts` encadena los niveles y se detiene en el primero que decide; un nivel que falla se abstiene.
 - `pairPolicy.ts` elige la pareja: gama según la categoría y, dentro de ella, la más barata disponible.
-- `autoRouter.ts` y `routerFromSettings.ts` cumplen el contrato `ChoosePair` con los ajustes `aura.routing.experimental` (desactivado por defecto: ningún nivel decide, ADR-006) y `aura.routing.localModel`.
+- `autoRouter.ts` y `routerFromSettings.ts` cumplen el contrato `ChoosePair` con los ajustes `aura.routing.experimental` (desactivado por defecto: ningún nivel decide, ADR-012) y `aura.routing.localModel`.
 
 El nivel 1 ([#122](https://github.com/candeladavila/AURA/issues/122)) va en la cadena entre las reglas y el LLM local. `modelFiles.ts` descarga MiniLM de la revisión fijada en el ADR-006 al almacenamiento global de la extensión y comprueba su tamaño y su SHA-256; `miniLmEmbed.ts` lo ejecuta con `onnxruntime-node` y `@huggingface/tokenizers`; `deferredLevel.ts` lo prepara en segundo plano y se abstiene mientras tanto; `miniLmLevel.ts` lo une con `knnLevel.ts` y las referencias del corpus v4 (`knnReferences.ts`). Solo se descargan archivos del modelo: ningún prompt sale del equipo para clasificarlo. `sendConversation` enruta con el original enmascarado ya guardado, lee la clave del proveedor elegido, optimiza para esa pareja y registra en el historial la pareja y el nivel (`ChatHistory.saveSentPair`).
 

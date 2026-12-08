@@ -1,6 +1,6 @@
 # HU12-T01: diseño inicial del enrutamiento automático
 
-**Estado:** diseño de HU12-T01; implementación y validación de decisiones automáticas pendientes en HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md) y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
+**Estado:** diseño de HU12-T01; implementación y validación de decisiones automáticas pendientes en HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md), sustituido por el [ADR-012](adr/012-enrutador-multinivel-experimental.md), y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
 
 ## Decisiones provisionales de producto
 
@@ -75,7 +75,7 @@ La gama de cada modelo es la de su proveedor: cada uno ofrece en el catálogo un
 
 ## Activación experimental
 
-Como ningún nivel ha alcanzado los objetivos de calidad, el modo **Auto** de HU12-T02 no toma decisiones salvo que el usuario active el ajuste `aura.routing.experimental` (desactivado por defecto). Con el ajuste desactivado, el enrutador siempre se abstiene y cada envío usa la pareja manual, como exige el [ADR-006](adr/006-enrutador-multinivel.md). Con el ajuste activado, los niveles deciden con los umbrales de este diseño y la conversación indica la pareja y el nivel que decidió.
+Como ningún nivel ha alcanzado los objetivos de calidad, el modo **Auto** de HU12-T02 no toma decisiones salvo que el usuario active el ajuste `aura.routing.experimental` (desactivado por defecto). Con el ajuste desactivado, el enrutador siempre se abstiene y cada envío usa la pareja manual, como exige el [ADR-006](adr/006-enrutador-multinivel.md). Esta activación experimental no está prevista en el ADR-006: la decide el [ADR-012](adr/012-enrutador-multinivel-experimental.md), que lo sustituye. Con el ajuste activado, los niveles deciden con los umbrales de este diseño y la conversación indica la pareja y el nivel que decidió.
 
 El nivel 1 se implementa con el KNN y los umbrales de este diseño sobre un generador de embeddings inyectable. El runtime de ONNX, el tokenizador y la distribución del modelo MiniLM llegan con la [#122](https://github.com/candeladavila/AURA/issues/122), descrita a continuación.
 

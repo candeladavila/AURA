@@ -53,4 +53,10 @@ npm test -- src/chat/promptOptimization.baseline.test.ts
 Remove-Item Env:AURA_OPTIMIZATION_EVIDENCE
 ```
 
+En Bash, la variable se aplica a una única ejecución.
+
+```bash
+AURA_OPTIMIZATION_EVIDENCE=1 npm test -- src/chat/promptOptimization.baseline.test.ts
+```
+
 La salida `KPI4` imprime una fila por caso con la pareja, el identificador de contador, el tipo de conteo, la diferencia y el porcentaje. El porcentaje de OPT-04 se imprime como `null`.

@@ -71,7 +71,8 @@ function withRepeatedMarker(): PromptFixture {
   return {
     original: [`Compara ${marker} con ${temporaryAwsKey}.`, `Vuelve a comparar ${marker}.`],
     masked: (id) => [`Compara ${marker} con <SECRET_${id}_1>.`, `Vuelve a comparar ${marker}.`],
-    secrets: [awsKey, temporaryAwsKey],
+    // El marcador de AWS ya entra enmascarado. Solo temporaryAwsKey se envía al enmascarador en claro.
+    secrets: [temporaryAwsKey],
   };
 }
 

@@ -4,7 +4,7 @@ Este documento describe cómo elige el usuario, desde la propia conversación, e
 
 - **Tarea:** HU07-T01 ([#68](https://github.com/candeladavila/AURA/issues/68)), parte de HU07 ([#56](https://github.com/candeladavila/AURA/issues/56)).
 - **Requisitos:** RF-07 y RNF-10.
-- **Decisiones relacionadas:** [ADR-009](../adr/009-interfaz-conversacion.md) (webview para la conversación), [ADR-007](../adr/007-almacenamiento-de-proveedores.md) (proveedores y claves) y [ADR-006](../adr/006-enrutador-multinivel.md) (modo automático).
+- **Decisiones relacionadas:** [ADR-009](../adr/009-interfaz-conversacion.md) (webview para la conversación), [ADR-007](../adr/007-almacenamiento-de-proveedores.md) (proveedores y claves) y [ADR-012](../adr/012-enrutador-multinivel-experimental.md) (modo automático, sustituye al ADR-006).
 - **Referencias de interfaz:** [`docs/ui-references/README.md`](../ui-references/README.md), en especial la decisión 9 del Grill Me: selector básico de proveedor en el compositor.
 
 ## Alcance
