@@ -11,6 +11,7 @@ import { ChatStore } from "./persistence/chatStore";
 import { checkableProviders, createConnectionChecker } from "./providers/connectivityAdapter";
 import { ProvidersService } from "./providers/providersService";
 import { registerProvidersView } from "./providers/ui/providersView";
+import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 
 const cleanupIntervalMs = 60 * 60 * 1000;
@@ -78,6 +79,10 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
       }));
       const selections = new ChatSelections(context.globalState);
+      // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.
+      const choosePair = createRouterFromSettings({
+        read: (key) => vscode.workspace.getConfiguration("aura.routing").get(key),
+      });
       context.subscriptions.push(registerConversationView(vscode.commands, {
         open: () => openConversationPanel(
           (options) => {
@@ -86,7 +91,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             return panel;
           },
           (webview) => openConversation({
-            history, providers: service, selections,
+            history, providers: service, selections, choosePair,
             openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
             webview,
           }),
