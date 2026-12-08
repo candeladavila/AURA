@@ -20,6 +20,20 @@ Comparación de los dos runtimes de ONNX para ejecutar el modelo del nivel 1 den
 
 Con WebAssembly, crear la sesión del modelo añade unos 470 MB y no baja con ninguna de las opciones probadas (sin optimización del grafo, sin arena de memoria, sin pre-empaquetado de pesos). Supera el límite provisional de 750 MB del proceso, así que la #122 usa el runtime nativo. `onnxruntime-node` incluye los binarios de CPU de Windows, macOS y Linux (unos 295 MB en `node_modules`, de 25 a 87 MB por plataforma); su script de instalación solo descarga binarios si se pide CUDA.
 
+## Medición dentro de VS Code
+
+Con la implementación de la #122 (`createMiniLmLevel`) cargada en el host de extensiones de VS Code 1.95.0 (Electron 32.2.1, Node.js 20.18.0), en el mismo equipo Linux x64, con el modelo ya descargado:
+
+| Medida | Resultado |
+| :--- | ---: |
+| Memoria del host de extensiones antes de cargar el nivel 1 | 133 MB |
+| Pico de memoria del host de extensiones | 450 MB |
+| Carga del modelo y vectores de las 64 referencias | 1,7 s |
+| Mediana / P95 por consulta (40 consultas de evaluación) | 6,3 / 8,8 ms |
+| Decisiones (correctas / tomadas, de 32 conocidas) | 7 / 7 |
+
+El pico queda por debajo del límite provisional de 750 MB y la latencia por debajo de los 2 s del nivel 2. La carga ocurre en segundo plano: mientras dura, el nivel 1 se abstiene y ningún envío espera.
+
 ## Diferencias entre equipos
 
 Con los dos runtimes, la similitud de cada consulta difiere hasta 0,03–0,04 de la registrada en HU12-T01 (macOS ARM64, ONNX Runtime 1.32.0 en Python), aunque el procedimiento y los archivos son los mismos. La causa más probable son los cálculos en int8 del modelo cuantizado, que no dan exactamente el mismo resultado en cada arquitectura. La categoría más cercana coincide en las 40 consultas, pero el margen cambia lo suficiente para que una consulta cerca del umbral decida en un equipo y no en otro. Los umbrales experimentales deben validarse en las plataformas soportadas antes de activar decisiones automáticas.

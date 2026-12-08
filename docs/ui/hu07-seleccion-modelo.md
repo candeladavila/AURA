@@ -96,8 +96,8 @@ Contenido de la lista:
 
 ### Modo automático
 
-1. Sin enrutador, **Auto** está desactivado y muestra «Disponible próximamente». HU12-T02 lo activa.
-2. Al elegir **Auto**, la lista de parejas se desactiva y se indica «Lo elige AURA. Si no decide, usa el modelo elegido.» (M-08); el modelo elegido en la lista queda como pareja manual de respaldo. Antes de cada envío se consulta el enrutador (ver «Enganche del modo automático»). Si el enrutador no decide, se usa la pareja manual (ADR-006). Antes de la respuesta se indica la pareja a la que se envió y el nivel que decidió, o que no decidió ninguno (M-09). El historial registra la pareja y el nivel de cada petición. Mientras el ajuste experimental `aura.routing.experimental` esté desactivado, ningún nivel decide ([diseño de HU12](../hu12-diseno-enrutamiento.md#activación-experimental)).
+1. Sin enrutador, **Auto** está desactivado y muestra «Disponible próximamente». Con el enrutador de HU12-T02, **Auto** sigue desactivado mientras el ajuste experimental `aura.routing.experimental` lo esté, y muestra M-10; al cambiar el ajuste, el chat se actualiza sin reabrirlo (#122).
+2. Al elegir **Auto**, la lista de parejas se desactiva y se indica «Lo elige AURA. Si no decide, usa el modelo elegido.» (M-08); el modelo elegido en la lista queda como pareja manual de respaldo. Antes de cada envío se consulta el enrutador (ver «Enganche del modo automático»). Si el enrutador no decide, se usa la pareja manual (ADR-006). Antes de la respuesta se indica la pareja a la que se envió y el nivel que decidió, o que no decidió ninguno (M-09). El historial registra la pareja y el nivel de cada petición. Un envío en modo Auto que llegue con el ajuste desactivado se trata como manual ([diseño de HU12](../hu12-diseno-enrutamiento.md#activación-experimental)).
 
 ### Actualizar la lista
 
@@ -132,6 +132,7 @@ Los textos están en español. Ninguno incluye una clave ni partes de ella.
 | M-06 | Modo Auto sin enrutador | Disponible próximamente | — |
 | M-08 | Modo Auto elegido | Lo elige AURA. Si no decide, usa el modelo elegido. | — |
 | M-09 | Respuesta en modo Auto | Enviado a {proveedor} · {modelo} (decidió el nivel {n}). / Enviado a {proveedor} · {modelo} (ningún nivel decidió; se usó el modelo elegido). | — |
+| M-10 | Modo Auto con el ajuste experimental desactivado (#122) | Experimental: actívalo en Ajustes (aura.routing.experimental). | — |
 | M-07 | Alguna opción de la lista no está disponible | {proveedores}: clave inválida, revísala en Proveedores. | Configurar proveedores |
 
 **Configurar proveedores** abre la vista de proveedores (`aura.providers.focus`). Los errores del envío son los que ya tiene la conversación (HU09-T10).
