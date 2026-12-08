@@ -6,7 +6,7 @@ import type { ChatSelections } from "./chatSelections";
 import { sendConversation } from "./conversation";
 import { conversationHtml } from "./conversationHtml";
 import type { DetectionReport } from "./detectionReport";
-import type { ModelPair } from "./pairChooser";
+import type { ChoosePair, ModelPair } from "./pairChooser";
 import { parseSelectorMessage } from "./selectorMessages";
 import type { ChatEndpoint } from "./sendPrompt";
 
@@ -25,6 +25,8 @@ export interface ConversationDeps {
   chatEndpoints?: Readonly<Record<string, string>>;
   selections: Pick<ChatSelections, "get" | "remember" | "initialPair">;
   openProviders(): unknown;
+  /** Enrutador del modo Auto (HU12-T02). Sin él, el modo Auto aparece desactivado. */
+  choosePair?: ChoosePair;
   /** Optimizador simulado por las pruebas de HU05-T05; por defecto, el de `sendConversation`. */
   optimize?: SendOptions["optimize"];
 }
