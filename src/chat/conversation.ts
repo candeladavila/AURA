@@ -38,6 +38,18 @@ export interface RoutedPair {
   readonly level?: RoutingLevel;
 }
 
+type Target = Awaited<ReturnType<Route>>;
+
+/** Pareja del envío: la que elige el modo automático o, si no hay enrutado o falla, la manual. */
+async function routeSafely(route: Route | undefined, maskedPrompt: MaskedText, manual: Target): Promise<Target> {
+  if (!route) return manual;
+  try {
+    return await route(maskedPrompt);
+  } catch {
+    return manual;
+  }
+}
+
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
 export async function sendConversation(options: {
@@ -59,8 +71,9 @@ export async function sendConversation(options: {
 }): Promise<{ ok: false; message: string } | { ok: true; reply: string; notice?: string; routed?: RoutedPair }> {
   let apiKey: string;
   let apiKeys: readonly string[];
+  let configured: ReadonlyMap<string, string>;
   try {
-    const configured = await options.readChatApiKeys();
+    configured = await options.readChatApiKeys();
     apiKey = await readApiKey({ getApiKey: async (id) => configured.get(id) }, options.provider.id);
     apiKeys = [...configured.values()];
   } catch (error) {
@@ -75,14 +88,23 @@ export async function sendConversation(options: {
     ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKeys);
   await options.onPrepared?.(prompt, redactedText);
   const maskedPrompt = options.preparedPrompt ? hideApiKeys(prompt.content, apiKeys) : prompt.content;
-  const pair = { providerId: options.provider.id, model: options.model };
+  const target = await routeSafely(options.route, maskedPrompt, { provider: options.provider, model: options.model });
+  if (target.provider.id !== options.provider.id) {
+    try {
+      apiKey = await readApiKey({ getApiKey: async (id) => configured.get(id) }, target.provider.id);
+    } catch (error) {
+      if (error instanceof ProviderError) return { ok: false, message: error.message };
+      throw error;
+    }
+  }
+  const pair = { providerId: target.provider.id, model: target.model };
   const optimization = await optimizeSafely({ prompt: maskedPrompt, pair }, options.optimize, options.counterFor);
   const outgoingPrompt = hideApiKeys(optimization.optimized, apiKeys);
   await options.history.saveOptimization(options.chatId, prompt.requestId,
     optimization.status === "optimized" ? outgoingPrompt : undefined);
   let reply: string;
   try {
-    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: outgoingPrompt }, {
+    reply = await sendPrompt({ provider: target.provider, model: target.model, prompt: outgoingPrompt }, {
       getApiKey: async () => apiKey,
     });
   } catch (error) {
@@ -99,5 +121,6 @@ export async function sendConversation(options: {
     ok: true,
     reply: hideApiKeys(displayText, apiKeys),
     ...(optimization.status === "failed" ? { notice: OPTIMIZATION_FAILED_NOTICE } : {}),
+    ...(options.route ? { routed: { ...pair, ...(target.level === undefined ? {} : { level: target.level }) } } : {}),
   };
 }
