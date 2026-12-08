@@ -8,6 +8,13 @@ export type { MaskedText } from "../masking/mask-secrets";
 
 export type MessageRole = "user" | "assistant";
 
+/** Pareja con la que se envió una petición y, en modo Auto, el nivel del enrutador que la eligió (HU12-T02). */
+export interface SentPair {
+  providerId: string;
+  model: string;
+  level?: 0 | 1 | 2;
+}
+
 export interface Chat {
   id: string;
   title: MaskedText;
@@ -156,6 +163,12 @@ export class ChatStore {
       [optimizedContent ?? null, optimizedContent === undefined ? 0 : 1, chatId, requestId],
     );
     await this.flush();
+  }
+
+  async setSentPair(_chatId: string, _requestId: string, _pair: SentPair): Promise<void> {}
+
+  getSentPair(_chatId: string, _requestId: string): SentPair | undefined {
+    return undefined;
   }
 
   async deleteChat(chatId: string): Promise<void> {

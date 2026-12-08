@@ -167,3 +167,28 @@ describe("contrato del enrutador en el flujo de envío (HU05-T02 ↔ HU12-T02)",
     expect(history.getMaskedMessages(chatId)).toHaveLength(1);
   });
 });
+
+describe("pareja registrada en el historial (HU12-T02, RF-15)", () => {
+  it("registra la pareja elegida por el enrutador y el nivel que decidió", async () => {
+    const { history, chatId } = await openChat();
+    capture(routedOrigin);
+
+    await sendConversation({
+      history, chatId, text: "Hola", model: "modelo-manual", provider: manual, readChatApiKeys,
+      route: async () => ({ provider: routed, model: "modelo-enrutado", level: 2 }), counterFor,
+    });
+
+    const requestId = history.getMaskedMessages(chatId)[0]?.requestId ?? "";
+    expect(history.getSentPair(chatId, requestId)).toEqual({ providerId: "enrutado", model: "modelo-enrutado", level: 2 });
+  });
+
+  it("registra la pareja manual, sin nivel, en un envío manual", async () => {
+    const { history, chatId } = await openChat();
+    capture(manualOrigin);
+
+    await sendConversation({ history, chatId, text: "Hola", model: "modelo-manual", provider: manual, readChatApiKeys, counterFor });
+
+    const requestId = history.getMaskedMessages(chatId)[0]?.requestId ?? "";
+    expect(history.getSentPair(chatId, requestId)).toStrictEqual({ providerId: "manual", model: "modelo-manual" });
+  });
+});
