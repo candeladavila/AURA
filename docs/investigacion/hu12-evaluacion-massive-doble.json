@@ -1,0 +1,260 @@
+{
+  "fuente": "MASSIVE 1.1",
+  "sha256": "4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577",
+  "semilla": 43,
+  "modo": "doble",
+  "ids_por_intencion": {
+    "calendar_set": [
+      "6732",
+      "7531",
+      "8825",
+      "9043",
+      "7044",
+      "7981",
+      "7712",
+      "8640",
+      "9156",
+      "6923",
+      "7971",
+      "8415",
+      "8110",
+      "8442",
+      "3600",
+      "8204",
+      "7916",
+      "8387",
+      "7718",
+      "8474",
+      "8289",
+      "7918",
+      "7768",
+      "7140",
+      "6789"
+    ],
+    "calendar_query": [
+      "8912",
+      "6892",
+      "8824",
+      "6926",
+      "7690",
+      "6980",
+      "6891",
+      "6992",
+      "8043",
+      "8846",
+      "8029",
+      "6946",
+      "8767",
+      "7693",
+      "8188",
+      "8042",
+      "7316",
+      "8148",
+      "7111",
+      "9137",
+      "6801",
+      "6747",
+      "8150",
+      "6785",
+      "8904"
+    ],
+    "play_music": [
+      "151",
+      "2560",
+      "3513",
+      "3433",
+      "1777",
+      "5278",
+      "614",
+      "1962",
+      "5683",
+      "891",
+      "9795",
+      "185",
+      "9460",
+      "4587",
+      "3714",
+      "779",
+      "5318",
+      "4361",
+      "9793",
+      "2108",
+      "1811",
+      "362",
+      "1440",
+      "576",
+      "3400"
+    ],
+    "cooking_recipe": [
+      "9912",
+      "10105",
+      "10053",
+      "10077",
+      "10214",
+      "9966",
+      "6542",
+      "9942",
+      "10038",
+      "10164",
+      "9962",
+      "10125",
+      "9977",
+      "9923",
+      "9976",
+      "10100",
+      "10049",
+      "10220",
+      "9952",
+      "10224",
+      "9971",
+      "9980",
+      "10206",
+      "10093",
+      "10045"
+    ]
+  },
+  "modelos": [
+    {
+      "modelo": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "umbral": 0.24152580220061282,
+      "resultados": [
+        {
+          "idioma": "es-ES",
+          "intencion": "calendar_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "calendar_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "play_music",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "cooking_recipe",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "calendar_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "calendar_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "play_music",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "cooking_recipe",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        }
+      ]
+    },
+    {
+      "modelo": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "umbral": 0.011514883905864082,
+      "resultados": [
+        {
+          "idioma": "es-ES",
+          "intencion": "calendar_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "calendar_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "play_music",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "es-ES",
+          "intencion": "cooking_recipe",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "calendar_set",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "calendar_query",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "play_music",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        },
+        {
+          "idioma": "en-US",
+          "intencion": "cooking_recipe",
+          "total": 25,
+          "salidas": {
+            "abstencion": 25
+          }
+        }
+      ]
+    }
+  ]
+}

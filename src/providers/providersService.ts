@@ -102,6 +102,17 @@ export class ProvidersService {
     })));
   }
 
+  /** Lee las claves configuradas dentro del proceso de la extensión, en serie con sus cambios. */
+  readChatApiKeys(): Promise<ReadonlyMap<string, string>> {
+    return this.run(async () => {
+      const entries = await Promise.all(this.read().map(async ({ id }) => {
+        const key = await this.credentials.getApiKey(id);
+        return key?.trim() ? [id, key] as const : undefined;
+      }));
+      return new Map(entries.filter((entry) => entry !== undefined));
+    });
+  }
+
   addProvider(id: string, models: string[], apiKey: string): Promise<ConnectionResult> {
     const selected = [...models];
     return this.run(async () => {

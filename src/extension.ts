@@ -86,7 +86,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             return panel;
           },
           (webview) => openConversation({
-            history, credentials, providers: service, selections,
+            history, providers: service, selections,
             openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
             webview,
           }),

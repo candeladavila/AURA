@@ -1,0 +1,583 @@
+{
+  "fuente": "https://huggingface.co/datasets/YauhenBichel/py-harness-intents",
+  "revision": "9ab1009b7a8c8c47f695e021b9122c66f475f027",
+  "particion": "data/test.jsonl",
+  "licencia": "Apache-2.0",
+  "prototipo": "fdba8a8",
+  "metadata": {
+    "sha256": "c4a95ceb6805a23aafeec1032025c98bdb092bce712167a8ae1da3ad8a1ffa32",
+    "total": 203,
+    "elegibles": 70,
+    "duplicados": [],
+    "incluidos": 70,
+    "por_clase": {
+      "depuracion": 17,
+      "implementacion": 18,
+      "pruebas": 17,
+      "explicacion": 18
+    }
+  },
+  "umbral_dominio": 0.0864384299491262,
+  "evaluacion": [
+    {
+      "id": "95acef62ab",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.1578428246101007,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "d7757f477d",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.3878719277994421,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "9c67972e2b",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.14500829552798528,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "876059482f",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.26355384762569445,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "ef2756e4b7",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.5281225973425714,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "bebbbad1d3",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.28294341943370793,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "65225f7106",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.27701352210337016,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "d8955f4fac",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.35707756343112534,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "73fd7df496",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.3803045514476458,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "2ca137ca8c",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.27860283318505924,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "235586c09f",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.18327681550445676,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "6082d8131a",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.07122328954164936,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "18ce1586a4",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.29758392386581134,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "b368ae8ff7",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.19427639601168956,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "1cc45b6ab9",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.3721686085575657,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "874d583849",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.2054098134524241,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "12f50bf1af",
+      "expected": "depuracion",
+      "rule": "abstencion",
+      "separation": 0.1699507376464509,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "ad13f3499e",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.07400339978943299,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "0df5188118",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.052782802265094464,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "52a7d7f265",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.17894303893661045,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "8428bd3c19",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.08263210323042547,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "78a048272d",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.35412177910847015,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "587f3391ec",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.1527690829750688,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "a67bdc1f99",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": -0.0003326967294150496,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "a92931bf83",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.24813155086026664,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "d082dfbb4a",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.3055570903527388,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "77178eb30a",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.21789578138398036,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "3df74012d6",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.3567294789567098,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "64edea28ec",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.6227481561754933,
+      "embedding": "implementacion",
+      "actual": "implementacion"
+    },
+    {
+      "id": "c6d606b861",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.35673596375489447,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "6ece9c02b4",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.3617034954757403,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "55752c51d5",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.5753477684945223,
+      "embedding": "implementacion",
+      "actual": "implementacion"
+    },
+    {
+      "id": "45e14f6f05",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.30326818105054903,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "3d508d3e9f",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.3109901399189847,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "57cd97a3f3",
+      "expected": "implementacion",
+      "rule": "abstencion",
+      "separation": 0.0887474192261602,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "65e3519112",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.10783122131306261,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "ec890372fd",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.2441087265228421,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "808379b66f",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.2903320028892187,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "e45259873d",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.030361891214572334,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "c977766d58",
+      "expected": "pruebas",
+      "rule": "abstencion",
+      "separation": 0.46226827794679215,
+      "embedding": "implementacion",
+      "actual": "implementacion"
+    },
+    {
+      "id": "6e41ff9d47",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.2650426442268752,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "a3b2df9264",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.061502631777575256,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "0137cd0348",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.2996230585722144,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "93768d7f22",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.07488024147403533,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "ce1402ccf9",
+      "expected": "pruebas",
+      "rule": "abstencion",
+      "separation": 0.19310439368574328,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "93839430fe",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.1698685832051109,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "87798e02d2",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.07853813997536502,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "0727b9140a",
+      "expected": "pruebas",
+      "rule": "abstencion",
+      "separation": 0.17142917870688507,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "0b8b5aa546",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.13312229187161617,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "a156b85ba7",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.10452937995118028,
+      "embedding": "abstencion",
+      "actual": "pruebas"
+    },
+    {
+      "id": "6b11c278a3",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.019365646460763497,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "727cc5a360",
+      "expected": "pruebas",
+      "rule": "pruebas",
+      "separation": 0.03989597212811913,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "5ca8d22e37",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.05251230512138405,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "d6d432b61f",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.055513403021370866,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "5bb88a29c7",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.07792297713792712,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "d01df82d7b",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.46833787386003567,
+      "embedding": "explicacion",
+      "actual": "explicacion"
+    },
+    {
+      "id": "cb446092d0",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.13568021233658067,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "e94db35bc2",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.0388901357287198,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "3e08957283",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.1875059410787283,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "8319943846",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.19579961847968785,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "8e49f54fa8",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.15216792744700008,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "8ee1fba59b",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.29188404413784785,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "dca12feca5",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.03519497699262447,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "56a77e4533",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.023389951345550608,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "305d991070",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.20876568751822863,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "0ed24cb94e",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.07575813902461617,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "621b041346",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.40082536003491787,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "ddab144fdc",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.11586501935011367,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "b7a9931ba0",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.03039801032085354,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    },
+    {
+      "id": "a70bccf596",
+      "expected": "explicacion",
+      "rule": "abstencion",
+      "separation": 0.26308008459997634,
+      "embedding": "abstencion",
+      "actual": "abstencion"
+    }
+  ]
+}

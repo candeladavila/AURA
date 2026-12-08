@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Prototipo HU12-T01</title>
+<style>body{font:16px sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}textarea{width:100%;height:6rem}pre{white-space:pre-wrap}button{margin:.5rem .5rem .5rem 0}</style></head>
+<body><h1>Prototipo desechable: clasificación local</h1>
+<p>Ensayo de reglas léxicas, sin embeddings ni envío de datos. No representa el enrutador final.</p>
+<label for="prompt">Consulta sintética</label><textarea id="prompt"></textarea>
+<button id="classify">Clasificar</button><button id="evaluate">Evaluar ejemplos</button><pre id="result"></pre>
+<script>
+const rules = {
+  depuracion: [/\berror\b/iu, /\b(falla|falla[nr]?|depura|depurar|excepci[oó]n)\b/iu],
+  implementacion: [/\b(implementa|implemento|crea|escribe|programa)\b/iu, /\b(función|funcion|clase|método|metodo)\b/iu],
+  pruebas: [/\b(prueba|pruebas|test|tests|vitest)\b/iu, /\b(cobertura|verifica)\b/iu],
+  explicacion: [/\b(explica|explicar|describe|significa)\b/iu, /\b(qu[eé] es|c[oó]mo funciona)\b/iu],
+};
+const cases = [
+  ['El programa falla al iniciar','depuracion'], ['Depura la excepción de conexión','depuracion'],
+  ['Encuentra el error en mi código','depuracion'], ['El servidor devuelve 500','depuracion'],
+  ['Implementa una función de búsqueda','implementacion'], ['Crea una clase para usuarios','implementacion'],
+  ['Escribe un método de ordenación','implementacion'], ['Añade paginación al listado','implementacion'],
+  ['Escribe tests para el formulario','pruebas'], ['Verifica la cobertura de pruebas','pruebas'],
+  ['Crea una prueba de integración','pruebas'], ['Comprueba los casos límite','pruebas'],
+  ['Explica qué es una promesa','explicacion'], ['Describe cómo funciona SQLite','explicacion'],
+  ['Qué significa este operador','explicacion'], ['Por qué elegir TypeScript','explicacion'],
+  ['Hola','abstencion'], ['Analiza este código','abstencion'],
+  ['Error al ejecutar los tests','abstencion'], ['Explica e implementa una clase','abstencion'],
+];
+function classify(text) {
+  const found = Object.entries(rules).filter(([, patterns]) => patterns.some((pattern) => pattern.test(text))).map(([name]) => name);
+  return found.length === 1 ? found[0] : 'abstencion';
+}
+function evaluate() {
+  const rows = cases.map(([text, expected]) => ({ text, expected, actual: classify(text) }));
+  const correct = rows.filter((row) => row.expected === row.actual).length;
+  const decided = rows.filter((row) => row.actual !== 'abstencion');
+  return { total: rows.length, correct, decided: decided.length, correctDecisions: decided.filter((row) => row.expected === row.actual).length, rows };
+}
+document.getElementById('classify').onclick = () => { document.getElementById('result').textContent = JSON.stringify({ consulta: document.getElementById('prompt').value, categoria: classify(document.getElementById('prompt').value) }, null, 2); };
+document.getElementById('evaluate').onclick = () => { document.getElementById('result').textContent = JSON.stringify(evaluate(), null, 2); };
+</script></body></html>

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
@@ -56,7 +56,7 @@ function captureProviderPrompt(): { readonly prompt: string } {
 }
 
 const provider = { id: "simulado", chatCompletionsUrl: `${origin}/chat` };
-const credentials = { getApiKey: async () => "clave-ficticia" };
+const readChatApiKeys = async () => new Map([[provider.id, "clave-ficticia"]]);
 const counterFor = () => undefined;
 
 it("el optimizador recibe solo el prompt enmascarado y la pareja, y el proveedor recibe el optimizado", async () => {
@@ -68,7 +68,7 @@ it("el optimizador recibe solo el prompt enmascarado y la pareja, y el proveedor
   }));
 
   const result = await sendConversation({
-    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, readChatApiKeys,
     optimize, counterFor,
   });
 
@@ -96,7 +96,7 @@ it.each(failures)("si el optimizador %s, envía el original enmascarado y avisa 
   const sent = captureProviderPrompt();
 
   const result = await sendConversation({
-    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, readChatApiKeys,
     optimize, counterFor,
   });
 
@@ -115,7 +115,7 @@ it("si el prompt no se optimiza, lo envía sin aviso y el historial no guarda ve
   const sent = captureProviderPrompt();
 
   const result = await sendConversation({
-    history, chatId, text: "Hola", model: "modelo-simulado", provider, credentials,
+    history, chatId, text: "Hola", model: "modelo-simulado", provider, readChatApiKeys,
     optimize: async ({ prompt }) => ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity" }),
     counterFor,
   });
@@ -131,7 +131,7 @@ it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado
   agent.get(origin).intercept({ path: "/chat", method: "POST" }).reply(503, {});
   let prepared: Parameters<NonNullable<Parameters<typeof sendConversation>[0]["onPrepared"]>>[0] | undefined;
   const first = await sendConversation({
-    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, credentials,
+    history, chatId, text: `Revisa AWS=${fakeSecret}`, model: "modelo-simulado", provider, readChatApiKeys,
     optimize: async ({ prompt }) => ({
       status: "optimized", original: prompt, optimized: `${prompt} (optimizado)` as MaskedText,
       tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
@@ -146,7 +146,7 @@ it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado
   const optimize = vi.fn(async ({ prompt }: OptimizationInput): Promise<OptimizationResult> =>
     ({ status: "unchanged", original: prompt, optimized: prompt, reason: "no_counter" }));
   const retried = await sendConversation({
-    history, chatId, text: "", model: "otro-modelo", provider, credentials,
+    history, chatId, text: "", model: "otro-modelo", provider, readChatApiKeys,
     ...(prepared ? { preparedPrompt: prepared } : {}), optimize, counterFor,
   });
 
@@ -159,4 +159,49 @@ it("al reintentar vuelve a optimizar el prompt guardado y sustituye el resultado
   expect(sent.prompt).toBe(messages[0]?.content);
   expect(messages[0]?.optimizedContent).toBeUndefined();
   agent.assertNoPendingInterceptors();
+});
+
+it("protege las claves de otro proveedor en la entrada y la salida del optimizador", async () => {
+  const { history, chatId } = await openChat();
+  const sent = captureProviderPrompt();
+  const otherKey = "credencial-ficticia-de-otro-proveedor";
+  const configured = await readChatApiKeys();
+  configured.set("otro", otherKey);
+  const optimize = vi.fn(async ({ prompt }: OptimizationInput): Promise<OptimizationResult> => ({
+    status: "optimized", original: prompt,
+    optimized: `${prompt} (resumen: ${otherKey})` as MaskedText,
+    tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+  }));
+
+  const result = await sendConversation({
+    history, chatId, provider, model: "modelo-simulado", text: `Revisa ${otherKey}`,
+    readChatApiKeys: async () => configured, optimize, counterFor,
+  });
+
+  expect(result).toEqual({ ok: true, reply: "Respuesta" });
+  expect(optimize).toHaveBeenCalledExactlyOnceWith({
+    prompt: "Revisa <SECRET_API_KEY>", pair: { providerId: provider.id, model: "modelo-simulado" },
+  }, counterFor);
+  const [user] = history.getMaskedMessages(chatId);
+  expect(user?.content).toBe("Revisa <SECRET_API_KEY>");
+  const expected = "Revisa <SECRET_API_KEY> (resumen: <SECRET_API_KEY>)";
+  expect.soft(user?.optimizedContent === expected).toBe(true);
+  expect.soft(sent.prompt === expected).toBe(true);
+  expect.soft((await readFile(join(directory, "aura.sqlite"))).includes(Buffer.from(otherKey))).toBe(false);
+  agent.assertNoPendingInterceptors();
+});
+
+it("si falta la clave seleccionada, detiene el envío antes de guardar u optimizar", async () => {
+  const { history, chatId } = await openChat();
+  const optimize = vi.fn();
+  agent.enableCallHistory();
+  const result = await sendConversation({
+    history, chatId, provider, model: "modelo-simulado", text: "Revisa credencial-ficticia-ajena",
+    readChatApiKeys: async () => new Map([["otro", "credencial-ficticia-ajena"]]), optimize, counterFor,
+  });
+
+  expect(result).toEqual({ ok: false, message: "No se pudo autenticar la petición al proveedor." });
+  expect(history.getMaskedMessages(chatId)).toEqual([]);
+  expect(optimize).not.toHaveBeenCalled();
+  expect(agent.getCallHistory()?.calls() ?? []).toEqual([]);
 });

@@ -98,10 +98,10 @@ async function openChat() {
   };
   await openConversation({
     history, webview,
-    credentials: { getApiKey: async () => "clave-ficticia-de-prueba" },
     providers: {
       listProviders: async () => [{ id: pair.providerId, name: "Simulado", models: [pair.model], status: "valid", maskedApiKey: "••••••••a1b2" }],
       listCatalog: async () => [{ id: pair.providerId, name: "Simulado", models: [pair.model] }],
+      readChatApiKeys: async () => new Map([[pair.providerId, "clave-ficticia-de-prueba"]]),
     },
     chatEndpoints: { [pair.providerId]: `${origin}/chat` },
     selections: new ChatSelections(memoryState()),
