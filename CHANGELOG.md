@@ -69,6 +69,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Changed
 
+- Pruebas de los cinco proveedores (HU09-T11): informan de todos los sitios donde se escapa una clave, vigilan también la clave rechazada y comprueban el destino de las peticiones que fallan por red. La evidencia aclara los entornos no verificados y enlaza la regla 4 del KPI 4.
 - «AURA: Abrir chat» abre la conversación directamente, sin la lista previa de modelos: la pareja se elige en el compositor (HU07-T02).
 - ADR-002 pasa a `Aceptado`: el backend de cuentas se despliega en local con Docker Compose.
 - Instrucciones para agentes: proceso de desarrollo (TDD obligatorio, integración por `develop`, Definition of Done, trazabilidad con ClickUp y reglas de diseño) y reglas sobre el tratamiento local de secretos y el mapeo en memoria.

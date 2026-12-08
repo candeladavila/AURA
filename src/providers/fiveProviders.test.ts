@@ -112,8 +112,15 @@ function answer(origin: string, path: string, method: "GET" | "POST", status: nu
   });
 }
 
-function failNetwork(origin: string, path: string, method: "GET" | "POST") {
-  agent.get(origin).intercept({ path, method }).replyWithError(new Error("ECONNRESET"));
+/** Simula un fallo de red y, aun así, registra la petición para comprobar adónde viajó la clave. */
+function failNetwork(origin: string, path: string, method: "GET" | "POST"): Sent {
+  const request: Sent = { origin, path, headers: {}, body: "" };
+  sent.push(request);
+  agent.get(origin).intercept({
+    path, method,
+    headers: (headers) => { request.headers = lowerCaseHeaders(headers); return true; },
+  }).replyWithError(new Error("ECONNRESET"));
+  return request;
 }
 
 const maskedKey = (key: string) => "••••••••" + key.slice(-4);
@@ -230,14 +237,16 @@ describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso cr�
 
     const chat = await addAndOpenChat(provider);
     stateSnapshots.push(JSON.stringify([...stateEntries]));
+    // La clave rechazada también la escribe el usuario: es otro secreto que vigilar.
+    const rejectedKey = provider.key.slice(0, -4) + "zzzz";
     answer(provider.models.origin, provider.models.path, "GET", provider.rejected.status, provider.rejected.body);
-    await record(() => service.updateApiKey(provider.id, provider.key.slice(0, -4) + "zzzz"));
+    await record(() => service.updateApiKey(provider.id, rejectedKey));
     // El usuario pega por error la clave del proveedor en el prompt.
     answer(provider.chat.origin, provider.chat.path, "POST", 200, provider.reply("Respuesta simulada"));
     await record(() => send(provider, chat, `Mi clave es ${provider.key}, ¿por qué no funciona?`));
     answer(provider.chat.origin, provider.chat.path, "POST", 500, { error: { message: `fallo con ${provider.key}` } });
     await record(() => send(provider, chat, "Otra pregunta"));
-    failNetwork(provider.models.origin, provider.models.path, "GET");
+    const lostRequest = failNetwork(provider.models.origin, provider.models.path, "GET");
     await record(() => service.testConnection(provider.id));
     await record(() => service.listProviders());
     outcomes.push(await history.getMessagesForDisplay(chat.id));
@@ -253,23 +262,28 @@ describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso cr�
       "historial en disco": (await import("node:fs/promises").then(({ readFile }) =>
         readFile(join(directory, "aura.sqlite")))).toString("latin1"),
     };
-    for (const [place, text] of Object.entries(leaks)) {
-      expect(text.includes(provider.key), `Clave de ${provider.name} presente en ${place}`).toBe(false);
+    // expect.soft: si hay una fuga, el informe muestra todos los sitios donde aparece, no solo el primero.
+    const keys = { "clave guardada": provider.key, "clave rechazada": rejectedKey };
+    for (const [keyName, key] of Object.entries(keys)) {
+      for (const [place, text] of Object.entries(leaks)) {
+        expect.soft(text.includes(key), `${keyName} de ${provider.name} presente en ${place}`).toBe(false);
+      }
     }
 
-    const withKey = sent.filter(({ headers }) => Object.values(headers).some((value) => value.includes(provider.key)));
-    expect(withKey.length, `Ninguna petición de ${provider.name} llevó su clave`).toBeGreaterThan(0);
-    for (const request of sent) {
-      const authHeaders = Object.fromEntries(Object.entries(request.headers).filter(([name]) => AUTH_HEADERS.includes(name)));
-      const carriesKey = Object.values(authHeaders).some((value) => value.includes(provider.key));
-      if (!carriesKey) continue;
-      expect([provider.models.origin, provider.chat.origin], `Clave de ${provider.name} enviada a otro servidor`)
-        .toContain(request.origin);
-      const expected = request.path === provider.models.path
-        ? connectivityAuth(provider, provider.key)
-        : provider.auth(provider.key);
-      const expectedAuth = Object.fromEntries(Object.entries(expected).filter(([name]) => AUTH_HEADERS.includes(name)));
-      expect(authHeaders, `Cabeceras de autenticación de ${provider.name}`).toEqual(expectedAuth);
+    // El fallo de red de la prueba de conexión también queda registrado y se comprueba como las demás.
+    expect(lostRequest.headers, `No se registró la petición con fallo de red de ${provider.name}`)
+      .toMatchObject(connectivityAuth(provider, provider.key));
+    for (const [keyName, key] of Object.entries(keys)) {
+      const withKey = sent.filter(({ headers }) => Object.values(headers).some((value) => value.includes(key)));
+      expect(withKey.length, `Ninguna petición de ${provider.name} llevó su ${keyName}`).toBeGreaterThan(0);
+      for (const request of withKey) {
+        const authHeaders = Object.fromEntries(Object.entries(request.headers).filter(([name]) => AUTH_HEADERS.includes(name)));
+        expect.soft([provider.models.origin, provider.chat.origin], `${keyName} de ${provider.name} enviada a otro servidor`)
+          .toContain(request.origin);
+        const expected = request.path === provider.models.path ? connectivityAuth(provider, key) : provider.auth(key);
+        const expectedAuth = Object.fromEntries(Object.entries(expected).filter(([name]) => AUTH_HEADERS.includes(name)));
+        expect.soft(authHeaders, `Cabeceras de autenticación de ${provider.name} con su ${keyName}`).toEqual(expectedAuth);
+      }
     }
   });
 });
