@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import type { CatalogEntry, ProviderView } from "../providers/providersService";
 import { isAvailablePair, listPairOptions, type PairOption } from "./availablePairs";
 import type { ChatSelections } from "./chatSelections";
@@ -7,21 +8,25 @@ import { conversationHtml } from "./conversationHtml";
 import type { DetectionReport } from "./detectionReport";
 import type { ModelPair } from "./pairChooser";
 import { parseSelectorMessage } from "./selectorMessages";
+import type { ChatEndpoint } from "./sendPrompt";
 
 type SendOptions = Parameters<typeof sendConversation>[0];
 type PreparedPrompt = NonNullable<SendOptions["preparedPrompt"]>;
 
-/** Lo que necesita la conversación con selector, sin claves: solo las lee `credentials` al enviar. */
+/** Lo que necesita la conversación con selector, sin claves: solo las lee `readChatApiKeys` al enviar. */
 export interface ConversationDeps {
   history: SendOptions["history"];
-  credentials: SendOptions["credentials"];
   providers: {
     listProviders(): Promise<readonly ProviderView[]>;
     listCatalog(): Promise<readonly CatalogEntry[]>;
+    readChatApiKeys: SendOptions["readChatApiKeys"];
   };
-  chatEndpoints: Readonly<Record<string, string>>;
+  /** Destinos inyectados por las pruebas de integración de HU07-T03. */
+  chatEndpoints?: Readonly<Record<string, string>>;
   selections: Pick<ChatSelections, "get" | "remember" | "initialPair">;
   openProviders(): unknown;
+  /** Optimizador simulado por las pruebas de HU05-T05; por defecto, el de `sendConversation`. */
+  optimize?: SendOptions["optimize"];
 }
 
 /** Estado de una conversación abierta. `pending` es el prompt ya guardado del último envío fallido. */
@@ -39,10 +44,17 @@ export interface ConversationSession extends ConversationDeps {
 
 const auto = { enabled: false, reason: "Disponible próximamente" };
 
-async function readOptions(session: ConversationSession): Promise<PairOption[]> {
-  const options = listPairOptions(await session.providers.listProviders(), session.chatEndpoints);
+async function readOptions(session: ConversationSession) {
+  const [providers, catalog] = await Promise.all([session.providers.listProviders(), session.providers.listCatalog()]);
+  const destinations = Object.fromEntries<ChatEndpoint>([
+    ...catalog.flatMap(({ id, chat }) => chat ? [[id, chat] as const] : []),
+    ...Object.entries(session.chatEndpoints ?? {}).map(
+      ([id, url]) => [id, { url, protocol: "chat-completions" }] as const,
+    ),
+  ]);
+  const options = listPairOptions(providers, destinations);
   session.lastOptions = options;
-  return options;
+  return { options, destinations, catalog };
 }
 
 /** Encola una actualización de la lista para que una lectura antigua no pise a una más nueva. */
@@ -55,7 +67,7 @@ function updateList(session: ConversationSession, update: () => Promise<void>): 
 /** Lista para el selector. Si no se pueden leer los proveedores, usa la última leída para no dejarlo cargando. */
 async function readOptionsForList(session: ConversationSession): Promise<PairOption[]> {
   try {
-    return await readOptions(session);
+    return (await readOptions(session)).options;
   } catch {
     return session.lastOptions ?? [];
   }
@@ -71,8 +83,7 @@ async function postSelection(session: ConversationSession, options: PairOption[]
 }
 
 /** M-02 con el nombre del proveedor en el catálogo, aunque ya no esté configurado. Nunca usa su identificador. */
-async function unavailableMessage(session: ConversationSession, pair: ModelPair): Promise<string> {
-  const catalog = await session.providers.listCatalog().catch(() => []);
+function unavailableMessage(catalog: readonly CatalogEntry[], pair: ModelPair): string {
   const name = catalog.find((entry) => entry.id === pair.providerId)?.name;
   if (name === undefined) return "El modelo que tenías elegido ya no está disponible. Elige otro.";
   return `${name} · ${pair.model} ya no está disponible. Elige otro modelo; tu mensaje sigue aquí.`;
@@ -80,32 +91,50 @@ async function unavailableMessage(session: ConversationSession, pair: ModelPair)
 
 /** Comprueba la pareja justo antes de enviar. Si no está disponible, vacía la selección, avisa (M-02) y devuelve `undefined`. */
 async function resolvePair(session: ConversationSession, pair: ModelPair): Promise<SendOptions["provider"] | undefined> {
-  const options = await readOptions(session);
-  const address = session.chatEndpoints[pair.providerId];
-  if (!isAvailablePair(pair, options) || address === undefined) {
+  const { options, destinations, catalog } = await readOptions(session);
+  const endpoint = destinations[pair.providerId];
+  if (!isAvailablePair(pair, options) || endpoint === undefined) {
     await postSelection(session, options, false);
-    await session.postMessage({ type: "unavailable", message: await unavailableMessage(session, pair) });
+    await session.postMessage({ type: "unavailable", message: unavailableMessage(catalog, pair) });
     return undefined;
   }
   await session.selections.remember(session.chatId, pair);
-  return { id: pair.providerId, chatCompletionsUrl: address };
+  return { id: pair.providerId, ...endpoint };
 }
 
 async function send(session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string): Promise<void> {
+  const pending = session.pending;
   let report: DetectionReport | undefined;
   const result = await sendConversation({
-    history: session.history, credentials: session.credentials, chatId: session.chatId,
+    history: session.history, chatId: session.chatId,
     text, model: pair.model, provider,
-    ...(session.pending ? { preparedPrompt: session.pending } : {}),
-    onPrepared: (prompt) => { session.pending = prompt; },
+    readChatApiKeys: () => session.providers.readChatApiKeys(),
+    ...(pending ? { preparedPrompt: pending } : {}),
+    ...(session.optimize ? { optimize: session.optimize } : {}),
+    onPrepared: async (prompt, redactedText) => {
+      session.pending = prompt;
+      if (!pending) {
+        await session.postMessage({
+          type: "accepted",
+          ...(redactedText === text ? {} : { text: redactedText }),
+        });
+      }
+    },
     onReport: (value) => { report = value; },
   });
   if (!result.ok) {
-    await session.postMessage({ type: "error", message: result.message });
+    await session.postMessage({
+      type: "error", message: result.message,
+      ...(session.pending ? {} : { canRetry: false }),
+    });
     return;
   }
   session.pending = undefined;
-  await session.postMessage({ type: "reply", text: result.reply, ...(report ? { report } : {}) });
+  await session.postMessage({
+    type: "reply", text: result.reply,
+    ...(report ? { report } : {}),
+    ...(result.notice ? { notice: result.notice } : {}),
+  });
 }
 
 /** Atiende un mensaje de la webview de la conversación (diseño de HU07-T01). */
@@ -127,7 +156,6 @@ export async function handleConversationMessage(message: unknown, session: Conve
       session.pending = undefined;
       const provider = await resolvePair(session, parsed);
       if (!provider) return;
-      await session.postMessage({ type: "accepted" });
       await send(session, parsed, provider, parsed.text);
       return;
     }
@@ -176,9 +204,14 @@ export async function openConversation(options: ConversationDeps & {
     if (isSend) sending = true;
     try {
       await handleConversationMessage(message, session);
-    } catch {
-      session.pending = undefined;
-      await webview.postMessage({ type: "error", message: "No se pudo completar la petición.", canRetry: false });
+    } catch (error) {
+      const storageUnavailable = error instanceof CredentialStoreUnavailableError;
+      if (!storageUnavailable) session.pending = undefined;
+      await webview.postMessage({
+        type: "error",
+        message: storageUnavailable ? error.message : "No se pudo completar la petición.",
+        ...(session.pending ? {} : { canRetry: false }),
+      });
     } finally {
       if (isSend) sending = false;
     }

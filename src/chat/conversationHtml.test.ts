@@ -296,3 +296,16 @@ describe("página de la conversación", () => {
     expect(view.retry.hidden).toBe(true);
   });
 });
+
+it("muestra la versión redactada del prompt aceptado y vacía el compositor", async () => {
+  const view = await load();
+  view.receive({ type: "selection", pairs: [openai], selected: openai, auto });
+  const key = "credencial-ficticia-sin-patron";
+  view.prompt.value = `Revisa ${key}`;
+  view.keydown({ key: "Enter", ctrlKey: true });
+
+  view.receive({ type: "accepted", text: "Revisa <SECRET_API_KEY>" });
+
+  expect(view.messages.querySelector(".user")?.textContent).toBe("Revisa <SECRET_API_KEY>");
+  expect(view.prompt.value).toBe("");
+});

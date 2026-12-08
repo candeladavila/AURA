@@ -1,0 +1,88 @@
+{
+  "model": "qwen2.5:0.5b",
+  "temperature": 0,
+  "seed": 42,
+  "partition": "calibracion",
+  "rows": [
+    {
+      "expected": "depuracion",
+      "actual": "depuracion",
+      "elapsed_ms": 1076.468333019875
+    },
+    {
+      "expected": "depuracion",
+      "actual": "depuracion",
+      "elapsed_ms": 205.15108399558812
+    },
+    {
+      "expected": "depuracion",
+      "actual": "depuracion",
+      "elapsed_ms": 74.68874996993691
+    },
+    {
+      "expected": "implementacion",
+      "actual": "depuracion",
+      "elapsed_ms": 74.31870908476412
+    },
+    {
+      "expected": "implementacion",
+      "actual": "depuracion",
+      "elapsed_ms": 90.54208302404732
+    },
+    {
+      "expected": "implementacion",
+      "actual": "depuracion",
+      "elapsed_ms": 86.33937500417233
+    },
+    {
+      "expected": "pruebas",
+      "actual": "depuracion",
+      "elapsed_ms": 69.89983399398625
+    },
+    {
+      "expected": "pruebas",
+      "actual": "depuracion",
+      "elapsed_ms": 84.22875008545816
+    },
+    {
+      "expected": "pruebas",
+      "actual": "depuracion",
+      "elapsed_ms": 69.01837501209229
+    },
+    {
+      "expected": "explicacion",
+      "actual": "depuracion",
+      "elapsed_ms": 87.06175000406802
+    },
+    {
+      "expected": "explicacion",
+      "actual": "depuracion",
+      "elapsed_ms": 88.3838749723509
+    },
+    {
+      "expected": "explicacion",
+      "actual": "depuracion",
+      "elapsed_ms": 90.18733398988843
+    },
+    {
+      "expected": "abstencion",
+      "actual": "depuracion",
+      "elapsed_ms": 65.86658395826817
+    },
+    {
+      "expected": "abstencion",
+      "actual": "depuracion",
+      "elapsed_ms": 71.7603750526905
+    },
+    {
+      "expected": "abstencion",
+      "actual": "depuracion",
+      "elapsed_ms": 71.98716700077057
+    },
+    {
+      "expected": "abstencion",
+      "actual": "depuracion",
+      "elapsed_ms": 71.50145794730633
+    }
+  ]
+}

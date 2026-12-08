@@ -1,11 +1,16 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import type { Memento } from "vscode";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
+import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
 import { activate, deactivate } from "../extension";
-import type { CatalogEntry, ProviderView } from "../providers/providersService";
+import { maskSecrets, type MaskedText } from "../masking/mask-secrets";
+import type { optimizePrompt } from "../optimization/optimizePrompt";
+import { ProvidersService, type CatalogEntry, type ProviderView } from "../providers/providersService";
 import { ChatSelections } from "./chatSelections";
 import * as view from "./conversationView";
 
@@ -43,8 +48,7 @@ function memoryState(): Pick<Memento, "get" | "update"> {
   } as Pick<Memento, "get" | "update">;
 }
 
-async function activateWithSecrets() {
-  const secrets = new Map<string, string>();
+async function activateWithSecrets(secrets = new Map<string, string>()) {
   return activate({
     globalStorageUri: { fsPath: directory },
     secrets: {
@@ -71,10 +75,12 @@ function conversationDeps(
   catalog: CatalogEntry[] = providers.map(({ id, name, models }) => ({ id, name, models: [...models] })),
 ) {
   return {
-    credentials: { getApiKey: async () => "clave-ficticia" },
     providers: {
       listProviders: async () => providers.map((item) => ({ ...item, models: [...item.models] })),
       listCatalog: async () => catalog.map((item) => ({ ...item, models: [...item.models] })),
+      readChatApiKeys: async () => new Map(
+        providers.filter(({ maskedApiKey }) => maskedApiKey !== undefined).map(({ id }) => [id, "clave-ficticia"] as const),
+      ),
     },
     chatEndpoints,
     selections: new ChatSelections(memoryState()),
@@ -641,4 +647,424 @@ it("HU10-T04: acompaña con el informe la respuesta de un reintento", async () =
   });
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain(fakeSecret);
   provider.assertNoPendingInterceptors();
+});
+
+const catalogRoutes = [
+  { id: "openai", origin: "https://api.openai.com", path: "/v1/chat/completions", model: "gpt-4.1-mini" },
+  { id: "anthropic", origin: "https://api.anthropic.com", path: "/v1/messages", model: "claude-haiku-4-5-20251001" },
+  { id: "gemini", origin: "https://generativelanguage.googleapis.com", path: "/v1beta/openai/chat/completions", model: "gemini-3.5-flash-lite" },
+  { id: "groq", origin: "https://api.groq.com", path: "/openai/v1/chat/completions", model: "openai/gpt-oss-120b" },
+  { id: "deepseek", origin: "https://api.deepseek.com", path: "/chat/completions", model: "deepseek-v4-pro" },
+] as const;
+type CatalogRoute = typeof catalogRoutes[number];
+const fakeCatalogKey = (id: string) => `credencial-ficticia-de-${id}`;
+
+async function openCatalogConversation(options: {
+  beforeCredentialRead?: (id: string) => void;
+  optimize?: view.ConversationDeps["optimize"];
+} = {}) {
+  const values = new Map<string, string>();
+  const credentials = new SecretStorageCredentialStore({
+    get: async (id) => {
+      options.beforeCredentialRead?.(id);
+      return values.get(id);
+    },
+    store: async (id, value) => { values.set(id, value); },
+    delete: async (id) => { values.delete(id); },
+  });
+  const providers = new ProvidersService(memoryState(), credentials, async () => ({ ok: true }));
+  for (const { id, models } of await providers.listCatalog()) {
+    await providers.addProvider(id, models, fakeCatalogKey(id));
+  }
+  const historySecrets = new Map<string, string>();
+  const history = await activateWithSecrets(historySecrets);
+  const fake = fakeWebview();
+  await view.openConversation({
+    history, providers, webview: fake.webview,
+    ...(options.optimize ? { optimize: options.optimize } : {}),
+    selections: new ChatSelections(memoryState()), openProviders: vi.fn(),
+  });
+  return { ...fake, history, historySecrets, providers, credentials };
+}
+
+function matchCatalogRequest({ id, origin, path, model }: CatalogRoute, content: RegExp) {
+  const key = fakeCatalogKey(id);
+  return provider.get(origin).intercept({
+    path, method: "POST",
+    headers: (headers) => {
+      if (headers["content-type"] !== "application/json") return false;
+      return id === "anthropic"
+        ? headers["x-api-key"] === key && headers["anthropic-version"] === "2023-06-01" && !Object.hasOwn(headers, "authorization")
+        : headers.authorization === `Bearer ${key}` && !Object.hasOwn(headers, "x-api-key");
+    },
+    body: (body) => {
+      const request = JSON.parse(body);
+      expect(body.includes(key)).toBe(false);
+      expect(request).toEqual({
+        model, messages: [{ role: "user", content: expect.stringMatching(content) }],
+        ...(id === "anthropic" ? { max_tokens: 1024 } : {}),
+      });
+      return true;
+    },
+  });
+}
+
+it.each(catalogRoutes)("envía al catálogo real mediante el selector: $id", async (route) => {
+  const { id, model } = route;
+  const key = fakeCatalogKey(id);
+  const detectedKey = "AKIA" + "EXAMPLE000000000";
+  const { webview, postMessage, receive, history } = await openCatalogConversation();
+  matchCatalogRequest(route, /^Analiza <SECRET_API_KEY> y <SECRET_[0-9a-f-]{36}_1>$/)
+    .reply(200, id === "anthropic"
+      ? { content: [{ type: "text", text: "Respuesta " }, { type: "text", text: id }] }
+      : { choices: [{ message: { content: `Respuesta ${id}` } }] });
+  await receive({ type: "ready" });
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "selection",
+    pairs: expect.arrayContaining(catalogRoutes.map((item) => expect.objectContaining({
+      providerId: item.id, model: item.model, available: true,
+    }))),
+    selected: { providerId: "openai", model: "gpt-4.1" },
+    auto,
+  });
+  await receive({ type: "select", providerId: id, model });
+  expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({
+    type: "selection", selected: { providerId: id, model },
+  }));
+  await receive({
+    type: "send", providerId: id, model, text: `Analiza ${key} y ${detectedKey}`,
+    url: "https://destino-no-autorizado.invalid/robar", protocol: "anthropic-messages",
+  });
+  expect(postMessage).toHaveBeenCalledWith({ type: "accepted", text: `Analiza <SECRET_API_KEY> y ${detectedKey}` });
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "reply", text: `Respuesta ${id}`,
+    report: expect.objectContaining({ detections: [expect.objectContaining({ type: "aws-access-key-id" })] }),
+  });
+  expect(JSON.stringify(postMessage.mock.calls).includes(key)).toBe(false);
+  expect(webview.html.includes(key)).toBe(false);
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const stored = JSON.stringify(history.getMaskedMessages(chat.id));
+  expect(stored.includes(key)).toBe(false);
+  expect(stored.includes(detectedKey)).toBe(false);
+  provider.assertNoPendingInterceptors();
+});
+
+const catalogFailures = [
+  { failure: "red", status: undefined, message: "No se pudo conectar con el proveedor." },
+  { failure: "autenticación", status: 401, message: "No se pudo autenticar la petición al proveedor." },
+  { failure: "proveedor", status: 503, message: "El proveedor no devolvió una respuesta válida." },
+  { failure: "eco de la clave", status: 200, message: "El proveedor no devolvió una respuesta válida." },
+  { failure: "redirección", status: 307, message: "No se pudo conectar con el proveedor." },
+] as const;
+
+it.each(catalogFailures)("muestra un error fijo de $failure desde el catálogo real", async ({ status, message }) => {
+  const route = catalogRoutes[1];
+  const key = fakeCatalogKey(route.id);
+  const { postMessage, receive } = await openCatalogConversation();
+  provider.enableCallHistory();
+  const request = matchCatalogRequest(route, /^Hola$/);
+  if (status === undefined) request.replyWithError(new Error(key));
+  else request.reply(status, { content: [{ type: "text", text: key }] }, {
+    headers: status === 307 ? { location: "https://destino-no-autorizado.invalid/robar" } : {},
+  });
+
+  const logs = (["error", "warn", "log"] as const).map((level) => vi.spyOn(console, level));
+  try {
+    await receive({ type: "ready" });
+    await receive({ type: "select", providerId: route.id, model: route.model });
+    await receive({ type: "send", providerId: route.id, model: route.model, text: "Hola" });
+
+    expect(postMessage).toHaveBeenLastCalledWith({ type: "error", message });
+    expect(JSON.stringify(postMessage.mock.calls).includes(key)).toBe(false);
+    expect(JSON.stringify(logs.flatMap((log) => log.mock.calls.map((args) => args.map(String)))).includes(key)).toBe(false);
+    expect(provider.getCallHistory()?.calls().map(({ fullUrl }) => fullUrl)).toEqual([route.origin + route.path]);
+    provider.assertNoPendingInterceptors();
+  } finally {
+    logs.forEach((log) => log.mockRestore());
+  }
+});
+
+it("resuelve el protocolo y modelo del catálogo de nuevo al reintentar", async () => {
+  const anthropic = catalogRoutes[1];
+  const groq = catalogRoutes[3];
+  const { history, receive, postMessage } = await openCatalogConversation();
+  matchCatalogRequest(anthropic, /^Hola$/).reply(503, {});
+  matchCatalogRequest(groq, /^Hola$/).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive({ type: "ready" });
+  await receive({ type: "send", providerId: anthropic.id, model: anthropic.model, text: "Hola" });
+  await receive({ type: "select", providerId: groq.id, model: groq.model });
+  await receive({ type: "retry", providerId: groq.id, model: groq.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  expect(history.getMaskedMessages(chat.id).map(({ content }) => content)).toEqual(["Hola", "Respuesta"]);
+  provider.assertNoPendingInterceptors();
+});
+
+it.each([false, true])("oculta desde el primer guardado la clave de otro proveedor (reintento=%s)", async (retry) => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const keyB = fakeCatalogKey(b.id);
+  const text = `Usa ${keyB}`;
+  const masked = "Usa <SECRET_API_KEY>";
+  expect(maskSecrets(text)).toBe(text);
+  const { history, receive, postMessage } = await openCatalogConversation();
+
+  provider.enableCallHistory();
+  provider.get(a.origin).intercept({
+    path: a.path, method: "POST",
+    headers: { "x-api-key": fakeCatalogKey(a.id), "anthropic-version": "2023-06-01" },
+  }).reply(503, {});
+  if (retry) {
+    matchCatalogRequest(b, /^Usa <SECRET_API_KEY>$/)
+      .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  }
+
+  await receive({ type: "ready" });
+  await receive({ type: "select", providerId: a.id, model: a.model });
+  await receive({ type: "send", providerId: a.id, model: a.model, text });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "error", message: "El proveedor no devolvió una respuesta válida." });
+
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const before = history.getMaskedMessages(chat.id);
+  const bodyA = provider.getCallHistory()?.firstCall()?.body;
+  expect.soft(bodyA?.includes(keyB)).toBe(false);
+  expect.soft(bodyA).toContain(masked);
+  expect.soft(before.map(({ role, content }) => [role, content])).toEqual([["user", masked]]);
+  expect.soft((await readFile(join(directory, "aura.sqlite"))).includes(Buffer.from(keyB))).toBe(false);
+  expect.soft(postMessage).toHaveBeenCalledWith({ type: "accepted", text: masked });
+
+  if (retry) {
+    await receive({ type: "select", providerId: b.id, model: b.model });
+    await receive({ type: "retry", providerId: b.id, model: b.model });
+    expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+    const after = history.getMaskedMessages(chat.id);
+    expect(after.filter(({ role }) => role === "user")).toEqual(before);
+    expect(after[1]?.requestId).toBe(before[0]?.requestId);
+    expect.soft(after.some(({ content }) => content.includes(keyB))).toBe(false);
+    expect.soft((await readFile(join(directory, "aura.sqlite"))).includes(Buffer.from(keyB))).toBe(false);
+  }
+
+  expect(provider.getCallHistory()?.calls()).toHaveLength(retry ? 2 : 1);
+  provider.assertNoPendingInterceptors();
+});
+
+it("mantiene irreversibles varias claves, incluso ante el eco de otro proveedor", async () => {
+  const a = catalogRoutes[1];
+  const keyA = fakeCatalogKey(a.id);
+  const keyB = fakeCatalogKey(catalogRoutes[3].id);
+  const patternedKey = "AKIA" + "EXAMPLE000000000";
+  const otherSecret = "AKIA" + "EXAMPLE000000001";
+  const text = `A=${keyA} B=${keyB} C=${patternedKey} AWS=${otherSecret}`;
+  const maskedKeys = "A=<SECRET_API_KEY> B=<SECRET_API_KEY> C=<SECRET_API_KEY>";
+  const { history, historySecrets, providers, receive, postMessage } = await openCatalogConversation();
+  await providers.updateApiKey(catalogRoutes[2].id, patternedKey);
+
+  matchCatalogRequest(a, /^A=<SECRET_API_KEY> B=<SECRET_API_KEY> C=<SECRET_API_KEY> AWS=<SECRET_[0-9a-f-]{36}_1>$/)
+    .reply(200, { content: [{ type: "text", text: `Eco de B: ${keyB}` }] });
+
+  const logs = (["log", "warn", "error"] as const).map((level) => vi.spyOn(console, level));
+  try {
+    await receive({ type: "ready" });
+    await receive({ type: "send", text, providerId: a.id, model: a.model });
+
+    const [chat] = history.listChats();
+    if (!chat) throw new Error("No se creó el chat.");
+    const displayed = await history.getMessagesForDisplay(chat.id);
+    expect(displayed[0]?.content).toBe(`${maskedKeys} AWS=${otherSecret}`);
+    expect.soft(displayed[1]?.content).toBe("Eco de B: <SECRET_API_KEY>");
+    expect.soft(history.getMaskedMessages(chat.id)[1]?.content).toBe("Eco de B: <SECRET_API_KEY>");
+    expect(postMessage).toHaveBeenCalledWith({ type: "accepted", text: `${maskedKeys} AWS=${otherSecret}` });
+    expect.soft(postMessage).toHaveBeenLastCalledWith({
+      type: "reply", text: "Eco de B: <SECRET_API_KEY>",
+      report: expect.objectContaining({ detections: [expect.objectContaining({
+        type: "aws-access-key-id", location: { line: 1, column: text.indexOf(otherSecret) + 1 },
+      })] }),
+    });
+    const mappings = JSON.stringify([...historySecrets.values()]);
+    expect(mappings).toContain(otherSecret);
+    const outputs = [mappings, JSON.stringify(postMessage.mock.calls), inspect(logs.flatMap((log) => log.mock.calls))];
+    for (const key of [keyA, keyB, patternedKey]) {
+      expect.soft(outputs.some((output) => output.includes(key))).toBe(false);
+    }
+    provider.assertNoPendingInterceptors();
+  } finally {
+    logs.forEach((log) => log.mockRestore());
+  }
+});
+
+it.each([undefined, "", " \t"])("envía con otro proveedor si falta una clave ajena: %j", async (missingKey) => {
+  const [a, , b, c] = catalogRoutes;
+  const text = `Hola ${fakeCatalogKey(c.id)}`;
+  const { credentials, history, receive, postMessage } = await openCatalogConversation();
+  const read = credentials.getApiKey.bind(credentials);
+  vi.spyOn(credentials, "getApiKey").mockImplementation(async (id) => id === b.id ? missingKey : read(id));
+  matchCatalogRequest(a, /^Hola <SECRET_API_KEY>$/)
+    .reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+
+  await receive({ type: "send", text, providerId: a.id, model: a.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  expect(history.getMaskedMessages(chat.id).map(({ content }) => content))
+    .toEqual(["Hola <SECRET_API_KEY>", "Respuesta"]);
+  provider.assertNoPendingInterceptors();
+});
+
+it.each([
+  [new CredentialStoreUnavailableError(), "No se puede acceder al almacén seguro del sistema."],
+  [new Error("Fallo interno"), "No se pudo completar la petición."],
+])("distingue el fallo al reunir las claves: %s", async (error, message) => {
+  const [a] = catalogRoutes;
+  const { providers, history, receive, postMessage } = await openCatalogConversation();
+  provider.enableCallHistory();
+  vi.spyOn(providers, "readChatApiKeys").mockRejectedValueOnce(error);
+
+  await receive({ type: "send", text: "Hola", providerId: a.id, model: a.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "error", message, canRetry: false });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
+  expect(provider.getCallHistory()?.calls() ?? []).toHaveLength(0);
+});
+
+it.each([
+  { phase: "primer envío", route: "selector", failAtRead: 1 },
+  { phase: "primer envío", route: "enmascarado", failAtRead: 2 },
+  { phase: "reintento", route: "selector", failAtRead: 1 },
+  { phase: "reintento", route: "enmascarado", failAtRead: 2 },
+])("mantiene el prompt protegido si falla el almacén en $phase desde $route", async ({ phase, failAtRead }) => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const retry = phase === "reintento";
+  const unreadableProvider = retry ? a.id : b.id;
+  let failRead = false;
+  let readCount = 0;
+  const { history, receive, postMessage } = await openCatalogConversation({
+    beforeCredentialRead: (id) => {
+      if (failRead && id === `aura.apiKey.${unreadableProvider}` && ++readCount === failAtRead) {
+        throw new Error(fakeCatalogKey(unreadableProvider));
+      }
+    },
+  });
+  provider.enableCallHistory();
+  await receive({ type: "ready" });
+  if (retry) {
+    matchCatalogRequest(a, /^Hola$/).reply(503, {});
+    await receive({ type: "send", text: "Hola", providerId: a.id, model: a.model });
+    await receive({ type: "select", providerId: b.id, model: b.model });
+  }
+
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const before = history.getMaskedMessages(chat.id);
+  failRead = true;
+  await receive(retry
+    ? { type: "retry", providerId: b.id, model: b.model }
+    : { type: "send", text: `Hola ${fakeCatalogKey(b.id)}`, providerId: a.id, model: a.model });
+  failRead = false;
+  expect(readCount).toBe(failAtRead);
+
+  expect(history.getMaskedMessages(chat.id)).toEqual(before);
+  expect(provider.getCallHistory()?.calls() ?? []).toHaveLength(retry ? 1 : 0);
+  expect(postedTypes(postMessage).filter((type) => type === "accepted")).toHaveLength(retry ? 1 : 0);
+  expect.soft(postMessage).toHaveBeenLastCalledWith({
+    type: "error",
+    message: "No se puede acceder al almacén seguro del sistema.",
+    ...(retry ? {} : { canRetry: false }),
+  });
+
+  if (retry) {
+    matchCatalogRequest(b, /^Hola$/).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+    await receive({ type: "retry", providerId: b.id, model: b.model });
+    expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+    const after = history.getMaskedMessages(chat.id);
+    expect(after.filter(({ role }) => role === "user")).toEqual(before);
+    expect(after[1]?.requestId).toBe(before[0]?.requestId);
+  }
+  provider.assertNoPendingInterceptors();
+});
+
+it("protege en el reintento una clave que se configuró después del primer envío", async () => {
+  const a = catalogRoutes[1];
+  const b = catalogRoutes[3];
+  const c = catalogRoutes[2];
+  const laterKey = "credencial-ficticia-para-rotacion";
+  const optimize = vi.fn<typeof optimizePrompt>(async ({ prompt }) => ({
+    status: "unchanged", original: prompt, optimized: prompt, reason: "no_opportunity",
+  }));
+  const { history, providers, receive, postMessage } = await openCatalogConversation({ optimize });
+
+  provider.enableCallHistory();
+  provider.get(a.origin).intercept({ path: a.path, method: "POST" }).reply(503, {});
+  await receive({ type: "ready" });
+  await receive({ type: "send", text: `Revisa ${laterKey}`, providerId: a.id, model: a.model });
+  const [chat] = history.listChats();
+  if (!chat) throw new Error("No se creó el chat.");
+  const before = history.getMaskedMessages(chat.id);
+
+  await providers.updateApiKey(c.id, laterKey);
+  optimize.mockImplementationOnce(async ({ prompt }) => ({
+    status: "optimized", original: prompt, optimized: `${prompt} (resumen)` as MaskedText,
+    tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
+  }));
+  provider.get(b.origin).intercept({
+    path: b.path, method: "POST", headers: { authorization: `Bearer ${fakeCatalogKey(b.id)}` },
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+  await receive({ type: "select", providerId: b.id, model: b.model });
+  await receive({ type: "retry", providerId: b.id, model: b.model });
+
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "reply", text: "Respuesta" });
+  const body = provider.getCallHistory()?.lastCall()?.body;
+  expect.soft(body?.includes(laterKey)).toBe(false);
+  const expected = "Revisa <SECRET_API_KEY> (resumen)";
+  expect.soft(body).toContain(expected);
+  expect(optimize).toHaveBeenLastCalledWith({
+    prompt: "Revisa <SECRET_API_KEY>", pair: { providerId: b.id, model: b.model },
+  }, expect.any(Function));
+  const after = history.getMaskedMessages(chat.id);
+  expect(after.filter(({ role }) => role === "user")).toEqual([{ ...before[0], optimizedContent: expected }]);
+  expect(after[1]?.requestId).toBe(before[0]?.requestId);
+  provider.assertNoPendingInterceptors();
+});
+
+it("HU05-T05: comunica a la webview el aviso O-01 si el optimizador falla", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  provider.get("https://proveedor.invalid").intercept({
+    path: "/chat", method: "POST",
+    body: JSON.stringify({ model: "modelo-simulado", messages: [{ role: "user", content: "Hola" }] }),
+  }).reply(200, { choices: [{ message: { content: "Respuesta" } }] });
+
+  await view.handleConversationMessage({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" }, {
+    ...conversationDeps([simulated]), history, chatId: chat.id, postMessage,
+    optimize: async () => { throw new Error("Fallo interno"); },
+  });
+
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "reply", text: "Respuesta", notice: "No se pudo optimizar el prompt; se ha enviado sin optimizar.",
+  });
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("Fallo interno");
+  provider.assertNoPendingInterceptors();
+});
+
+it("HU05-T05: si la pareja manual no está disponible, no llama al optimizador", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Prueba");
+  const postMessage = vi.fn(async (_message: unknown) => true);
+  const optimize = vi.fn();
+
+  await view.handleConversationMessage({ type: "send", text: "Hola", providerId: "simulado", model: "modelo-simulado" }, {
+    ...conversationDeps([{ ...simulated, status: "invalid" }]), history, chatId: chat.id, postMessage, optimize,
+  });
+
+  expect(postedTypes(postMessage)).toContain("unavailable");
+  expect(optimize).not.toHaveBeenCalled();
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
 });

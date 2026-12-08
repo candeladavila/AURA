@@ -1,4 +1,4 @@
-import { maskSecrets, type DetectionMetadata } from "../masking/mask-secrets";
+import { maskSecrets, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message } from "../persistence/chatStore";
 import { secretRetentionMs } from "./secretRetention";
@@ -31,7 +31,7 @@ export class ChatHistory {
   }
 
   /** Como `savePrompt`, y devuelve también los metadatos de sus detecciones, sin valores originales. */
-  savePromptWithDetections(chatId: string, text: string): Promise<Message & {
+  savePromptWithDetections(chatId: string, text: string, apiKeys?: Iterable<string>): Promise<Message & {
     requestId: string;
     detections: DetectionMetadata[];
   }> {
@@ -39,7 +39,7 @@ export class ChatHistory {
       const chat = this.database.getChat(chatId);
       if (!chat) throw new Error("El chat no existe.");
       await this.discardExpiredMapping(chat);
-      const { requestId, content, detections } = await this.secretMaps.maskPrompt(chatId, text);
+      const { requestId, content, detections } = await this.secretMaps.maskPrompt(chatId, text, apiKeys);
       const message = await this.database.appendMessage(chatId, { role: "user", content, requestId });
       return { ...message, requestId, detections };
     });
@@ -63,6 +63,11 @@ export class ChatHistory {
       }
       return this.database.appendMessage(chatId, { role: "assistant", content, requestId });
     });
+  }
+
+  /** Guarda el prompt optimizado y enmascarado de la petición, o `undefined` si se envió sin optimizar. */
+  saveOptimization(chatId: string, requestId: string, optimized: MaskedText | undefined): Promise<void> {
+    return this.run(() => this.database.setOptimization(chatId, requestId, optimized));
   }
 
   getMaskedMessages(chatId: string): Message[] {

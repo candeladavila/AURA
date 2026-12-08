@@ -10,7 +10,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
-- HU09-T08 (#84): comprobación de conectividad para OpenAI, Anthropic, Gemini, Groq y DeepSeek con la autenticación de cada proveedor y errores sin claves. Groq y DeepSeek se ofrecerán en la vista cuando se incorporen al catálogo en HU09-T09 (#85) (RF-06, RNF-01, RNF-02 y RNF-03).
+- HU12-T01 (#76): diseño del enrutador multinivel, tabla de costes y capacidades, y prototipo de clasificación medido. El ADR-006 elige MiniLM multilingüe para el diseño; la implementación del modo automático y la validación de sus umbrales corresponden a HU12-T02 (RF-08, RNF-08 y RNF-12).
+- HU05-T05 (#66). El envío del chat optimiza el prompt enmascarado para la pareja elegida y manda al proveedor el resultado. Si el optimizador falla, envía el original enmascarado y avisa con O-01 junto a la respuesta. El historial guarda en `optimized_content` el prompt optimizado, también enmascarado, y en `optimized` si se optimizó; al reintentar se sustituyen. Una prueba de contrato cubre la interfaz de HU05-T02 (RF-10, RNF-01).
+- HU05-T03 (#64): optimizador local de prompts (`optimizePrompt`) con las reglas de HU05-T01. Quita los espacios finales y las líneas vacías repetidas solo en la prosa, conserva el código, el Markdown estructurado y los marcadores, y solo acepta el resultado si el contador de la pareja confirma que tiene menos tokens. El contador usa `gpt-tokenizer`: exacto para OpenAI y estimación para el resto. ADR-011 pasa a aceptado (RF-10, RNF-01 y RNF-12).
+- HU09-T11 (#87). Pruebas de los cinco proveedores con los módulos reales encadenados: alta, comprobación de conexión y envío de cada uno, y la clave fuera de resultados, errores, logs, `globalState`, cuerpos enviados e historial. Resultado para el KPI 4 en `docs/sprints/HU09-T11-evidencia-proveedores.md` (RF-06, RF-09, RNF-01 y RNF-02).
+- HU09-T10 (#86). El selector del chat envía prompts enmascarados por HTTPS a OpenAI, Anthropic, Gemini, Groq y DeepSeek. Usa el modelo configurado y el protocolo del catálogo de HU09-T09 (#85). La clave del proveedor seleccionado se oculta en el historial y en el mensaje mostrado (RF-09, RNF-01 y RNF-03).
+- HU09-T09 (#85). Groq y DeepSeek se incorporan al catálogo y la vista de gestión permite configurar y comprobar los cinco proveedores con las claves enmascaradas (RF-06, RNF-02 y RNF-10).
+- HU09-T08 (#84): comprobación de conectividad para OpenAI, Anthropic, Gemini, Groq y DeepSeek con la autenticación de cada proveedor y errores sin claves. HU09-T09 (#85) incorpora Groq y DeepSeek a la vista (RF-06, RNF-01, RNF-02 y RNF-03).
 - HU07-T03 (#70). Pruebas de integración en VS Code del flujo de elección manual con un proveedor simulado: la petición llega a la pareja elegida, un proveedor que deja de estar disponible se avisa sin enviar nada y lo enviado va enmascarado (RF-07, RNF-01, RNF-09).
 - HU05-T02 (#63): diseño de la interfaz del optimizador de prompts (`optimizePrompt`), con sus resultados, el tratamiento de fallos (aviso O-01) y su posición en el envío, acordada con HU10-T04 y HU12-T02, en `docs/hu05-modulo-optimizacion.md` (RF-10, RNF-01 y RNF-12).
 - HU10-T05 (#75). Pruebas del informe y la alerta de detecciones con el dataset sintético de HU03-T05: tipo y ubicación de cada detección y ausencia del valor original en el informe, la alerta, los logs y la petición. Resultado para el KPI 4 en `docs/sprints/HU10-T05-evidencia-informe.md` (RF-13, RNF-01).
@@ -72,6 +78,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Fixed
 
+- #112 (RNF-01). El chat oculta las claves de todos los proveedores configurados antes de enviar o guardar el prompt, aunque se elija otro proveedor. Si falla la lectura del almacén, el chat conserva el borrador o la petición pendiente.
 - Las pruebas con proveedor simulado fallaban en Node.js 26 (#94): `undici` pasa de la versión 6 a la 7, cuyo `MockAgent` también lo usa el `fetch` de Node 26. La CI prueba además con Node 26.
 - Las pruebas de integración (`npm run test:integration`) fallaban en Windows si la ruta del repositorio tenía espacios: `@vscode/test-electron` pasa a la versión 3, que lanza VS Code sin la consola de Windows. Ahora necesitan Node.js 22 o superior.
 - La extensión no se activaba en VS Code: al resolver conflictos con `develop` (commit `e82fb10`), el módulo `vscode` pasó a cargarse con un `import()` dinámico, que no funciona dentro del editor. Ahora se carga con `require` (HU09-T07).

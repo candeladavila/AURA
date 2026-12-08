@@ -1,7 +1,27 @@
-import type { DetectionMetadata } from "../masking/mask-secrets";
+import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
+import { hideApiKeys, type DetectionMetadata } from "../masking/mask-secrets";
+import { optimizePrompt, type CounterFor, type OptimizationInput, type OptimizationResult } from "../optimization/optimizePrompt";
+import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
-import { ProviderError, sendPrompt, type CredentialReader, type PromptRequest } from "./sendPrompt";
+import { ProviderError, readApiKey, sendPrompt, type PromptRequest } from "./sendPrompt";
+
+/** Aviso O-01 (docs/hu05-modulo-optimizacion.md). Es fijo para no filtrar contenido del prompt. */
+export const OPTIMIZATION_FAILED_NOTICE = "No se pudo optimizar el prompt; se ha enviado sin optimizar.";
+
+/** Optimiza para la pareja del envío. Un fallo nunca impide el envío: se envía el original enmascarado. */
+async function optimizeSafely(
+  input: OptimizationInput,
+  optimize: typeof optimizePrompt = optimizePrompt,
+  counterFor: CounterFor = tokenCounterFor,
+): Promise<OptimizationResult> {
+  const { prompt } = input;
+  try {
+    return await optimize(input, counterFor);
+  } catch {
+    return { status: "failed", original: prompt, optimized: prompt };
+  }
+}
 
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
@@ -11,24 +31,56 @@ export async function sendConversation(options: {
   text: string;
   model: string;
   provider: PromptRequest["provider"];
-  credentials: CredentialReader;
+  readChatApiKeys: () => Promise<ReadonlyMap<string, string>>;
   preparedPrompt?: PreparedPrompt;
-  onPrepared?: (prompt: PreparedPrompt) => void;
+  onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
-}): Promise<{ ok: false; message: string } | { ok: true; reply: string }> {
-  const prompt = options.preparedPrompt ?? await options.history.savePromptWithDetections(options.chatId, options.text);
-  options.onPrepared?.(prompt);
+  /** Optimizador y contadores; las pruebas de contrato los simulan (HU05-T02). */
+  optimize?: typeof optimizePrompt;
+  counterFor?: CounterFor;
+}): Promise<{ ok: false; message: string } | { ok: true; reply: string; notice?: string }> {
+  let apiKey: string;
+  let apiKeys: readonly string[];
+  try {
+    const configured = await options.readChatApiKeys();
+    apiKey = await readApiKey({ getApiKey: async (id) => configured.get(id) }, options.provider.id);
+    apiKeys = [...configured.values()];
+  } catch (error) {
+    if (error instanceof ProviderError || error instanceof CredentialStoreUnavailableError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+
+  const redactedText = hideApiKeys(options.text, apiKeys);
+  const prompt = options.preparedPrompt
+    ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKeys);
+  await options.onPrepared?.(prompt, redactedText);
+  const maskedPrompt = options.preparedPrompt ? hideApiKeys(prompt.content, apiKeys) : prompt.content;
+  const pair = { providerId: options.provider.id, model: options.model };
+  const optimization = await optimizeSafely({ prompt: maskedPrompt, pair }, options.optimize, options.counterFor);
+  const outgoingPrompt = hideApiKeys(optimization.optimized, apiKeys);
+  await options.history.saveOptimization(options.chatId, prompt.requestId,
+    optimization.status === "optimized" ? outgoingPrompt : undefined);
   let reply: string;
   try {
-    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: prompt.content }, options.credentials);
+    reply = await sendPrompt({ provider: options.provider, model: options.model, prompt: outgoingPrompt }, {
+      getApiKey: async () => apiKey,
+    });
   } catch (error) {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
     throw error;
   }
-  const saved = await options.history.saveReply(options.chatId, prompt.requestId, reply);
+  const saved = await options.history.saveReply(options.chatId, prompt.requestId, hideApiKeys(reply, apiKeys));
   // Guardar la respuesta renueva la última actividad del chat, de la que depende el plazo de recuperación.
   if (prompt.detections.length > 0) options.onReport?.(createDetectionReport(prompt, saved.createdAt));
   const displayed = await options.history.getMessagesForDisplay(options.chatId);
-  return { ok: true, reply: displayed.find((message) => message.id === saved.id)?.content ?? saved.content };
+  const displayText = displayed.find((message) => message.id === saved.id)?.content ?? saved.content;
+  // La reidentificación puede recuperar una clave que ahora está configurada como API Key.
+  return {
+    ok: true,
+    reply: hideApiKeys(displayText, apiKeys),
+    ...(optimization.status === "failed" ? { notice: OPTIMIZATION_FAILED_NOTICE } : {}),
+  };
 }
