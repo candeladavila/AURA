@@ -79,6 +79,14 @@ Como ningún nivel ha alcanzado los objetivos de calidad, el modo **Auto** de HU
 
 El nivel 1 se implementa con el KNN y los umbrales de este diseño sobre un generador de embeddings inyectable. El runtime de ONNX, el tokenizador y la distribución del modelo MiniLM quedan para la [#122](https://github.com/candeladavila/AURA/issues/122); hasta entonces el nivel 1 no está disponible y la cadena pasa al nivel siguiente.
 
+## Runtime del nivel 1 (#122)
+
+El nivel 1 usa `onnxruntime-node` con el modelo y el tokenizador del ADR-006. La versión WebAssembly superaba el límite de memoria ([comparación](investigacion/hu12-runtime-nivel1.md)).
+
+- **Distribución del modelo.** No va dentro de la extensión. La primera vez que el modo **Auto** lo necesita, con el ajuste experimental activado, se descargan de Hugging Face los tres archivos de la revisión fijada. Se comprueban su tamaño y su SHA-256, y se guardan en el almacenamiento global de la extensión. Solo se descargan archivos del modelo: nunca sale ningún prompt. Mientras se descarga, o si la descarga o la comprobación fallan, el nivel 1 se abstiene y la cadena sigue con el nivel 2.
+- **Referencias.** Las 64 referencias del [corpus v4](investigacion/hu12-consultas-sinteticas-v4.json); sus vectores se calculan una vez por sesión.
+- **Umbrales.** Los del apartado «Secuencia y umbrales». Las similitudes varían hasta 0,04 entre arquitecturas, así que deben validarse en las plataformas soportadas antes de activar decisiones automáticas.
+
 ## Entrega a HU12-T02
 
 HU12-T02 (#77) implementa la cadena, la política de selección, el ajuste experimental y el modo **Auto** en la conversación. Quedan pendientes el runtime del nivel 1 (#122) y la validación de las decisiones automáticas.
