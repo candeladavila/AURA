@@ -81,5 +81,7 @@ El nivel 1 se implementa con el KNN y los umbrales de este diseño sobre un gene
 
 ## Entrega a HU12-T02
 
+HU12-T02 (#77) implementa la cadena, la política de selección, el ajuste experimental y el modo **Auto** en la conversación. Quedan pendientes el runtime del nivel 1 y la validación de las decisiones automáticas.
+
 - Implementar el contrato existente y verificar las decisiones automáticas antes de habilitarlas; el prototipo y el ADR no implementan el modo auto.
 - Acordar la política concreta de selección de pareja y su validación con el responsable de HU12-T02, manteniendo el respaldo manual cuando falten datos fiables.
