@@ -19,14 +19,15 @@ export interface RouterSettingsOptions {
  * Enrutador del modo Auto con los niveles disponibles en esta versión y los ajustes del usuario (HU12-T02):
  * - `aura.routing.experimental`: sin él, ningún nivel decide (ADR-006);
  * - `aura.routing.localModel`: modelo de decisión de Ollama para el nivel 2; vacío, el nivel 2 no está disponible.
- * El nivel 1 necesita el runtime de embeddings, que llegará con la #122: hasta entonces no forma parte
- * de la cadena.
+ * El nivel 1 (`level1`) va entre las reglas y el LLM local; solo se consulta con el ajuste experimental activado,
+ * así que sin él no se descarga su modelo.
  */
 export function createRouterFromSettings(options: RouterSettingsOptions): ChoosePair {
   return createAutoRouter({
     isEnabled: () => options.read("experimental") === true,
     classify: (prompt) => {
       const levels: ChainLevel[] = [{ level: 0, classify: classifyByRules }];
+      if (options.level1) levels.push({ level: 1, classify: options.level1 });
       const localModel = options.read("localModel");
       if (typeof localModel === "string" && localModel.trim()) {
         const decide = createOllamaDecide({ model: localModel.trim(), ...(options.fetch ? { fetch: options.fetch } : {}) });
