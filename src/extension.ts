@@ -11,6 +11,7 @@ import { ChatStore } from "./persistence/chatStore";
 import { checkableProviders, createConnectionChecker } from "./providers/connectivityAdapter";
 import { ProvidersService } from "./providers/providersService";
 import { registerProvidersView } from "./providers/ui/providersView";
+import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 
@@ -82,6 +83,8 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.
       const choosePair = createRouterFromSettings({
         read: (key) => vscode.workspace.getConfiguration("aura.routing").get(key),
+        // Nivel 1 (#122): su modelo se descarga la primera vez que el modo Auto lo consulta.
+        level1: createMiniLmLevel({ directory: join(context.globalStorageUri.fsPath, "models", "minilm") }),
       });
       context.subscriptions.push(registerConversationView(vscode.commands, {
         open: () => openConversationPanel(
