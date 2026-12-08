@@ -6,7 +6,7 @@ export function conversationHtml(nonce: string): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
 <style nonce="${nonce}">
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
-main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
+main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice,.routing{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
@@ -31,6 +31,9 @@ const send = byId('send');
 const notice = byId('notice');
 const configure = byId('configure');
 const autoReason = byId('auto-reason');
+const autoMode = document.querySelector('input[name="mode"][value="auto"]');
+const manualMode = document.querySelector('input[name="mode"][value="manual"]');
+let autoUnavailableReason = autoReason.textContent;
 let pairs = [];
 let selected;
 let busy = false;
@@ -57,7 +60,17 @@ function addAlert(report) {
 }
 function clearStatus() { if (status) status.remove(); status = undefined; }
 function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
-function refresh() { model.disabled = busy || pairs.length === 0; send.disabled = !canSend(); }
+function isAuto() { return autoMode.checked && !autoMode.disabled; }
+function refresh() { model.disabled = busy || pairs.length === 0 || isAuto(); send.disabled = !canSend(); }
+function updateMode() {
+  if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
+  else autoReason.textContent = isAuto() ? 'Lo elige AURA. Si no decide, usa el modelo elegido.' : '';
+}
+function withMode(message) { return isAuto() ? Object.assign(message, { mode: 'auto' }) : message; }
+function routingText(routed) {
+  const target = 'Enviado a ' + routed.providerName + ' · ' + routed.model;
+  return target + (typeof routed.level === 'number' ? ' (decidió el nivel ' + routed.level + ').' : ' (ningún nivel decidió; se usó el modelo elegido).');
+}
 function showNotice(text, withConfigure) { notice.textContent = text; configure.hidden = !withConfigure; }
 function updateNotice() {
   const unavailable = pairs.filter((pair) => !pair.available);
@@ -73,7 +86,10 @@ function option(text, value, disabled) { const item = document.createElement('op
 function render(data) {
   pairs = Array.isArray(data.pairs) ? data.pairs : [];
   selected = data.selected && isAvailable(data.selected) ? data.selected : undefined;
-  if (data.auto && typeof data.auto.reason === 'string') autoReason.textContent = data.auto.reason;
+  if (data.auto && typeof data.auto.reason === 'string') autoUnavailableReason = data.auto.reason;
+  autoMode.disabled = !(data.auto && data.auto.enabled === true);
+  if (autoMode.disabled && autoMode.checked) manualMode.checked = true;
+  updateMode();
   const groups = new Map();
   for (const pair of pairs) {
     if (!groups.has(pair.providerName)) { const group = document.createElement('optgroup'); group.label = pair.providerName; groups.set(pair.providerName, group); }
@@ -91,7 +107,7 @@ function submit() {
   sentText = text;
   retrying = false;
   start();
-  vscode.postMessage({ type: 'send', text, providerId: selected.providerId, model: selected.model });
+  vscode.postMessage(withMode({ type: 'send', text, providerId: selected.providerId, model: selected.model }));
 }
 function finish() { clearStatus(); busy = false; refresh(); }
 byId('form').addEventListener('submit', (event) => { event.preventDefault(); submit(); });
@@ -104,13 +120,14 @@ model.addEventListener('change', () => {
   refresh();
   vscode.postMessage({ type: 'select', providerId: pair.providerId, model: pair.model });
 });
+for (const radio of [autoMode, manualMode]) radio.addEventListener('change', () => { updateMode(); refresh(); });
 configure.addEventListener('click', () => vscode.postMessage({ type: 'openProviders' }));
 retry.addEventListener('click', () => {
   if (!canSend()) return;
   retrying = true;
   start();
   status = add('Enviando…', 'status');
-  vscode.postMessage({ type: 'retry', providerId: selected.providerId, model: selected.model });
+  vscode.postMessage(withMode({ type: 'retry', providerId: selected.providerId, model: selected.model }));
 });
 window.addEventListener('message', (event) => {
   const data = event.data;
@@ -127,6 +144,7 @@ window.addEventListener('message', (event) => {
     finish();
     if (data.report?.detections?.length > 0) addAlert(data.report);
     if (typeof data.notice === 'string') add(data.notice, 'optimization-notice');
+    if (data.routed && typeof data.routed.providerName === 'string' && typeof data.routed.model === 'string') add(routingText(data.routed), 'routing');
     add(data.text, 'assistant');
   }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
