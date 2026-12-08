@@ -1,6 +1,9 @@
-import type { Embed, KnnReference } from "./knnLevel";
+import { createDeferredLevel } from "./deferredLevel";
+import { createKnnLevel, type Embed, type KnnReference } from "./knnLevel";
+import { KNN_REFERENCES } from "./knnReferences";
 import type { Classify } from "./levelChain";
-import type { EnsureOptions } from "./modelFiles";
+import { loadMiniLm } from "./miniLmEmbed";
+import { ensureModelFiles, type EnsureOptions } from "./modelFiles";
 
 export interface MiniLmLevelOptions {
   /** Carpeta donde se guarda el modelo descargado. */
@@ -10,7 +13,11 @@ export interface MiniLmLevelOptions {
   readonly references?: readonly KnnReference[];
 }
 
-/** Nivel 1 completo: descarga el modelo, lo carga y clasifica con KNN (#122). */
-export function createMiniLmLevel(_options: MiniLmLevelOptions): Classify {
-  return () => undefined;
+/**
+ * Nivel 1 completo (#122): la primera consulta descarga y comprueba el modelo en segundo plano; cuando está listo,
+ * lo carga y clasifica con KNN sobre las referencias del corpus v4. Hasta entonces, o si falla, se abstiene.
+ */
+export function createMiniLmLevel(options: MiniLmLevelOptions): Classify {
+  const { directory, ensure = ensureModelFiles, load = loadMiniLm, references = KNN_REFERENCES } = options;
+  return createDeferredLevel(async () => createKnnLevel({ embed: load(await ensure({ directory })), references }));
 }
