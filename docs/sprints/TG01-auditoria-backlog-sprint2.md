@@ -84,6 +84,6 @@ Las horas aproximadas se calculan aplicando el factor histórico de 48 ÷ 45,5 a
 
 ## Aviso preparado para el equipo
 
-**Pendiente de enviar.** El registro deja identificados los campos y sus responsables. Los avisos y la confirmación de los datos de ClickUp siguen pendientes.
+**Aviso enviado el 8 de diciembre de 2026** por el grupo de WhatsApp del equipo. Queda pendiente la confirmación de los datos de ClickUp.
 
 > Estoy cerrando la auditoría TG01 del Sprint 2. ¿Podéis revisar en ClickUp el tiempo registrado y las fechas de vuestras tareas y confirmar si falta algún dato? En las capturas, HU01, HU07 y HU10 tienen subtareas sin resolver aunque sus issues hijas figuran cerradas en GitHub. Revisad si sigue siendo así. También necesitamos confirmar cómo reflejamos HU09, que está cerrada en GitHub como historia padre y sigue en curso en ClickUp por las tareas del Sprint 2. Gracias.
