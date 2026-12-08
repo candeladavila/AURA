@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- ADR-012 (propuesto): activación experimental y opcional del enrutador multinivel, runtime nativo y descarga bajo demanda del modelo del nivel 1. Sustituirá al ADR-006 al aceptarse.
 - HU12-T02 (#77). Modo **Auto** del chat con el enrutador de tres niveles: reglas (nivel 0), KNN sobre embeddings (nivel 1, sin runtime todavía) y LLM local con Ollama (nivel 2). Elige el modelo más barato de la gama que necesita cada categoría, indica en la conversación la pareja y el nivel, y el historial los registra. Como ningún nivel está validado, solo decide con el ajuste experimental `aura.routing.experimental`; sin él, usa el modelo elegido (RF-08, RNF-08, RNF-12 y RF-15).
 - HU05-T04 (#65). La conversación muestra, entre la alerta de detecciones y la respuesta, un desplegable con el prompt original y el optimizado que se envió, o indica que se envió sin optimizar. Los dos salen del historial enmascarado, así que los secretos aparecen como marcadores. Diseño en `docs/ui/hu05-comparacion-prompts.md` (RF-10, RNF-01).
 - HU12-T01 (#76): diseño del enrutador multinivel, tabla de costes y capacidades, y prototipo de clasificación medido. El ADR-006 elige MiniLM multilingüe para el diseño; la implementación del modo automático y la validación de sus umbrales corresponden a HU12-T02 (RF-08, RNF-08 y RNF-12).
