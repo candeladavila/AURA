@@ -91,7 +91,7 @@ HU05-T03 lo implementa en [`src/optimization/`](../src/optimization/):
 
 HU05-T05 lo integra en [`conversation.ts`](../src/chat/conversation.ts): `sendConversation` optimiza el original enmascarado para la pareja del envío. Comprueba las claves configuradas en el resultado antes de enviarlo o guardarlo en el mensaje del usuario en las columnas `optimized_content` y `optimized`, que `ChatStore` expone como `optimizedContent` (solo existe si el mensaje se optimizó). Si el optimizador devuelve `failed` o rechaza la promesa, envía el original y la respuesta lleva el aviso O-01, que la webview muestra antes de la respuesta. La [prueba de contrato](../src/chat/optimization.contract.test.ts) cubre la interfaz de HU05-T02.
 
-HU05-T04 muestra la comparación en la conversación ([diseño](ui/hu05-comparacion-prompts.md)). Tras una respuesta correcta, la extensión lee del historial enmascarado el mensaje del usuario de esa petición y envía a la webview un mensaje `comparison` con el original y, si se optimizó, el optimizado, justo antes del `reply`. La webview lo pinta como un bloque desplegable entre la alerta de detecciones y el aviso O-01, con los secretos como marcadores.
+HU05-T04 muestra la comparación en la conversación ([diseño](ui/hu05-comparacion-prompts.md)). Tras una respuesta correcta, `sendConversation` entrega con `onSent` el prompt enmascarado que se envió realmente y, si se optimizó, el optimizado, y la extensión los manda a la webview en un mensaje `comparison` justo antes del `reply`. La webview lo pinta como un bloque desplegable entre la alerta de detecciones y el aviso O-01, con los secretos como marcadores.
 
 ### Enrutador (modo auto)
 

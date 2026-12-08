@@ -20,7 +20,7 @@ Queda fuera:
 
 ## Principios
 
-1. **Siempre enmascarado.** Los dos prompts salen del historial, que guarda el texto enmascarado. Los secretos aparecen como marcadores, nunca con su valor (RNF-01).
+1. **Lo que se envió.** La comparación muestra el prompt que se envió realmente al proveedor, ya enmascarado, no lo que se lee del historial. Los secretos y las API Keys configuradas aparecen como marcadores, nunca con su valor (RNF-01).
 2. **Junto a la respuesta.** La comparación va entre el mensaje del usuario y la respuesta a la que corresponde, debajo de la alerta de detecciones y encima del aviso O-01.
 3. **Discreta.** Una línea de resumen, cerrada por defecto.
 4. **Solo lo que se envió.** Solo aparece cuando el proveedor responde. Si se reintenta, compara con la optimización del reintento que salió bien.
@@ -99,10 +99,11 @@ La extensión envía un mensaje nuevo justo antes del `reply` de la misma petici
 
 | `type` | Campos | Cuándo |
 | :--- | :--- | :--- |
-| `comparison` | `original`, `optimized?` | Antes de cada `reply`. `original` es el prompt enmascarado del mensaje del usuario; `optimized` es su versión optimizada y enmascarada, y solo va si el prompt se optimizó. |
+| `comparison` | `original`, `optimized?` | Antes de cada `reply`. `original` es el prompt enmascarado que entró en el optimizador en ese envío; `optimized` es el prompt optimizado y enmascarado que se envió, y solo va si el prompt se optimizó. |
 
-- La extensión lo lee del historial (`ChatHistory.getMaskedMessages`) por el `requestId` del envío. Un prompt cuenta como optimizado si el mensaje tiene `optimizedContent`.
-- No lee `getMessagesForDisplay`, que devuelve los valores originales: a la webview solo llega texto enmascarado (ADR-009, RNF-01).
+- `sendConversation` lo entrega con `onSent` tras un envío correcto: es el mismo texto que salió hacia el proveedor, con las API Keys configuradas en ese momento ya ocultas. Por eso, si una clave se configura entre un envío fallido y su reintento, la comparación del reintento ya la muestra como `<SECRET_API_KEY>`, aunque el historial conserve el texto de antes.
+- Un prompt cuenta como optimizado si el optimizador devolvió `optimized`.
+- La comparación no se lee del historial ni de `getMessagesForDisplay`, que devuelve los valores originales: a la webview solo llega texto enmascarado (ADR-009, RNF-01).
 - La webview guarda la comparación y la pinta al llegar el `reply`, después de la alerta y antes del aviso O-01 y de la respuesta. Cada comparación se usa una sola vez.
 - Si llega un `reply` sin comparación previa, no se muestra nada más.
 
@@ -110,7 +111,7 @@ La extensión envía un mensaje nuevo justo antes del `reply` de la misma petici
 
 | Pieza | De quién | Uso |
 | :--- | :--- | :--- |
-| `optimizedContent` en el historial | HU05-T05 (#66) | Indica si el prompt se optimizó y da su versión enmascarada. |
+| `onSent` de `sendConversation` | HU05-T05 (#66) | Da el prompt enmascarado y, si se optimizó, el optimizado que se envió. |
 | Aviso O-01 | HU05-T05 (#66) | Se muestra debajo de la comparación. |
 | Alerta de detecciones | HU10-T04 (#74) | Se muestra encima de la comparación. |
 
