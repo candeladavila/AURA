@@ -4,7 +4,7 @@ Este documento describe cómo elige el usuario, desde la propia conversación, e
 
 - **Tarea:** HU07-T01 ([#68](https://github.com/candeladavila/AURA/issues/68)), parte de HU07 ([#56](https://github.com/candeladavila/AURA/issues/56)).
 - **Requisitos:** RF-07 y RNF-10.
-- **Decisiones relacionadas:** [ADR-009](../adr/009-interfaz-conversacion.md) (webview para la conversación), [ADR-007](../adr/007-almacenamiento-de-proveedores.md) (proveedores y claves) y [ADR-006](../adr/006-enrutador-multinivel.md) (modo automático).
+- **Decisiones relacionadas:** [ADR-009](../adr/009-interfaz-conversacion.md) (webview para la conversación), [ADR-007](../adr/007-almacenamiento-de-proveedores.md) (proveedores y claves) y [ADR-012](../adr/012-enrutador-multinivel-experimental.md) (modo automático, sustituye al ADR-006).
 - **Referencias de interfaz:** [`docs/ui-references/README.md`](../ui-references/README.md), en especial la decisión 9 del Grill Me: selector básico de proveedor en el compositor.
 
 ## Alcance
@@ -96,8 +96,8 @@ Contenido de la lista:
 
 ### Modo automático
 
-1. Hasta que exista HU12, **Auto** está desactivado y muestra «Disponible próximamente».
-2. Cuando exista, al elegir **Auto** la lista de parejas se desactiva y muestra «Lo elige AURA». Antes de cada envío se consulta el enrutador (ver «Enganche del modo automático»). Si el enrutador no decide, se usa la pareja manual (ADR-006) y se indica en el mensaje enviado. El historial registra también el nivel del enrutador que decidió.
+1. Sin enrutador, **Auto** está desactivado y muestra «Disponible próximamente». HU12-T02 lo activa.
+2. Al elegir **Auto**, la lista de parejas se desactiva y se indica «Lo elige AURA. Si no decide, usa el modelo elegido.» (M-08); el modelo elegido en la lista queda como pareja manual de respaldo. Antes de cada envío se consulta el enrutador (ver «Enganche del modo automático»). Si el enrutador no decide, se usa la pareja manual (ADR-006). Antes de la respuesta se indica la pareja a la que se envió y el nivel que decidió, o que no decidió ninguno (M-09). El historial registra la pareja y el nivel de cada petición. Mientras el ajuste experimental `aura.routing.experimental` esté desactivado, ningún nivel decide ([diseño de HU12](../hu12-diseno-enrutamiento.md#activación-experimental)).
 
 ### Actualizar la lista
 
@@ -129,7 +129,9 @@ Los textos están en español. Ninguno incluye una clave ni partes de ella.
 | M-03 | La pareja elegida dejó de estar disponible | El modelo que tenías elegido ya no está disponible. Elige otro. | — |
 | M-04 | Todos los proveedores tienen la clave inválida | Ninguno de tus proveedores está disponible. Revisa sus claves en Proveedores. | Configurar proveedores |
 | M-05 | Motivo de una opción en gris | clave inválida, revísala en Proveedores | — |
-| M-06 | Modo Auto antes de HU12 | Disponible próximamente | — |
+| M-06 | Modo Auto sin enrutador | Disponible próximamente | — |
+| M-08 | Modo Auto elegido | Lo elige AURA. Si no decide, usa el modelo elegido. | — |
+| M-09 | Respuesta en modo Auto | Enviado a {proveedor} · {modelo} (decidió el nivel {n}). / Enviado a {proveedor} · {modelo} (ningún nivel decidió; se usó el modelo elegido). | — |
 | M-07 | Alguna opción de la lista no está disponible | {proveedores}: clave inválida, revísala en Proveedores. | Configurar proveedores |
 
 **Configurar proveedores** abre la vista de proveedores (`aura.providers.focus`). Los errores del envío son los que ya tiene la conversación (HU09-T10).

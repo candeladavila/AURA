@@ -1,6 +1,6 @@
 import { maskSecrets, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
-import type { ChatStore, Chat, Message } from "../persistence/chatStore";
+import type { ChatStore, Chat, Message, SentPair } from "../persistence/chatStore";
 import { secretRetentionMs } from "./secretRetention";
 
 type DisplayMessage = Omit<Message, "content"> & { content: string };
@@ -68,6 +68,15 @@ export class ChatHistory {
   /** Guarda el prompt optimizado y enmascarado de la petición, o `undefined` si se envió sin optimizar. */
   saveOptimization(chatId: string, requestId: string, optimized: MaskedText | undefined): Promise<void> {
     return this.run(() => this.database.setOptimization(chatId, requestId, optimized));
+  }
+
+  /** Registra la pareja con la que se envía la petición y el nivel del enrutador, si decidió alguno (HU12-T02). */
+  saveSentPair(chatId: string, requestId: string, pair: SentPair): Promise<void> {
+    return this.run(() => this.database.setSentPair(chatId, requestId, pair));
+  }
+
+  getSentPair(chatId: string, requestId: string): SentPair | undefined {
+    return this.database.getSentPair(chatId, requestId);
   }
 
   getMaskedMessages(chatId: string): Message[] {

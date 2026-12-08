@@ -8,6 +8,13 @@ export type { MaskedText } from "../masking/mask-secrets";
 
 export type MessageRole = "user" | "assistant";
 
+/** Pareja con la que se envió una petición y, en modo Auto, el nivel del enrutador que la eligió (HU12-T02). */
+export interface SentPair {
+  providerId: string;
+  model: string;
+  level?: 0 | 1 | 2;
+}
+
 export interface Chat {
   id: string;
   title: MaskedText;
@@ -49,7 +56,10 @@ const SCHEMA = `
     created_at INTEGER NOT NULL,
     request_id TEXT,
     optimized_content TEXT,
-    optimized INTEGER NOT NULL DEFAULT 0 CHECK (optimized IN (0, 1))
+    optimized INTEGER NOT NULL DEFAULT 0 CHECK (optimized IN (0, 1)),
+    sent_provider_id TEXT,
+    sent_model TEXT,
+    routing_level INTEGER CHECK (routing_level IN (0, 1, 2))
   );
   CREATE INDEX IF NOT EXISTS messages_by_chat ON messages(chat_id, id);
 `;
@@ -98,6 +108,11 @@ export class ChatStore {
     }
     if (!columns.some(([, name]) => name === "optimized")) {
       db.run("ALTER TABLE messages ADD COLUMN optimized INTEGER NOT NULL DEFAULT 0 CHECK (optimized IN (0, 1))");
+    }
+    for (const [name, type] of [
+      ["sent_provider_id", "TEXT"], ["sent_model", "TEXT"], ["routing_level", "INTEGER CHECK (routing_level IN (0, 1, 2))"],
+    ] as const) {
+      if (!columns.some(([, column]) => column === name)) db.run(`ALTER TABLE messages ADD COLUMN ${name} ${type}`);
     }
     return new ChatStore(db, filePath, options.now ?? Date.now);
   }
@@ -156,6 +171,29 @@ export class ChatStore {
       [optimizedContent ?? null, optimizedContent === undefined ? 0 : 1, chatId, requestId],
     );
     await this.flush();
+  }
+
+  /**
+   * Guarda en el mensaje del usuario de una petición la pareja con la que se envió y, si la eligió el
+   * enrutador, el nivel que decidió. Sustituye a la anterior al reintentar.
+   */
+  async setSentPair(chatId: string, requestId: string, pair: SentPair): Promise<void> {
+    this.db.run(
+      "UPDATE messages SET sent_provider_id = ?, sent_model = ?, routing_level = ? WHERE chat_id = ? AND request_id = ? AND role = 'user'",
+      [pair.providerId, pair.model, pair.level ?? null, chatId, requestId],
+    );
+    await this.flush();
+  }
+
+  getSentPair(chatId: string, requestId: string): SentPair | undefined {
+    const [row] = this.query<[string | null, string | null, number | null]>(
+      "SELECT sent_provider_id, sent_model, routing_level FROM messages WHERE chat_id = ? AND request_id = ? AND role = 'user'",
+      [chatId, requestId],
+    );
+    if (!row) return undefined;
+    const [providerId, model, level] = row;
+    if (providerId === null || model === null) return undefined;
+    return { providerId, model, ...(level === 0 || level === 1 || level === 2 ? { level } : {}) };
   }
 
   async deleteChat(chatId: string): Promise<void> {

@@ -1,6 +1,6 @@
 # HU12-T01: diseño inicial del enrutamiento automático
 
-**Estado:** diseño de HU12-T01; implementación y validación de decisiones automáticas pendientes en HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md) y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
+**Estado:** diseño de HU12-T01; implementación y validación de decisiones automáticas pendientes en HU12-T02. Requisitos RF-08, RNF-08 y RNF-12; decisiones relacionadas: [ADR-006](adr/006-enrutador-multinivel.md), sustituido por el [ADR-012](adr/012-enrutador-multinivel-experimental.md), y [ADR-011](adr/011-optimizacion-local-de-prompts.md).
 
 ## Decisiones provisionales de producto
 
@@ -47,9 +47,41 @@ El [primer ensayo de Ollama](investigacion/hu12-evaluacion-ollama.md) no se adop
 
 ## Selección de la pareja
 
-La categoría por sí sola no acredita que un modelo tenga calidad suficiente. La decisión debe filtrar primero las parejas disponibles por capacidades necesarias y límites de contexto y, entre candidatas con calidad verificada para la tarea, comparar el coste estimado de entrada y salida. Las tarifas y capacidades de referencia, sus fuentes y fecha están en [modelos-precios-capacidades.md](investigacion/modelos-precios-capacidades.md); requieren actualización antes de usarse. Si faltan datos fiables para una comparación o no hay una candidata apta, se mantiene la selección manual. La política concreta y su evaluación quedan pendientes de acuerdo con HU12-T02.
+La categoría por sí sola no acredita que un modelo tenga calidad suficiente. La decisión debe filtrar primero las parejas disponibles por capacidades necesarias y límites de contexto y, entre candidatas con calidad verificada para la tarea, comparar el coste estimado de entrada y salida. Las tarifas y capacidades de referencia, sus fuentes y fecha están en [modelos-precios-capacidades.md](investigacion/modelos-precios-capacidades.md); requieren actualización antes de usarse. Si faltan datos fiables para una comparación o no hay una candidata apta, se mantiene la selección manual. HU12-T02 fija la política en el apartado siguiente.
+
+## Política de selección de HU12-T02
+
+Acordada con el responsable de HU12-T02 el 8 de diciembre de 2026. Combina capacidades y coste (RF-08) en dos pasos:
+
+1. **Gama según la categoría.** Depuración e implementación necesitan un modelo de **gama alta**; pruebas y explicación se atienden con uno de **gama económica**.
+2. **El más barato de la gama** entre las parejas disponibles. El coste de referencia es la suma de la tarifa de entrada y la de salida por millón de tokens; en DeepSeek se toma el extremo alto (tarifa punta). Si dos parejas cuestan lo mismo, gana la primera del catálogo.
+
+Si no hay ninguna pareja disponible de la gama necesaria, o la pareja no figura en la tabla, el enrutador no decide y se usa la pareja manual. No se cambia de gama.
+
+| Modelo | Gama | Coste de referencia (USD por millón, entrada + salida) |
+| :--- | :--- | ---: |
+| `gpt-4.1` | Alta | 10 |
+| `gpt-4.1-mini` | Económica | 2 |
+| `claude-sonnet-5` | Alta | 12 |
+| `claude-haiku-4-5-20251001` | Económica | 6 |
+| `gemini-3.6-flash` | Alta | 4,50 |
+| `gemini-3.5-flash-lite` | Económica | 2,80 |
+| `openai/gpt-oss-120b` (Groq) | Alta | 1,04 |
+| `openai/gpt-oss-20b` (Groq) | Económica | 0,53 |
+| `deepseek-v4-pro` | Alta | 5,28 |
+| `deepseek-flash` | Económica | 1,50 |
+
+La gama de cada modelo es la de su proveedor: cada uno ofrece en el catálogo un modelo mayor y uno menor. Las tarifas son las de [modelos-precios-capacidades.md](investigacion/modelos-precios-capacidades.md), consultadas el 5 y el 7 de diciembre de 2026, y viven en una tabla fija del código (`src/routing/pairPolicy.ts`). Hay que actualizarlas cuando cambien; por ejemplo, Gemini 3.6 Flash sube de precio el 1 de enero de 2027.
+
+## Activación experimental
+
+Como ningún nivel ha alcanzado los objetivos de calidad, el modo **Auto** de HU12-T02 no toma decisiones salvo que el usuario active el ajuste `aura.routing.experimental` (desactivado por defecto). Con el ajuste desactivado, el enrutador siempre se abstiene y cada envío usa la pareja manual, como exige el [ADR-006](adr/006-enrutador-multinivel.md). Esta activación experimental no está prevista en el ADR-006: la decide el [ADR-012](adr/012-enrutador-multinivel-experimental.md), que lo sustituye. Con el ajuste activado, los niveles deciden con los umbrales de este diseño y la conversación indica la pareja y el nivel que decidió.
+
+El nivel 1 se implementa con el KNN y los umbrales de este diseño sobre un generador de embeddings inyectable. El runtime de ONNX, el tokenizador y la distribución del modelo MiniLM quedan para la [#122](https://github.com/candeladavila/AURA/issues/122); hasta entonces el nivel 1 no está disponible y la cadena pasa al nivel siguiente.
 
 ## Entrega a HU12-T02
+
+HU12-T02 (#77) implementa la cadena, la política de selección, el ajuste experimental y el modo **Auto** en la conversación. Quedan pendientes el runtime del nivel 1 (#122) y la validación de las decisiones automáticas.
 
 - Implementar el contrato existente y verificar las decisiones automáticas antes de habilitarlas; el prototipo y el ADR no implementan el modo auto.
 - Acordar la política concreta de selección de pareja y su validación con el responsable de HU12-T02, manteniendo el respaldo manual cuando falten datos fiables.

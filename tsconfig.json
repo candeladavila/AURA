@@ -27,6 +27,7 @@
     "src/credentials",
     "src/providers",
     "src/account",
-    "src/optimization"
+    "src/optimization",
+    "src/routing"
   ]
 }

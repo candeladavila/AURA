@@ -4,8 +4,8 @@ import type { ModelPair } from "./pairChooser";
 export type SelectorMessage =
   | { type: "ready" }
   | ({ type: "select" } & ModelPair)
-  | ({ type: "send"; text: string } & ModelPair)
-  | ({ type: "retry" } & ModelPair)
+  | ({ type: "send"; text: string; mode?: "auto" } & ModelPair)
+  | ({ type: "retry"; mode?: "auto" } & ModelPair)
   | { type: "openProviders" };
 
 function readText(message: object, field: string): string | undefined {
@@ -30,8 +30,11 @@ export function parseSelectorMessage(message: unknown): SelectorMessage | undefi
 
   const pair = readPair(message);
   if (!pair) return undefined;
-  if (type !== "send") return { type, ...pair };
+  if (type === "select") return { type, ...pair };
+  // Modo Auto (HU12-T02): cualquier otro valor se trata como modo manual.
+  const mode = Reflect.get(message, "mode") === "auto" ? { mode: "auto" as const } : {};
+  if (type === "retry") return { type, ...pair, ...mode };
   const text = readText(message, "text");
   if (text === undefined) return undefined;
-  return { type, text, ...pair };
+  return { type, text, ...pair, ...mode };
 }
