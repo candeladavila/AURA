@@ -100,7 +100,7 @@ El [diseño del enrutador](hu12-diseno-enrutamiento.md) encadena reglas por pala
 - `pairPolicy.ts` elige la pareja: gama según la categoría y, dentro de ella, la más barata disponible.
 - `autoRouter.ts` y `routerFromSettings.ts` cumplen el contrato `ChoosePair` con los ajustes `aura.routing.experimental` (desactivado por defecto: ningún nivel decide, ADR-006) y `aura.routing.localModel`.
 
-El nivel 1 aún no forma parte de la cadena: su runtime de embeddings llega en una tarea posterior. `sendConversation` enruta con el original enmascarado ya guardado, lee la clave del proveedor elegido, optimiza para esa pareja y registra en el historial la pareja y el nivel (`ChatHistory.saveSentPair`).
+El nivel 1 aún no forma parte de la cadena: su runtime de embeddings llega con la [#122](https://github.com/candeladavila/AURA/issues/122). `sendConversation` enruta con el original enmascarado ya guardado, lee la clave del proveedor elegido, optimiza para esa pareja y registra en el historial la pareja y el nivel (`ChatHistory.saveSentPair`).
 
 ### Chat
 

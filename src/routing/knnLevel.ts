@@ -1,7 +1,7 @@
 import type { MaskedText } from "../masking/mask-secrets";
 import type { QueryCategory } from "./categories";
 
-/** Genera el vector de un texto. El runtime real (ONNX y MiniLM) queda para una tarea posterior. */
+/** Genera el vector de un texto. El runtime real (ONNX y MiniLM) llega con la #122. */
 export type Embed = (text: string) => Promise<readonly number[]>;
 
 export interface KnnReference {

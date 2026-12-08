@@ -17,7 +17,7 @@ export interface RouterSettingsOptions {
  * Enrutador del modo Auto con los niveles disponibles en esta versión y los ajustes del usuario (HU12-T02):
  * - `aura.routing.experimental`: sin él, ningún nivel decide (ADR-006);
  * - `aura.routing.localModel`: modelo de decisión de Ollama para el nivel 2; vacío, el nivel 2 no está disponible.
- * El nivel 1 necesita el runtime de embeddings, que llegará en una tarea posterior: hasta entonces no forma parte
+ * El nivel 1 necesita el runtime de embeddings, que llegará con la #122: hasta entonces no forma parte
  * de la cadena.
  */
 export function createRouterFromSettings(options: RouterSettingsOptions): ChoosePair {
