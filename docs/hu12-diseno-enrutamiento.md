@@ -77,11 +77,20 @@ La gama de cada modelo es la de su proveedor: cada uno ofrece en el catálogo un
 
 Como ningún nivel ha alcanzado los objetivos de calidad, el modo **Auto** de HU12-T02 no toma decisiones salvo que el usuario active el ajuste `aura.routing.experimental` (desactivado por defecto). Con el ajuste desactivado, el enrutador siempre se abstiene y cada envío usa la pareja manual, como exige el [ADR-006](adr/006-enrutador-multinivel.md). Esta activación experimental no está prevista en el ADR-006: la decide el [ADR-012](adr/012-enrutador-multinivel-experimental.md), que lo sustituye. Con el ajuste activado, los niveles deciden con los umbrales de este diseño y la conversación indica la pareja y el nivel que decidió.
 
-El nivel 1 se implementa con el KNN y los umbrales de este diseño sobre un generador de embeddings inyectable. El runtime de ONNX, el tokenizador y la distribución del modelo MiniLM quedan para la [#122](https://github.com/candeladavila/AURA/issues/122); hasta entonces el nivel 1 no está disponible y la cadena pasa al nivel siguiente.
+El nivel 1 se implementa con el KNN y los umbrales de este diseño sobre un generador de embeddings inyectable. El runtime de ONNX, el tokenizador y la distribución del modelo MiniLM llegan con la [#122](https://github.com/candeladavila/AURA/issues/122), descrita a continuación.
+
+## Runtime del nivel 1 (#122)
+
+El nivel 1 usa `onnxruntime-node` con el modelo y el tokenizador del ADR-006. La versión WebAssembly superaba el límite de memoria ([comparación](investigacion/hu12-runtime-nivel1.md)).
+
+- **Distribución del modelo.** No va dentro de la extensión. La primera vez que el modo **Auto** lo necesita, con el ajuste experimental activado, se descargan de Hugging Face los tres archivos de la revisión fijada. Se comprueban su tamaño y su SHA-256, y se guardan en el almacenamiento global de la extensión. Solo se descargan archivos del modelo: nunca sale ningún prompt. Mientras se descarga, o si la descarga o la comprobación fallan, el nivel 1 se abstiene y la cadena sigue con el nivel 2.
+- **Referencias.** Las 64 referencias del [corpus v4](investigacion/hu12-consultas-sinteticas-v4.json); sus vectores se calculan una vez por sesión.
+- **Medición.** En VS Code 1.95 el host de extensiones pasa de 133 MB a un pico de 450 MB, y cada consulta tarda 6,3 ms de mediana y 8,8 ms en el P95 ([medición](investigacion/hu12-runtime-nivel1.md#medición-dentro-de-vs-code)).
+- **Umbrales.** Los del apartado «Secuencia y umbrales». Las similitudes varían hasta 0,04 entre arquitecturas, así que deben validarse en las plataformas soportadas antes de activar decisiones automáticas.
 
 ## Entrega a HU12-T02
 
-HU12-T02 (#77) implementa la cadena, la política de selección, el ajuste experimental y el modo **Auto** en la conversación. Quedan pendientes el runtime del nivel 1 (#122) y la validación de las decisiones automáticas.
+HU12-T02 (#77) implementa la cadena, la política de selección, el ajuste experimental y el modo **Auto** en la conversación. La #122 añade el runtime del nivel 1. Queda pendiente la validación de las decisiones automáticas.
 
 - Implementar el contrato existente y verificar las decisiones automáticas antes de habilitarlas; el prototipo y el ADR no implementan el modo auto.
 - Acordar la política concreta de selección de pareja y su validación con el responsable de HU12-T02, manteniendo el respaldo manual cuando falten datos fiables.

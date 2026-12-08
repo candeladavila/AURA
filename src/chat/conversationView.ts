@@ -27,6 +27,8 @@ export interface ConversationDeps {
   openProviders(): unknown;
   /** Enrutador del modo Auto (HU12-T02). Sin él, el modo Auto aparece desactivado. */
   choosePair?: ChoosePair;
+  /** Ajuste experimental del modo Auto, leído cada vez (#122). Sin él, el modo Auto se ofrece si hay enrutador. */
+  isAutoEnabled?: () => boolean;
   /** Optimizador simulado por las pruebas de HU05-T05; por defecto, el de `sendConversation`. */
   optimize?: SendOptions["optimize"];
 }
@@ -45,6 +47,17 @@ export interface ConversationSession extends ConversationDeps {
 }
 
 const auto = { enabled: false, reason: "Disponible próximamente" };
+const autoExperimentalOff = { enabled: false, reason: "Experimental: actívalo en Ajustes (aura.routing.experimental)." };
+
+/** El enrutador, solo si el modo Auto está disponible ahora: hay enrutador y el ajuste experimental lo permite. */
+function activeRouter(session: ConversationSession): ChoosePair | undefined {
+  return session.choosePair && (session.isAutoEnabled?.() ?? true) ? session.choosePair : undefined;
+}
+
+function autoState(session: ConversationSession) {
+  if (!session.choosePair) return auto;
+  return activeRouter(session) ? { enabled: true } : autoExperimentalOff;
+}
 
 async function readOptions(session: ConversationSession) {
   const [providers, catalog] = await Promise.all([session.providers.listProviders(), session.providers.listCatalog()]);
@@ -83,7 +96,7 @@ async function postSelection(session: ConversationSession, options: PairOption[]
   if (selected) session.shown = selected;
   await session.postMessage({
     type: "selection", pairs: options, ...(selected ? { selected } : {}),
-    auto: session.choosePair ? { enabled: true } : auto,
+    auto: autoState(session),
   });
 }
 
@@ -131,6 +144,7 @@ async function send(
   session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string, mode?: "auto",
 ): Promise<void> {
   const pending = session.pending;
+  const router = activeRouter(session);
   let report: DetectionReport | undefined;
   let sent: { original: string; optimized?: string } | undefined;
   const result = await sendConversation({
@@ -139,7 +153,7 @@ async function send(
     readChatApiKeys: () => session.providers.readChatApiKeys(),
     ...(pending ? { preparedPrompt: pending } : {}),
     ...(session.optimize ? { optimize: session.optimize } : {}),
-    ...(mode === "auto" && session.choosePair ? { route: autoRoute(session, session.choosePair, pair, provider) } : {}),
+    ...(mode === "auto" && router ? { route: autoRoute(session, router, pair, provider) } : {}),
     onPrepared: async (prompt, redactedText) => {
       session.pending = prompt;
       if (!pending) {

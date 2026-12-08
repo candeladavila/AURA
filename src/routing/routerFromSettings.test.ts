@@ -65,3 +65,38 @@ describe("enrutador con los ajustes de VS Code (HU12-T02)", () => {
     expect(await router(masked("Explica qué es una promesa"), available)).toBeUndefined();
   });
 });
+
+describe("nivel 1 en la cadena (#122)", () => {
+  it("si las reglas se abstienen, consulta el nivel 1 antes que el LLM local", async () => {
+    const fetch = ollamaAnswering({ pruebas: 0.99 });
+    const level1 = vi.fn(async () => "depuracion" as const);
+    const router = createRouterFromSettings({ read: settings({ experimental: true, localModel: "nimble" }), fetch, level1 });
+
+    expect(await router(masked("El servidor devuelve 500"), available)).toEqual({ ...gpt41, level: 1 });
+    expect(level1).toHaveBeenCalledWith(masked("El servidor devuelve 500"));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("si decide el nivel 0, no consulta el nivel 1", async () => {
+    const level1 = vi.fn(async () => "depuracion" as const);
+    const router = createRouterFromSettings({ read: settings({ experimental: true }), level1 });
+
+    expect(await router(masked("Explica qué es una promesa"), available)).toEqual({ ...gpt41mini, level: 0 });
+    expect(level1).not.toHaveBeenCalled();
+  });
+
+  it("si el nivel 1 se abstiene, sigue con el LLM local", async () => {
+    const fetch = ollamaAnswering({ depuracion: 0.97 });
+    const router = createRouterFromSettings({ read: settings({ experimental: true, localModel: "nimble" }), fetch, level1: async () => undefined });
+
+    expect(await router(masked("El servidor devuelve 500"), available)).toEqual({ ...gpt41, level: 2 });
+  });
+
+  it("sin el ajuste experimental no consulta el nivel 1, así que no descarga el modelo", async () => {
+    const level1 = vi.fn(async () => "depuracion" as const);
+    const router = createRouterFromSettings({ read: settings({}), level1 });
+
+    expect(await router(masked("El servidor devuelve 500"), available)).toBeUndefined();
+    expect(level1).not.toHaveBeenCalled();
+  });
+});
