@@ -34,12 +34,13 @@ npm test -- src/providers/fiveProviders.test.ts
 | La comprobación de Gemini usa Bearer en lugar de `x-goog-api-key` | Fallan 2: CP-01 y el caso crítico de Gemini. |
 | La clave pegada en el prompt no se oculta antes de enviarlo y guardarlo | Fallan las 5 pruebas del caso crítico: «presente en cuerpos enviados». |
 
-Tras la revisión de la #113 se añadieron dos comprobaciones más, verificadas del mismo modo:
+Tras la revisión de la #113 se añadieron tres comprobaciones más, verificadas del mismo modo:
 
 | Ejecución | Resultado |
 | --- | --- |
 | La clave rechazada se escribe en un log al cambiarla | Fallan las 5 pruebas del caso crítico: «clave rechazada … presente en logs». Antes no se buscaba. |
 | La clave pegada en el prompt no se oculta | Ahora se informa de todos los sitios donde aparece (resultados e historial en disco), no solo del primero. |
+| La prueba de conexión que falla por red no registra sus cabeceras | Fallan las 5 pruebas del caso crítico: «No se registró la petición con fallo de red». Se comprueba esa petición en concreto, no cualquiera que vaya a la misma ruta. |
 
 Las alteraciones fueron temporales y no se commitearon. Al retirarlas, la suite volvió a pasar. La del `globalState` no se detectaba en la primera versión de la prueba, que solo lo revisaba al final del flujo: una escritura posterior borraba el rastro. Desde entonces se revisa tras cada operación.
 

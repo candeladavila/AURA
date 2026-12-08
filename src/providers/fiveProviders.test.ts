@@ -113,13 +113,14 @@ function answer(origin: string, path: string, method: "GET" | "POST", status: nu
 }
 
 /** Simula un fallo de red y, aun así, registra la petición para comprobar adónde viajó la clave. */
-function failNetwork(origin: string, path: string, method: "GET" | "POST") {
+function failNetwork(origin: string, path: string, method: "GET" | "POST"): Sent {
   const request: Sent = { origin, path, headers: {}, body: "" };
   sent.push(request);
   agent.get(origin).intercept({
     path, method,
     headers: (headers) => { request.headers = lowerCaseHeaders(headers); return true; },
   }).replyWithError(new Error("ECONNRESET"));
+  return request;
 }
 
 const maskedKey = (key: string) => "••••••••" + key.slice(-4);
@@ -245,7 +246,7 @@ describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso cr�
     await record(() => send(provider, chat, `Mi clave es ${provider.key}, ¿por qué no funciona?`));
     answer(provider.chat.origin, provider.chat.path, "POST", 500, { error: { message: `fallo con ${provider.key}` } });
     await record(() => send(provider, chat, "Otra pregunta"));
-    failNetwork(provider.models.origin, provider.models.path, "GET");
+    const lostRequest = failNetwork(provider.models.origin, provider.models.path, "GET");
     await record(() => service.testConnection(provider.id));
     await record(() => service.listProviders());
     outcomes.push(await history.getMessagesForDisplay(chat.id));
@@ -270,8 +271,8 @@ describe.each(providers)("$name · la clave no sale de su sitio (CP-06, caso cr�
     }
 
     // El fallo de red de la prueba de conexión también queda registrado y se comprueba como las demás.
-    expect(sent.some(({ path, headers }) => path === provider.models.path && Object.keys(headers).length > 0),
-      `No se registró la petición con fallo de red de ${provider.name}`).toBe(true);
+    expect(lostRequest.headers, `No se registró la petición con fallo de red de ${provider.name}`)
+      .toMatchObject(connectivityAuth(provider, provider.key));
     for (const [keyName, key] of Object.entries(keys)) {
       const withKey = sent.filter(({ headers }) => Object.values(headers).some((value) => value.includes(key)));
       expect(withKey.length, `Ninguna petición de ${provider.name} llevó su ${keyName}`).toBeGreaterThan(0);
