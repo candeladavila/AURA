@@ -27,6 +27,8 @@ export interface ConversationDeps {
   openProviders(): unknown;
   /** Enrutador del modo Auto (HU12-T02). Sin él, el modo Auto aparece desactivado. */
   choosePair?: ChoosePair;
+  /** Ajuste experimental del modo Auto, leído cada vez (#122). Sin él, el modo Auto se ofrece si hay enrutador. */
+  isAutoEnabled?: () => boolean;
   /** Optimizador simulado por las pruebas de HU05-T05; por defecto, el de `sendConversation`. */
   optimize?: SendOptions["optimize"];
 }

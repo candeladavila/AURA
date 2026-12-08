@@ -158,3 +158,35 @@ describe("modo Auto en la conversación (HU12-T02)", () => {
     expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: "reply", routed: { providerName: "Manual", model: "modelo-m" } }));
   });
 });
+
+describe("modo Auto con el ajuste experimental desactivado (#122)", () => {
+  const reason = "Experimental: actívalo en Ajustes (aura.routing.experimental).";
+
+  it("ofrece el modo Auto desactivado, con el motivo, si el ajuste está desactivado", async () => {
+    const { session, postMessage } = await openSession(async () => undefined);
+
+    await view.handleConversationMessage({ type: "ready" }, { ...session, isAutoEnabled: () => false });
+
+    expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: "selection", auto: { enabled: false, reason } }));
+  });
+
+  it("ofrece el modo Auto activado si el ajuste está activado", async () => {
+    const { session, postMessage } = await openSession(async () => undefined);
+
+    await view.handleConversationMessage({ type: "ready" }, { ...session, isAutoEnabled: () => true });
+
+    expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: "selection", auto: { enabled: true } }));
+  });
+
+  it("si llega un envío en modo Auto con el ajuste desactivado, lo trata como manual", async () => {
+    const choosePair = vi.fn<ChoosePair>(async () => ({ providerId: "otro", model: "modelo-o", level: 0 }));
+    const { session, postMessage } = await openSession(choosePair);
+    const sent = answer("https://manual.invalid");
+
+    await view.handleConversationMessage(sendAuto, { ...session, isAutoEnabled: () => false });
+
+    expect(choosePair).not.toHaveBeenCalled();
+    expect(sent.model).toBe("modelo-m");
+    expect(postMessage.mock.lastCall?.[0]).not.toHaveProperty("routed");
+  });
+});
