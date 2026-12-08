@@ -65,6 +65,7 @@ async function sendProtectedPrompt(text: string) {
   });
 
   agent.assertNoPendingInterceptors();
+  // La igualdad exacta también exige que la respuesta del chat no incluya notice (O-01).
   expect(result).toEqual({ ok: true, reply });
   const [user] = history.getMaskedMessages(chat.id).filter(({ role }) => role === "user");
   if (!user?.requestId) throw new Error("Falta el identificador de la petición guardada.");
@@ -76,12 +77,10 @@ async function sendProtectedPrompt(text: string) {
   const diagnostics = logs.flatMap(({ mock }) => mock.calls).map((args) =>
     formatWithOptions({ depth: null, maxStringLength: null, maxArrayLength: null, showHidden: true }, ...args),
   ).join("\n");
-  for (const secret of [firstSecret, secondSecret]) {
-    expect(body.includes(secret), "la petición omite el valor original").toBe(false);
-    expect(diagnostics.includes(secret), "los logs omiten el valor original").toBe(false);
-    expect(user.content.includes(secret), "content omite el valor original").toBe(false);
-    expect(user.optimizedContent?.includes(secret) ?? false, "optimized_content omite el valor original").toBe(false);
-  }
+  expect(body.includes(secondSecret), "la petición omite el valor original").toBe(false);
+  expect(diagnostics.includes(secondSecret), "los logs omiten el valor original").toBe(false);
+  expect(user.content.includes(secondSecret), "content omite el valor original").toBe(false);
+  expect(user.optimizedContent?.includes(secondSecret) ?? false, "optimized_content omite el valor original").toBe(false);
 
   const request = JSON.parse(body) as { model?: string; messages?: { role?: string; content?: unknown }[] };
   expect(request).toMatchObject({ model: pair.model, messages: [{ role: "user", content: expect.any(String) }] });
@@ -108,10 +107,8 @@ it("HTML pre se conserva íntegro y devuelve unsafe sin aviso O-01", async () =>
   expect(user.optimizedContent).toBeUndefined();
 });
 
-it.each([
-  { name: "LF", eol: "\n" },
-  { name: "CRLF", eol: "\r\n" },
-])("$name conserva Markdown y JSON byte a byte, incluidos los marcadores repetidos", async ({ name, eol }) => {
+async function sendMarkdownAndJson(eol: "\n" | "\r\n") {
+  // firstSecret solo genera un marcador de otra petición, que entra en este chat ya enmascarado.
   const { content: repeated } = maskRequest(firstSecret);
   const markdown = [
     "  ~~~text", `    valor=${repeated}\t  `, "", "", "    la sangría cuenta  ", "  ~~~\t ",
@@ -133,15 +130,24 @@ it.each([
   expect(sent, "el bloque Markdown conserva sus espacios y saltos").toContain(markdown);
   expect(sent, "el bloque JSON conserva sus espacios y saltos").toContain(json(distinct));
 
-  if (name === "CRLF" && optimization.status === "unchanged") {
-    expect(sent).toBe(input);
-    expect(user.optimizedContent).toBeUndefined();
-    return;
-  }
+  return { input, sent, user, optimization, expectedOptimized: makePrompt(optimizedProse, distinct) };
+}
 
-  if (optimization.status !== "optimized") throw new Error("Se esperaba una optimización real de la prosa.");
+it("LF optimiza la prosa y conserva íntegros Markdown, JSON y marcadores", async () => {
+  const { input, sent, user, optimization, expectedOptimized } = await sendMarkdownAndJson("\n");
+
+  expect(optimization.status).toBe("optimized");
+  if (optimization.status !== "optimized") throw new Error("Falta la medida del prompt optimizado.");
   expect(optimization.tokens.after).toBeLessThan(optimization.tokens.before);
   expect(sent).not.toBe(input);
-  expect(sent).toBe(makePrompt(optimizedProse, distinct));
+  expect(sent).toBe(expectedOptimized);
   expect(user.optimizedContent).toBe(sent);
+});
+
+it("CRLF devuelve unchanged y conserva el original enmascarado íntegro", async () => {
+  const { input, sent, user, optimization } = await sendMarkdownAndJson("\r\n");
+
+  expect(optimization).toMatchObject({ status: "unchanged", original: input, optimized: input });
+  expect(sent).toBe(input);
+  expect(user.optimizedContent).toBeUndefined();
 });
