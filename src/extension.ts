@@ -92,11 +92,19 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           },
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
+            isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
             openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
             webview,
           }),
           (message) => vscode.window.showErrorMessage(message),
-          onProvidersChanged,
+          // La lista también se actualiza al cambiar los ajustes del modo Auto, para activarlo o desactivarlo en el chat.
+          (listener) => {
+            const providers = onProvidersChanged(listener);
+            const settings = vscode.workspace.onDidChangeConfiguration((event) => {
+              if (event.affectsConfiguration("aura.routing")) listener();
+            });
+            return { dispose: () => { providers.dispose(); settings.dispose(); } };
+          },
         ),
       }));
     }
