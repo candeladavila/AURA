@@ -1,6 +1,6 @@
 import type { ChoosePair } from "../chat/pairChooser";
 import { createAutoRouter } from "./autoRouter";
-import { createLevelChain, type ChainLevel } from "./levelChain";
+import { createLevelChain, type ChainLevel, type Classify } from "./levelChain";
 import { createLocalLlmLevel } from "./localLlmLevel";
 import { createOllamaDecide } from "./ollamaDecide";
 import { classifyByRules } from "./ruleLevel";
@@ -11,6 +11,8 @@ export type ReadSetting = (key: "experimental" | "localModel") => unknown;
 export interface RouterSettingsOptions {
   readonly read: ReadSetting;
   readonly fetch?: typeof globalThis.fetch;
+  /** Nivel 1 (embeddings y KNN) ya preparado para clasificar (#122). Sin él, la cadena no tiene nivel 1. */
+  readonly level1?: Classify;
 }
 
 /**
