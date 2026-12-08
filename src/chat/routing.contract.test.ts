@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
 import type { MaskedText } from "../masking/mask-secrets";
 import type { OptimizationInput, OptimizationResult } from "../optimization/optimizePrompt";
+import { createKnnLevel } from "../routing/knnLevel";
+import { OLLAMA_URL } from "../routing/ollamaDecide";
+import { createRouterFromSettings } from "../routing/routerFromSettings";
 import { sendConversation, type Route } from "./conversation";
+import { resolveAutoPair, type RoutingLevel } from "./pairChooser";
 
 // Contrato de HU05-T02 y HU12-T02 en el flujo de envío (docs/hu05-modulo-optimizacion.md#acuerdo-con-hu12-t02):
 // enmascarar y guardar → enrutar con el original enmascarado → optimizar para la pareja elegida → enviar.
@@ -70,6 +74,89 @@ const optimizeWithSuffix = vi.fn(async (input: OptimizationInput): Promise<Optim
   status: "optimized", original: input.prompt, optimized: `${input.prompt} (optimizado)` as MaskedText,
   tokens: { before: 10, after: 8, counterId: "simulado", estimate: true },
 }));
+
+describe("decisión, degradación y privacidad del modo Auto (HU12-T03)", () => {
+  const manualPair = { providerId: manual.id, model: "modelo-manual" };
+  const high = { providerId: "groq", model: "openai/gpt-oss-120b" };
+  const economical = { providerId: "groq", model: "openai/gpt-oss-20b" };
+  const localAnswer = { depuracion: 0.97, abstencion: 0.03 };
+  const scenarios: {
+    name: string;
+    query: string;
+    expected: typeof manualPair;
+    level?: RoutingLevel;
+    scores?: Record<string, number>;
+    offline?: boolean;
+  }[] = [
+    { name: "depuración", query: "El servidor falla al cerrar una sesión.", expected: high, level: 0 },
+    { name: "implementación", query: "Crea un conversor de fechas a UTC.", expected: high, level: 0 },
+    { name: "pruebas", query: "Añade cobertura para una sesión caducada.", expected: economical, level: 0 },
+    { name: "explicación", query: "Describe el intercambio de claves.", expected: economical, level: 0 },
+    { name: "degradación a KNN", query: "¿Por qué responde 502 el servidor?", expected: high, level: 1 },
+    { name: "consulta mixta sin LLM", query: "Explica el error de conexión.", expected: manualPair },
+    { name: "consulta ambigua sin LLM", query: "¿Puedes ayudarme con esto?", expected: manualPair },
+    { name: "degradación al LLM local", query: "El servidor devuelve 502 al iniciar.", expected: high, level: 2, scores: localAnswer },
+    { name: "LLM por debajo del umbral", query: "La conexión se interrumpe al iniciar.", expected: manualPair, scores: { depuracion: 0.94, abstencion: 0.06 } },
+    { name: "LLM que se abstiene", query: "Mira lo de ayer.", expected: manualPair, scores: { depuracion: 0.02, abstencion: 0.98 } },
+    { name: "Ollama no disponible", query: "La aplicación devuelve 503.", expected: manualPair, offline: true },
+  ];
+
+  it.each(scenarios)("$name: envía el prompt enmascarado a la pareja esperada", async ({ query, expected, level, scores, offline }) => {
+    const { history, chatId } = await openChat();
+    const provider = expected.providerId === manual.id ? manual : { ...routed, id: "groq" };
+    const sent = capture(new URL(provider.chatCompletionsUrl).origin);
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+      if (offline) throw new TypeError("Ollama no disponible");
+      return Response.json({ answers: { categoria: { probabilities: scores } } });
+    });
+    const level1 = createKnnLevel({
+      references: [
+        { text: "Diagnóstico de respuestas 5xx", category: "depuracion" },
+        { text: "Descripción de conceptos", category: "explicacion" },
+      ],
+      embed: async (text) => {
+        if (text.startsWith("Diagnóstico") || text.includes("502 el servidor")) return [1, 0];
+        if (text.startsWith("Descripción")) return [0, 1];
+        return [1, 1];
+      },
+    });
+    const choose = vi.fn(createRouterFromSettings({
+      read: (key) => key === "experimental" ? true : scores || offline ? "modelo-local-ficticio" : "",
+      fetch,
+      level1,
+    }));
+    const route: Route = async (prompt) => {
+      const { pair, level: chosenLevel } = await resolveAutoPair(choose, prompt, [manualPair, high, economical], manualPair);
+      return {
+        provider: pair.providerId === manual.id ? manual : { ...routed, id: "groq" },
+        model: pair.model,
+        ...(chosenLevel !== undefined ? { level: chosenLevel } : {}),
+      };
+    };
+
+    const result = await sendConversation({
+      history, chatId, text: `${query} AWS=${fakeSecret}`, model: manualPair.model, provider: manual,
+      readChatApiKeys: async () => new Map([[manual.id, "clave-manual-ficticia"], ["groq", "clave-groq-ficticia"]]),
+      route, counterFor,
+    });
+
+    expect(result).toStrictEqual({
+      ok: true, reply: "Respuesta", routed: { ...expected, ...(level !== undefined ? { level } : {}) },
+    });
+    expect(choose).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/ AWS=<SECRET_[^>]+>$/), [manualPair, high, economical]);
+    const classified = choose.mock.calls[0]?.[0];
+    expect(classified).not.toContain(fakeSecret);
+    expect(sent.prompt).toBe(classified);
+    expect(sent.model).toBe(expected.model);
+    expect(fetch).toHaveBeenCalledTimes(scores || offline ? 1 : 0);
+    if (scores || offline) {
+      const [url, options] = fetch.mock.calls[0] ?? [];
+      expect(url).toBe(OLLAMA_URL);
+      expect(JSON.parse(String(options?.body)).state).toBe(classified);
+    }
+    agent.assertNoPendingInterceptors();
+  });
+});
 
 describe("contrato del enrutador en el flujo de envío (HU05-T02 ↔ HU12-T02)", () => {
   it("enruta con el original enmascarado ya guardado, optimiza para la pareja elegida y la envía a ella", async () => {
