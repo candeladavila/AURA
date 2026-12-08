@@ -11,9 +11,11 @@ La suite da de alta, comprueba y usa cada uno de los cinco proveedores (OpenAI, 
 | CP-03 | Alta con un fallo de red: `network` y nada guardado. | Conectividad y alta |
 | CP-04 | Envío: el proveedor recibe el modelo elegido y el prompt enmascarado, con su autenticación y su protocolo, y la respuesta llega. | Envío |
 | CP-05 | Envío con un error del proveedor: mensaje fijo y ninguna respuesta guardada. | Envío |
-| **CP-06** | **Caso crítico.** Alta, cambio de clave rechazado, envío con la clave pegada por error en el prompt, fallo del proveedor y prueba de conexión: la clave no aparece en ningún resultado, error, listado, log, `globalState` (revisado tras cada paso), cuerpo enviado ni historial en disco, y solo viaja en su cabecera de autenticación hacia su propio proveedor. | La clave no aparece en resultados, errores ni logs |
+| **CP-06** | **Caso crítico.** Alta, cambio de clave rechazado, envío con la clave pegada por error en el prompt, fallo del proveedor y prueba de conexión con fallo de red: ni la clave guardada ni la rechazada aparecen en ningún resultado, error, listado, log, `globalState` (revisado tras cada paso), cuerpo enviado ni historial en disco, y solo viajan en su cabecera de autenticación hacia su propio proveedor, también en la petición que falla por red. Si hay una fuga, la prueba informa de todos los sitios donde aparece. | La clave no aparece en resultados, errores ni logs |
 
 Son 30 pruebas: 6 casos por cada uno de los 5 proveedores.
+
+El envío se prueba llamando directamente a `sendConversation` con la dirección de chat del catálogo, sin pasar por el manejador de la conversación (`handleConversationMessage`) ni por la elección de pareja (`resolvePair`), que ya cubren sus propias pruebas y las de HU07-T03.
 
 ```bash
 npm ci
@@ -32,13 +34,20 @@ npm test -- src/providers/fiveProviders.test.ts
 | La comprobación de Gemini usa Bearer en lugar de `x-goog-api-key` | Fallan 2: CP-01 y el caso crítico de Gemini. |
 | La clave pegada en el prompt no se oculta antes de enviarlo y guardarlo | Fallan las 5 pruebas del caso crítico: «presente en cuerpos enviados». |
 
+Tras la revisión de la #113 se añadieron dos comprobaciones más, verificadas del mismo modo:
+
+| Ejecución | Resultado |
+| --- | --- |
+| La clave rechazada se escribe en un log al cambiarla | Fallan las 5 pruebas del caso crítico: «clave rechazada … presente en logs». Antes no se buscaba. |
+| La clave pegada en el prompt no se oculta | Ahora se informa de todos los sitios donde aparece (resultados e historial en disco), no solo del primero. |
+
 Las alteraciones fueron temporales y no se commitearon. Al retirarlas, la suite volvió a pasar. La del `globalState` no se detectaba en la primera versión de la prueba, que solo lo revisaba al final del flujo: una escritura posterior borraba el rastro. Desde entonces se revisa tras cada operación.
 
 ## Dato para el KPI 4
 
 | Métrica | Valor |
 | --- | --- |
-| Casos críticos de privacidad de los cinco proveedores (CP-06) | **5/5 = 100 %**. Hubo cero fallos críticos y el aviso de la regla 4 queda sin activar. |
+| Casos críticos de privacidad de los cinco proveedores (CP-06) | **5/5 = 100 %**. Hubo cero fallos críticos y el aviso de la [regla 4](https://github.com/candeladavila/AURA/issues/81) (avisar al equipo si falla un caso crítico) queda sin activar. |
 | Pruebas de conectividad, alta y envío | 25/25 en los 5 proveedores. |
 
 ## Entornos
@@ -46,7 +55,7 @@ Las alteraciones fueron temporales y no se commitearon. Al retirarlas, la suite 
 | Entorno | Resultado |
 | --- | --- |
 | Linux con Node.js (sin VS Code) | Verificado: la suite se ejecuta con Vitest y los proveedores simulados. |
-| VS Code de escritorio en Windows, macOS y Linux | Soportado. La interfaz de proveedores y la elección de modelo ya se probaron en VS Code real (HU09-T07, HU07-T03). |
+| VS Code de escritorio en Windows, macOS y Linux | No verificado en esta tarea. La interfaz de proveedores y la elección de modelo se probaron en VS Code real en HU09-T07 y HU07-T03. |
 | Web (vscode.dev) | No disponible: la extensión usa módulos de Node.js. |
 | iOS y Android | No aplica. |
 
