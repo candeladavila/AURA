@@ -98,6 +98,8 @@ export async function sendConversation(options: {
     }
   }
   const pair = { providerId: target.provider.id, model: target.model };
+  await options.history.saveSentPair(options.chatId, prompt.requestId,
+    { ...pair, ...(target.level === undefined ? {} : { level: target.level }) });
   const optimization = await optimizeSafely({ prompt: maskedPrompt, pair }, options.optimize, options.counterFor);
   const outgoingPrompt = hideApiKeys(optimization.optimized, apiKeys);
   await options.history.saveOptimization(options.chatId, prompt.requestId,

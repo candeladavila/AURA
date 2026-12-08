@@ -70,6 +70,11 @@ export class ChatHistory {
     return this.run(() => this.database.setOptimization(chatId, requestId, optimized));
   }
 
+  /** Registra la pareja con la que se envía la petición y el nivel del enrutador, si decidió alguno (HU12-T02). */
+  saveSentPair(chatId: string, requestId: string, pair: SentPair): Promise<void> {
+    return this.run(() => this.database.setSentPair(chatId, requestId, pair));
+  }
+
   getSentPair(chatId: string, requestId: string): SentPair | undefined {
     return this.database.getSentPair(chatId, requestId);
   }
