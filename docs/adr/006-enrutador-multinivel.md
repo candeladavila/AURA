@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Sustituido por [ADR-012](012-enrutador-multinivel-experimental.md)
 
 ## Requisitos relacionados
 

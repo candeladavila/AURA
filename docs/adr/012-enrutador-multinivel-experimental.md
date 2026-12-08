@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto. Al aceptarse, sustituye al [ADR-006](006-enrutador-multinivel.md), que pasará a `Sustituido por ADR-012`. Lo implementan HU12-T02 (#77, PR #123) y su seguimiento #122 (PR #126).
+Aceptado. Sustituye al [ADR-006](006-enrutador-multinivel.md). Lo implementan HU12-T02 (#77, PR #123) y su seguimiento #122 (PR #126).
 
 ## Requisitos relacionados
 

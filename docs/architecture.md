@@ -95,12 +95,12 @@ HU05-T04 muestra la comparación en la conversación ([diseño](ui/hu05-comparac
 
 ### Enrutador (modo auto)
 
-El [diseño del enrutador](hu12-diseno-enrutamiento.md) encadena reglas por palabras, embeddings con KNN y un LLM local para clasificar la consulta y elegir proveedor y modelo según coste y capacidades (RF-08, RNF-08). El [ADR-006](adr/006-enrutador-multinivel.md) elige MiniLM multilingüe para el nivel de embeddings a partir de las mediciones de HU12-T01. HU12-T02 lo implementa en [`src/routing/`](../src/routing/):
+El [diseño del enrutador](hu12-diseno-enrutamiento.md) encadena reglas por palabras, embeddings con KNN y un LLM local para clasificar la consulta y elegir proveedor y modelo según coste y capacidades (RF-08, RNF-08). El [ADR-006](adr/006-enrutador-multinivel.md), sustituido por el [ADR-012](adr/012-enrutador-multinivel-experimental.md), elige MiniLM multilingüe para el nivel de embeddings a partir de las mediciones de HU12-T01. HU12-T02 lo implementa en [`src/routing/`](../src/routing/):
 
 - `ruleLevel.ts` (nivel 0), `knnLevel.ts` (nivel 1, con un generador de embeddings inyectable) y `localLlmLevel.ts` con `ollamaDecide.ts` (nivel 2, solo Ollama en `127.0.0.1`).
 - `levelChain.ts` encadena los niveles y se detiene en el primero que decide; un nivel que falla se abstiene.
 - `pairPolicy.ts` elige la pareja: gama según la categoría y, dentro de ella, la más barata disponible.
-- `autoRouter.ts` y `routerFromSettings.ts` cumplen el contrato `ChoosePair` con los ajustes `aura.routing.experimental` (desactivado por defecto: ningún nivel decide, ADR-006) y `aura.routing.localModel`.
+- `autoRouter.ts` y `routerFromSettings.ts` cumplen el contrato `ChoosePair` con los ajustes `aura.routing.experimental` (desactivado por defecto: ningún nivel decide, ADR-012) y `aura.routing.localModel`.
 
 El nivel 1 aún no forma parte de la cadena: su runtime de embeddings llega con la [#122](https://github.com/candeladavila/AURA/issues/122). `sendConversation` enruta con el original enmascarado ya guardado, lee la clave del proveedor elegido, optimiza para esa pareja y registra en el historial la pareja y el nivel (`ChatHistory.saveSentPair`).
 
