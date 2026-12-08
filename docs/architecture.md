@@ -93,7 +93,7 @@ HU05-T05 lo integra en [`conversation.ts`](../src/chat/conversation.ts): `sendCo
 
 ### Enrutador (modo auto)
 
-Clasifica la consulta y elige proveedor y modelo según coste y capacidades (RF-08), encadenando tres niveles (RNF-08): reglas por palabras (nivel 0), embeddings con KNN (nivel 1) y un LLM local (nivel 2).
+El [diseño del enrutador](hu12-diseno-enrutamiento.md) encadena reglas por palabras, embeddings con KNN y un LLM local para clasificar la consulta y elegir proveedor y modelo según coste y capacidades (RF-08, RNF-08). El [ADR-006](adr/006-enrutador-multinivel.md) elige MiniLM multilingüe para el nivel de embeddings a partir de las mediciones de HU12-T01. El modo auto y sus niveles siguen pendientes de implementación y validación; ante la falta de una decisión fiable se usa la pareja manual.
 
 ### Chat
 

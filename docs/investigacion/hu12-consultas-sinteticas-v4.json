@@ -1,0 +1,711 @@
+{
+  "descripcion": "Corpus sintético v4: v3 de calibración y evaluación se reutiliza solo para desarrollo. Evaluación v4 nueva, redactada por la misma persona; no representa tráfico real.",
+  "categorias": [
+    "depuracion",
+    "implementacion",
+    "pruebas",
+    "explicacion"
+  ],
+  "referencia": [
+    [
+      "depuracion",
+      "La aplicación muestra un error al abrir un archivo"
+    ],
+    [
+      "depuracion",
+      "Encuentra la causa de la excepción al conectar"
+    ],
+    [
+      "depuracion",
+      "Depura por qué falla el servidor al arrancar"
+    ],
+    [
+      "depuracion",
+      "Debug the database connection crash"
+    ],
+    [
+      "implementacion",
+      "Implementa una función que ordene una lista"
+    ],
+    [
+      "implementacion",
+      "Crea una clase para gestionar usuarios"
+    ],
+    [
+      "implementacion",
+      "Escribe código para paginar los resultados"
+    ],
+    [
+      "implementacion",
+      "Build an endpoint to register a user"
+    ],
+    [
+      "pruebas",
+      "Escribe pruebas unitarias para el servicio"
+    ],
+    [
+      "pruebas",
+      "Añade tests para verificar los casos límite"
+    ],
+    [
+      "pruebas",
+      "Comprueba la cobertura de la función"
+    ],
+    [
+      "pruebas",
+      "Create integration tests for the API"
+    ],
+    [
+      "explicacion",
+      "Explica cómo funciona una promesa"
+    ],
+    [
+      "explicacion",
+      "Describe el significado de este operador"
+    ],
+    [
+      "explicacion",
+      "Qué es una transacción de base de datos"
+    ],
+    [
+      "explicacion",
+      "Explain how asynchronous functions work"
+    ],
+    [
+      "depuracion",
+      "Averigua la causa del fallo de compilación"
+    ],
+    [
+      "depuracion",
+      "Investiga un resultado inesperado al pulsar un botón"
+    ],
+    [
+      "depuracion",
+      "Diagnose why the request returns a server error"
+    ],
+    [
+      "depuracion",
+      "Busca una fuga de memoria en la aplicación"
+    ],
+    [
+      "depuracion",
+      "Corrige que el usuario pierda su sesión"
+    ],
+    [
+      "depuracion",
+      "Why is the function returning undefined?"
+    ],
+    [
+      "implementacion",
+      "Agrega un filtro por fecha al listado"
+    ],
+    [
+      "implementacion",
+      "Desarrolla la validación del formulario"
+    ],
+    [
+      "implementacion",
+      "Implement pagination for the search results"
+    ],
+    [
+      "implementacion",
+      "Genera un parser de archivos estructurados"
+    ],
+    [
+      "implementacion",
+      "Añade una ruta para cerrar sesión"
+    ],
+    [
+      "implementacion",
+      "Build a function that merges two arrays"
+    ],
+    [
+      "pruebas",
+      "Diseña casos para comprobar un límite"
+    ],
+    [
+      "pruebas",
+      "Test whether duplicate inputs are rejected"
+    ],
+    [
+      "pruebas",
+      "Añade una prueba de integración para el reintento"
+    ],
+    [
+      "pruebas",
+      "Comprueba el comportamiento de borrado con Vitest"
+    ],
+    [
+      "explicacion",
+      "Por qué se utiliza un índice en SQL"
+    ],
+    [
+      "explicacion",
+      "Explain what a race condition is"
+    ],
+    [
+      "explicacion",
+      "Resume el propósito del método map"
+    ],
+    [
+      "explicacion",
+      "What is the difference between a process and a thread?"
+    ],
+    [
+      "depuracion",
+      "Averigua por qué la petición termina con código 500"
+    ],
+    [
+      "depuracion",
+      "Why does this process crash at startup?"
+    ],
+    [
+      "depuracion",
+      "Investiga una fuga de memoria en el servicio"
+    ],
+    [
+      "implementacion",
+      "Añade un filtro por fecha al historial"
+    ],
+    [
+      "implementacion",
+      "Generate a parser for CSV files"
+    ],
+    [
+      "implementacion",
+      "Construye una función para validar correos"
+    ],
+    [
+      "pruebas",
+      "Verifica que se rechaza una contraseña vacía"
+    ],
+    [
+      "pruebas",
+      "Write automated checks for the login flow"
+    ],
+    [
+      "pruebas",
+      "Cubre con Vitest el comportamiento de borrado"
+    ],
+    [
+      "explicacion",
+      "Aclara la diferencia entre let y const"
+    ],
+    [
+      "explicacion",
+      "What is the purpose of an index in SQL?"
+    ],
+    [
+      "explicacion",
+      "Describe para qué sirve el event loop"
+    ],
+    [
+      "depuracion",
+      "El formulario deja de responder tras guardar"
+    ],
+    [
+      "depuracion",
+      "Encuentra por qué el resultado siempre es null"
+    ],
+    [
+      "depuracion",
+      "Investigate the unexpected timeout in the client"
+    ],
+    [
+      "depuracion",
+      "La consola muestra una excepción al borrar"
+    ],
+    [
+      "implementacion",
+      "Agrega un botón para exportar informes"
+    ],
+    [
+      "implementacion",
+      "Desarrolla un conversor de fechas a UTC"
+    ],
+    [
+      "implementacion",
+      "Build a cache with expiration"
+    ],
+    [
+      "implementacion",
+      "Crea una función para combinar dos objetos"
+    ],
+    [
+      "pruebas",
+      "Cubre el caso de sesión caducada"
+    ],
+    [
+      "pruebas",
+      "Diseña pruebas que detecten entradas repetidas"
+    ],
+    [
+      "pruebas",
+      "Check that a failed request is retried once"
+    ],
+    [
+      "pruebas",
+      "Verifica que la lista conserve su orden"
+    ],
+    [
+      "explicacion",
+      "Qué es el tipado estructural"
+    ],
+    [
+      "explicacion",
+      "Explica cuándo conviene usar una cola"
+    ],
+    [
+      "explicacion",
+      "Explain the meaning of dependency injection"
+    ],
+    [
+      "explicacion",
+      "Describe cómo se resuelve un nombre de dominio"
+    ]
+  ],
+  "calibracion": [
+    [
+      "depuracion",
+      "La pantalla queda vacía después de iniciar sesión"
+    ],
+    [
+      "depuracion",
+      "Identifica la causa del fallo al cargar las imágenes"
+    ],
+    [
+      "depuracion",
+      "Why does my Docker container exit immediately?"
+    ],
+    [
+      "depuracion",
+      "Una petición devuelve un resultado incorrecto"
+    ],
+    [
+      "depuracion",
+      "Diagnose the intermittent connection timeout"
+    ],
+    [
+      "depuracion",
+      "El proceso consume cada vez más memoria"
+    ],
+    [
+      "implementacion",
+      "Añade soporte para filtrar por etiquetas"
+    ],
+    [
+      "implementacion",
+      "Construye una caché que expire después de un minuto"
+    ],
+    [
+      "implementacion",
+      "Create a REST endpoint for deleting a note"
+    ],
+    [
+      "implementacion",
+      "Implementa un convertidor de horas a UTC"
+    ],
+    [
+      "implementacion",
+      "Escribe código para cargar un CSV"
+    ],
+    [
+      "implementacion",
+      "Build a queue that processes tasks sequentially"
+    ],
+    [
+      "pruebas",
+      "Comprueba que se rechazan nombres repetidos"
+    ],
+    [
+      "pruebas",
+      "Escribe un test para una petición cancelada"
+    ],
+    [
+      "pruebas",
+      "Test the empty search result"
+    ],
+    [
+      "pruebas",
+      "Diseña pruebas de integración para el registro"
+    ],
+    [
+      "pruebas",
+      "Verify that retry stops after three attempts"
+    ],
+    [
+      "pruebas",
+      "Cubre el caso de archivo inexistente"
+    ],
+    [
+      "explicacion",
+      "Explica el propósito de un middleware"
+    ],
+    [
+      "explicacion",
+      "Qué diferencia hay entre HTTP y HTTPS"
+    ],
+    [
+      "explicacion",
+      "Explain how database indexes work"
+    ],
+    [
+      "explicacion",
+      "Describe para qué sirve el polimorfismo"
+    ],
+    [
+      "explicacion",
+      "What happens when a promise rejects?"
+    ],
+    [
+      "explicacion",
+      "Resume qué hace el operador spread"
+    ],
+    [
+      "abstencion",
+      "Hola, ¿puedes ayudarme?"
+    ],
+    [
+      "abstencion",
+      "Analiza este código"
+    ],
+    [
+      "abstencion",
+      "Arregla el fallo y prueba que no vuelve"
+    ],
+    [
+      "abstencion",
+      "Explica este método y después reescríbelo"
+    ],
+    [
+      "abstencion",
+      "Necesito mejorar esto"
+    ],
+    [
+      "abstencion",
+      "Implementa la función y añade pruebas"
+    ],
+    [
+      "depuracion",
+      "No puedo guardar porque aparece un error de permisos"
+    ],
+    [
+      "depuracion",
+      "Averigua por qué la lista se duplica al recargar"
+    ],
+    [
+      "depuracion",
+      "Find the source of a null pointer exception"
+    ],
+    [
+      "depuracion",
+      "La interfaz se congela al seleccionar un proveedor"
+    ],
+    [
+      "depuracion",
+      "Why is the server returning an unauthorized response?"
+    ],
+    [
+      "depuracion",
+      "La búsqueda muestra elementos que no coinciden"
+    ],
+    [
+      "depuracion",
+      "El servicio se reinicia al recibir una petición"
+    ],
+    [
+      "depuracion",
+      "Corrige el salto de línea que desaparece al exportar"
+    ],
+    [
+      "implementacion",
+      "Genera un identificador único para cada pedido"
+    ],
+    [
+      "implementacion",
+      "Añade un indicador de carga al panel"
+    ],
+    [
+      "implementacion",
+      "Build a function to validate a URL"
+    ],
+    [
+      "implementacion",
+      "Crea una página para editar la cuenta"
+    ],
+    [
+      "implementacion",
+      "Write an API route to fetch an invoice"
+    ],
+    [
+      "implementacion",
+      "Ordena los productos por precio descendente"
+    ],
+    [
+      "implementacion",
+      "Programa la serialización del estado"
+    ],
+    [
+      "implementacion",
+      "Agrega un botón para copiar el resultado"
+    ],
+    [
+      "pruebas",
+      "Escribe una prueba que detecte una sesión expirada"
+    ],
+    [
+      "pruebas",
+      "Valida mediante tests que un total no sea negativo"
+    ],
+    [
+      "pruebas",
+      "Test the behavior when the server is unreachable"
+    ],
+    [
+      "pruebas",
+      "Comprueba con una prueba que no se filtran claves"
+    ],
+    [
+      "pruebas",
+      "Diseña casos de prueba para fechas inválidas"
+    ],
+    [
+      "pruebas",
+      "Check that submitting twice does not duplicate records"
+    ],
+    [
+      "pruebas",
+      "Añade una prueba para la respuesta vacía"
+    ],
+    [
+      "pruebas",
+      "Verifica la cobertura del adaptador de red"
+    ],
+    [
+      "explicacion",
+      "Explica cómo se usa una transacción SQL"
+    ],
+    [
+      "explicacion",
+      "Por qué conviene usar una función pura"
+    ],
+    [
+      "explicacion",
+      "Explain the purpose of an API gateway"
+    ],
+    [
+      "explicacion",
+      "Cuál es la diferencia entre autenticación y autorización"
+    ],
+    [
+      "explicacion",
+      "Describe qué hace el recolector de basura"
+    ],
+    [
+      "explicacion",
+      "What is dependency injection?"
+    ],
+    [
+      "explicacion",
+      "Describe el significado de async y await"
+    ],
+    [
+      "explicacion",
+      "Qué implica que una función sea idempotente"
+    ],
+    [
+      "abstencion",
+      "Buenos días"
+    ],
+    [
+      "abstencion",
+      "Tengo una duda sobre el sistema"
+    ],
+    [
+      "abstencion",
+      "Cambia esto"
+    ],
+    [
+      "abstencion",
+      "Explícame el error y corrige el código"
+    ],
+    [
+      "abstencion",
+      "Prueba el endpoint y construye otro"
+    ],
+    [
+      "abstencion",
+      "Mejora este componente y documenta su diseño"
+    ],
+    [
+      "abstencion",
+      "¿Qué opinas?"
+    ],
+    [
+      "abstencion",
+      "Revisa la función y prepara sus tests"
+    ]
+  ],
+  "evaluacion": [
+    [
+      "depuracion",
+      "La página se queda en blanco al entrar"
+    ],
+    [
+      "depuracion",
+      "Detecta por qué se pierde el estado al recargar"
+    ],
+    [
+      "depuracion",
+      "Find why the application returns a 403"
+    ],
+    [
+      "depuracion",
+      "El compilador no encuentra el módulo importado"
+    ],
+    [
+      "depuracion",
+      "El usuario sigue conectado después de cerrar sesión"
+    ],
+    [
+      "depuracion",
+      "Why does the worker run the same job twice?"
+    ],
+    [
+      "depuracion",
+      "La consulta SQL tarda demasiado"
+    ],
+    [
+      "depuracion",
+      "Al abrir el archivo aparece un mensaje de acceso denegado"
+    ],
+    [
+      "implementacion",
+      "Añade un buscador al catálogo"
+    ],
+    [
+      "implementacion",
+      "Construye una función para convertir monedas"
+    ],
+    [
+      "implementacion",
+      "Implement an endpoint to update a profile"
+    ],
+    [
+      "implementacion",
+      "Genera un resumen de ventas por mes"
+    ],
+    [
+      "implementacion",
+      "Crea un componente que muestre el saldo"
+    ],
+    [
+      "implementacion",
+      "Write a function to remove duplicated values"
+    ],
+    [
+      "implementacion",
+      "Añade una opción para guardar la configuración"
+    ],
+    [
+      "implementacion",
+      "Desarrolla la exportación de datos a JSON"
+    ],
+    [
+      "pruebas",
+      "Diseña una prueba para el cambio de contraseña"
+    ],
+    [
+      "pruebas",
+      "Comprueba con tests que el campo sea obligatorio"
+    ],
+    [
+      "pruebas",
+      "Test that the cache expires after one minute"
+    ],
+    [
+      "pruebas",
+      "Añade cobertura para un error de red"
+    ],
+    [
+      "pruebas",
+      "Write a test for a missing API key"
+    ],
+    [
+      "pruebas",
+      "Verifica que se conserve el orden de los mensajes"
+    ],
+    [
+      "pruebas",
+      "Prueba el comportamiento cuando no hay resultados"
+    ],
+    [
+      "pruebas",
+      "Añade casos límite para números negativos"
+    ],
+    [
+      "explicacion",
+      "Explica el concepto de encapsulación"
+    ],
+    [
+      "explicacion",
+      "Qué hace un índice compuesto en PostgreSQL"
+    ],
+    [
+      "explicacion",
+      "Explain why we use dependency injection"
+    ],
+    [
+      "explicacion",
+      "Describe cómo funciona un token de sesión"
+    ],
+    [
+      "explicacion",
+      "Para qué sirve el event loop de JavaScript"
+    ],
+    [
+      "explicacion",
+      "What is the difference between a class and an interface?"
+    ],
+    [
+      "explicacion",
+      "Explica qué es la complejidad temporal"
+    ],
+    [
+      "explicacion",
+      "Describe el propósito de una migración de base de datos"
+    ],
+    [
+      "abstencion",
+      "Hola"
+    ],
+    [
+      "abstencion",
+      "Necesito ayuda con mi programa"
+    ],
+    [
+      "abstencion",
+      "Explícame el fallo y después soluciónalo"
+    ],
+    [
+      "abstencion",
+      "Implementa y comprueba la funcionalidad"
+    ],
+    [
+      "abstencion",
+      "Dime algo sobre el archivo"
+    ],
+    [
+      "abstencion",
+      "Investiga el error y escribe una prueba"
+    ],
+    [
+      "abstencion",
+      "Revisa esto"
+    ],
+    [
+      "abstencion",
+      "Construye una clase y explica el diseño"
+    ]
+  ]
+}
