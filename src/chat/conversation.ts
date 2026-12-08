@@ -1,8 +1,9 @@
 import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
-import { hideApiKeys, type DetectionMetadata } from "../masking/mask-secrets";
+import { hideApiKeys, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import { optimizePrompt, type CounterFor, type OptimizationInput, type OptimizationResult } from "../optimization/optimizePrompt";
 import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
+import type { RoutingLevel } from "./pairChooser";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
 import { ProviderError, readApiKey, sendPrompt, type PromptRequest } from "./sendPrompt";
 
@@ -23,6 +24,20 @@ async function optimizeSafely(
   }
 }
 
+/** Pareja de un envío en modo automático, ya resuelta con su destino del catálogo (HU12-T02). */
+export type Route = (maskedPrompt: MaskedText) => Promise<{
+  provider: PromptRequest["provider"];
+  model: string;
+  level?: RoutingLevel;
+}>;
+
+/** Pareja a la que se envió en modo automático, y el nivel que la eligió si alguno decidió. */
+export interface RoutedPair {
+  readonly providerId: string;
+  readonly model: string;
+  readonly level?: RoutingLevel;
+}
+
 type PreparedPrompt = { content: PromptRequest["prompt"]; requestId: string; detections: DetectionMetadata[] };
 
 export async function sendConversation(options: {
@@ -36,10 +51,12 @@ export async function sendConversation(options: {
   onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
+  /** Solo en modo automático: elige la pareja con el original enmascarado ya guardado. */
+  route?: Route;
   /** Optimizador y contadores; las pruebas de contrato los simulan (HU05-T02). */
   optimize?: typeof optimizePrompt;
   counterFor?: CounterFor;
-}): Promise<{ ok: false; message: string } | { ok: true; reply: string; notice?: string }> {
+}): Promise<{ ok: false; message: string } | { ok: true; reply: string; notice?: string; routed?: RoutedPair }> {
   let apiKey: string;
   let apiKeys: readonly string[];
   try {
