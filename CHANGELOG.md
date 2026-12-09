@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU13-T01 (#163). Diseño de la recuperación de contraseña: flujo con un código de un solo uso que caduca a los 30 minutos, contrato de `POST /auth/password-reset/request` y `/confirm`, tabla prevista e interfaz de envío del correo en `docs/backend/api-cuentas.md`. ADR-013 (propuesto): el backend envía el correo por SMTP, con Mailpit en local (RF-04, RNF-02).
 - Planificación del Sprint 3 en `docs/sprints/P6 - Tercer Sprint.md`: historias HU04, HU06, HU08, HU11 y HU13, tareas pendientes de HU09 (T12 y T13) y #130 de HU12, con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. El reparto agrupa las tareas dependientes en un mismo responsable y separa capas mediante contratos para reducir los bloqueos. Las tareas están en las issues #133 a #172 y #130.
 - HU12-T03 (#78). Pruebas del modo Auto desde el controlador de conversación. Cubren la selección de pareja, el respaldo manual y el enmascarado antes de clasificar y enviar. Resultados de la suite controlada para el KPI 4 en `docs/sprints/HU12-T03-evidencia-enrutamiento.md` (RF-08, RNF-01 y RNF-12).
 
