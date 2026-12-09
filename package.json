@@ -84,6 +84,11 @@
     "views": {
       "aura": [
         {
+          "type": "webview",
+          "id": "aura.chat",
+          "name": "Chat"
+        },
+        {
           "id": "aura.providers",
           "name": "Proveedores de IA"
         }
