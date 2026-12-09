@@ -149,9 +149,11 @@ En el Sprint 2, el [TG02](TG02-indicadores-sprint2.md) midió una espera de 94 h
 | HU08-T10 Pruebas de modificación | HU08-T02 a T09 | No |
 | HU11-T02, T05 | HU11-T01 | Sí |
 | HU11-T03, T04 | Contrato de HU11-T01 | No (solo el contrato) |
+| HU11-T04 Filtros del historial | HU11-T03 | Sí |
 | HU11-T06 Pruebas del historial | HU11-T02 a T05 | No |
 | HU13-T02 Endpoint de recuperación | HU13-T01 | Sí |
 | HU13-T03 Envío de correo | Contrato de HU13-T01 | No (solo el contrato) |
+| TG02 Recopilación de tiempos | TG01 | Sí |
 | TG03 Auditoría de métricas | HU06-T06, HU08-T10, HU11-T06 | No |
 | TG04 Cierre de iteración | TG02, TG03 | TG03 sí, TG02 no |
 | Integración final de `develop` en `main` | Todas las historias del Sprint | No |
