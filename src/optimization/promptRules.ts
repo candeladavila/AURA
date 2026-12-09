@@ -10,24 +10,28 @@
  * Devuelve `undefined` si el análisis es incierto: un bloque de código o un JSON sin cerrar, o un bloque HTML.
  */
 export function applyRules(prompt: string): string | undefined {
-  const lines = prompt.split("\n");
+  // Las líneas se analizan sin su terminador (`\n` o `\r\n`), que se conserva al reconstruir el prompt.
+  const parts = prompt.split(/(\r?\n)/);
+  const lines = parts.filter((_, index) => index % 2 === 0);
+  const terminators = parts.filter((_, index) => index % 2 === 1);
   const prose = classifyProse(lines);
   if (prose === undefined) return undefined;
   const blank = lines.map((line, index) => prose[index] === true && isBlank(line));
-  const result: string[] = [];
+  let result = "";
   for (const [index, line] of lines.entries()) {
+    const terminator = terminators[index] ?? "";
     if (!prose[index]) {
-      result.push(line);
+      result += line + terminator;
     } else if (blank[index]) {
       // Una secuencia de líneas vacías entre dos líneas de prosa se queda en una.
       if (blank[index - 1] === true && betweenProse(lines, prose, index)) continue;
-      result.push(line);
+      result += line + terminator;
     } else {
       // Los espacios finales solo se quitan si no siguen más líneas de texto: así se conserva el salto de Markdown.
-      result.push(isBlank(lines[index + 1] ?? "") ? line.replace(/[ \t]+$/, "") : line);
+      result += (isBlank(lines[index + 1] ?? "") ? line.replace(/[ \t]+$/, "") : line) + terminator;
     }
   }
-  return result.join("\n");
+  return result;
 }
 
 function isBlank(line: string): boolean {

@@ -133,8 +133,11 @@ async function sendMarkdownAndJson(eol: "\n" | "\r\n") {
   return { input, sent, user, optimization, expectedOptimized: makePrompt(optimizedProse, distinct) };
 }
 
-it("LF optimiza la prosa y conserva íntegros Markdown, JSON y marcadores", async () => {
-  const { input, sent, user, optimization, expectedOptimized } = await sendMarkdownAndJson("\n");
+it.each([
+  ["LF", "\n"],
+  ["CRLF", "\r\n"],
+] as const)("%s optimiza la prosa y conserva íntegros Markdown, JSON, marcadores y terminadores", async (_eol, eol) => {
+  const { input, sent, user, optimization, expectedOptimized } = await sendMarkdownAndJson(eol);
 
   expect(optimization.status).toBe("optimized");
   if (optimization.status !== "optimized") throw new Error("Falta la medida del prompt optimizado.");
@@ -142,14 +145,6 @@ it("LF optimiza la prosa y conserva íntegros Markdown, JSON y marcadores", asyn
   expect(sent).not.toBe(input);
   expect(sent).toBe(expectedOptimized);
   expect(user.optimizedContent).toBe(sent);
-});
-
-it("CRLF devuelve unchanged y conserva el original enmascarado íntegro", async () => {
-  const { input, sent, user, optimization } = await sendMarkdownAndJson("\r\n");
-
-  expect(optimization).toMatchObject({ status: "unchanged", original: input, optimized: input });
-  expect(sent).toBe(input);
-  expect(user.optimizedContent).toBeUndefined();
 });
 
 const unclosedFence = ["Explica el bloque.", "", "~~~text", "contenido  "];
@@ -162,8 +157,10 @@ it("una valla sin cerrar con LF se envía íntegra por seguridad", async () => {
   expect(user.optimizedContent).toBeUndefined();
 });
 
-it.fails("#120 · una valla sin cerrar con CRLF conserva íntegro el original enmascarado", async () => {
-  const { input, sent } = await sendProtectedPrompt(unclosedFence.join("\r\n"));
+it("#120 · una valla sin cerrar con CRLF conserva íntegro el original enmascarado", async () => {
+  const { input, sent, user, optimization } = await sendProtectedPrompt(unclosedFence.join("\r\n"));
 
+  expect(optimization).toMatchObject({ status: "unchanged", reason: "unsafe" });
   expect(sent, "el cuerpo con CRLF conserva los espacios finales").toBe(input);
+  expect(user.optimizedContent).toBeUndefined();
 });

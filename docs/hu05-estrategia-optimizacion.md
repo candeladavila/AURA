@@ -27,7 +27,7 @@ Salida:   Explica este error.
           Propón una solución.
 ```
 
-Los espacios, las líneas y el contenido de un bloque de código se conservan exactamente. Un prompt vacío o sin oportunidades válidas se devuelve idéntico.
+Los espacios, las líneas y el contenido de un bloque de código se conservan exactamente. Un prompt vacío o sin oportunidades válidas se devuelve idéntico. Las líneas se analizan sin su terminador, `\n` o `\r\n`, y cada una conserva el suyo en el resultado: las reglas no normalizan los saltos de línea.
 
 Un salto explícito de Markdown se conserva: si `Primera línea··` va seguida inmediatamente de `Segunda línea`, los dos puntos representan dos espacios finales significativos. La entrada y la salida mantienen ambos espacios y el salto entre líneas:
 
