@@ -82,6 +82,14 @@ describe("optimizePrompt (HU05-T03)", () => {
     });
   });
 
+  it("devuelve sin cambios todo el prompt si un bloque de código no se cierra y las líneas acaban en CRLF (#120)", async () => {
+    const prompt = masked(["Explica el bloque.", "", "~~~text", "contenido  "].join("\r\n"));
+
+    expect(await optimizePrompt({ prompt, pair }, counterFor)).toEqual({
+      status: "unchanged", original: prompt, optimized: prompt, reason: "unsafe",
+    });
+  });
+
   it.each([
     ["una lista JSON con valores sin comillas", "[\n1,  \n\n\n2\n]"],
     ["un objeto JSON con una lista anidada", "{\n\"retries\": 3,\n\"tags\": [\nalpha  \n\n\nbeta\n]\n}"],
