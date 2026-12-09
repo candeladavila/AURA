@@ -76,6 +76,105 @@ Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Aut
 | `404` | La ruta no existe | `{ "message": "La ruta no existe." }` |
 | `500` | Cualquier otro fallo | `{ "message": "Se ha producido un error interno." }` |
 
+## Recuperación de contraseña
+
+Contrato de RF-04, acordado en HU13-T01. Las rutas, la migración y el comando de la extensión los implementa HU13-T02, y el envío del correo, HU13-T03. Cómo se envía el correo lo decide el [ADR-013](../adr/013-envio-de-correo.md).
+
+### Flujo
+
+Todo el flujo ocurre en el comando de la paleta **AURA: Recuperar contraseña**, sin páginas web:
+
+1. El usuario escribe su correo y la extensión llama a `POST /auth/password-reset/request`.
+2. Si el correo está registrado, el backend genera un código de un solo uso, guarda solo su SHA-256 y envía el código por correo. Si no lo está, no hace nada. La respuesta es la misma en los dos casos.
+3. El usuario pega el código del correo y escribe la contraseña nueva, en campos que la ocultan. La extensión llama a `POST /auth/password-reset/confirm`.
+4. Si el código es válido, el backend guarda el hash argon2id de la contraseña nueva, marca el código como usado y cierra todas las sesiones abiertas del usuario. El usuario inicia sesión con la contraseña nueva y conserva sus datos.
+
+| Regla | Valor |
+| :--- | :--- |
+| Código | 32 bytes aleatorios en base64url (43 caracteres), como el token de sesión. Se pega en VS Code, no es un enlace. |
+| Caducidad | **30 minutos** desde la solicitud |
+| Usos | Uno. Después del cambio, el código ya no vale. |
+| Códigos por usuario | Solo vale el último: una solicitud nueva anula los códigos anteriores del usuario que no se hayan usado. |
+| Sesiones | Al restablecer la contraseña se cierran todas las sesiones abiertas del usuario, por si alguien con la contraseña anterior tenía una. |
+| Almacenamiento | Solo el SHA-256 del código. El código en claro solo existe en el correo y en la llamada a la interfaz de envío. |
+
+### `POST /auth/password-reset/request`
+
+Pide un código de recuperación (RF-04). No exige sesión.
+
+```json
+{ "email": "ada@example.com" }
+```
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `202` | El correo tiene formato válido, **esté registrado o no** | `{ "message": "Si el correo está registrado, recibirás un código para restablecer la contraseña." }` |
+| `400` | Falta el correo, no es texto, no tiene formato válido o pasa de 254 caracteres | `{ "message": "Los datos de recuperación no son válidos.", "field": "email" }` |
+
+- El correo se compara sin distinguir mayúsculas, como en el inicio de sesión.
+- La respuesta no revela si el correo está registrado: el `202` es idéntico, y el `400` solo depende del formato.
+- La ruta responde sin esperar a que termine el envío del correo, para que ni el tiempo de respuesta ni un fallo del servidor de correo delaten las cuentas que existen. Si el envío falla, se registra solo el tipo de error, como en el resto de errores internos.
+
+### `POST /auth/password-reset/confirm`
+
+Fija una contraseña nueva con el código recibido (RF-04). No exige sesión: el código hace de prueba de identidad.
+
+```json
+{ "token": "<código de 43 caracteres>", "newPassword": "otra-contraseña-inventada" }
+```
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `204` | Contraseña cambiada | — |
+| `400` | Falta un campo, no es texto o pasa de su longitud máxima (código, 256 caracteres; contraseña, 256) | `{ "message": "Los datos de recuperación no son válidos.", "field": "<campo>" }` |
+| `400` | La contraseña nueva no cumple la política de contraseñas | `{ "message": "<mensaje de la política>", "field": "newPassword" }` |
+| `400` | El código no existe, ha caducado, ya se usó o fue anulado por uno posterior | `{ "message": "El código no es válido o ha caducado." }` |
+
+- La política de contraseñas es la de HU08-T07, la misma que al cambiar la contraseña con sesión iniciada (RNF-04). Mientras HU08-T07 no la amplíe, es la del registro: de 12 a 256 caracteres.
+- La política se comprueba antes que el código, sin consultar la base de datos.
+- En cualquier `400` no se cambia nada: ni la contraseña, ni el código, ni las sesiones.
+- El mensaje del código es el mismo en todos los casos, para no revelar si un código existió.
+
+### Datos de recuperación
+
+HU13-T02 crea la tabla `password_reset_tokens` con una migración nueva, numerada por orden de integración:
+
+| Campo | Tipo | Regla |
+| :--- | :--- | :--- |
+| `id` | UUID | Clave primaria generada por la base de datos. |
+| `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: los códigos se borran al borrar el usuario (HU06, RNF-06). |
+| `token_hash` | texto | Obligatorio y único. SHA-256 del código; nunca el código en claro (RNF-02). |
+| `created_at` | fecha y hora con zona | Momento de la solicitud. |
+| `expires_at` | fecha y hora con zona | Obligatorio. `created_at` más 30 minutos. |
+| `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código es válido si es nulo y `expires_at` no ha pasado. |
+
+### Interfaz de envío del correo
+
+Las rutas envían el correo a través de esta interfaz, que se pasa a `buildApp`. HU13-T02 la prueba con un envío simulado y HU13-T03 la implementa por SMTP ([ADR-013](../adr/013-envio-de-correo.md)).
+
+```ts
+export interface PasswordResetMail {
+  /** Dirección del usuario, tal como está guardada. */
+  to: string;
+  /** Nombre del usuario, para el saludo. */
+  firstName: string;
+  /** Código en claro. Solo existe aquí y en el correo. */
+  token: string;
+  /** Fin de validez del código. */
+  expiresAt: Date;
+}
+
+export interface PasswordResetMailer {
+  /** Envía el correo con el código. Rechaza la promesa si no se pudo enviar. */
+  sendPasswordReset(mail: PasswordResetMail): Promise<void>;
+}
+```
+
+- Solo se llama cuando el correo está registrado.
+- La implementación no escribe en logs ni el código ni la dirección de correo (RNF-02).
+- El correo incluye el código, su caducidad y un aviso de que se ignore si el usuario no pidió el cambio. Nunca incluye la contraseña.
+- Una prueba de contrato en HU13-T02 fija estos campos. Si HU13-T03 necesita cambiarlos, se acuerda antes y se actualiza este apartado.
+
 ## Logs
 
 Cada petición registra solo el método, el patrón de la ruta (nunca la URL recibida, que puede llevar una consulta) y el código de respuesta. Las rutas que no existen se registran como `(ruta desconocida)`. Los errores internos registran el tipo y el código, nunca el mensaje ni el detalle (RNF-02).
