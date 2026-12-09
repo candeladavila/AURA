@@ -10,6 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- Planificación del Sprint 3 en `docs/sprints/P6 - Tercer Sprint.md`: historias HU04, HU06, HU08, HU11 y HU13, tareas pendientes de HU09 (T12 y T13) y #130 de HU12, con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. El reparto agrupa las tareas dependientes en un mismo responsable y separa capas mediante contratos para reducir los bloqueos. Las tareas están en las issues #133 a #172 y #130.
 - HU12-T03 (#78). Pruebas del modo Auto desde el controlador de conversación. Cubren la selección de pareja, el respaldo manual y el enmascarado antes de clasificar y enviar. Resultados de la suite controlada para el KPI 4 en `docs/sprints/HU12-T03-evidencia-enrutamiento.md` (RF-08, RNF-01 y RNF-12).
 
 - HU12-T02 (#122). Nivel 1 del modo **Auto**: embeddings locales con MiniLM multilingüe sobre `onnxruntime-node` y KNN con las referencias del corpus v4, entre las reglas y el LLM local. El modelo se descarga la primera vez que se necesita, de la revisión fijada en el ADR-006, y se comprueba su SHA-256; mientras falta, el nivel se abstiene. En VS Code el pico de memoria es de 450 MB y el P95 de 8,8 ms por consulta. Con el ajuste experimental desactivado, **Auto** aparece desactivado con su motivo (RF-08, RNF-08 y RNF-12).
