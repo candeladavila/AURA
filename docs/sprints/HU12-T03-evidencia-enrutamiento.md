@@ -2,7 +2,7 @@
 
 [Issue #78](https://github.com/candeladavila/AURA/issues/78) · RF-08, RNF-01 y RNF-12.
 
-La [suite de contrato](../../src/chat/routing.contract.test.ts) compara la pareja de proveedor y modelo y el nivel obtenido con el resultado esperado para 11 consultas. El envío pasa por el flujo de conversación y el enrutador de producción. KNN usa vectores de prueba y Ollama responde mediante un doble. El transporte a los proveedores está interceptado y la red externa está deshabilitada.
+La [suite del modo Auto](../../src/chat/autoMode.test.ts) compara la pareja de proveedor y modelo y el nivel obtenido con el resultado esperado para 11 consultas. El envío entra por `handleConversationMessage` en modo Auto y utiliza el enrutador de producción. KNN usa vectores de prueba y Ollama responde mediante un doble. El transporte a los proveedores está interceptado y la red externa está deshabilitada. Una prueba adicional fuerza una elección sin destino y comprueba que la vista excluye esa pareja y envía a la manual.
 
 | Grupo de casos | Casos | Resultado esperado |
 | --- | ---: | --- |
@@ -15,7 +15,7 @@ El caso crítico se verifica en cada envío. El clasificador recibe el prompt co
 
 | Medición | Resultado | Objetivo |
 | --- | ---: | ---: |
-| Decisiones automáticas correctas | 6/6 (100 %) | ≥ 90 % |
+| Casos automáticos en los que el envío respeta la pareja y el nivel esperados, con entradas controladas | 6/6 (100 %) | ≥ 90 % en la suite |
 | Respaldos manuales correctos | 5/5 (100 %) | 5/5 |
 | Enmascarado antes de clasificar y enviar (caso crítico) | 11/11 (100 %) | 100 % |
 

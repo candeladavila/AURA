@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- HU12-T03 (#78). Pruebas del modo Auto desde el controlador de conversación. Cubren la selección de pareja, el respaldo manual y el enmascarado antes de clasificar y enviar. Resultados de la suite controlada para el KPI 4 en `docs/sprints/HU12-T03-evidencia-enrutamiento.md` (RF-08, RNF-01 y RNF-12).
+
 - HU12-T02 (#122). Nivel 1 del modo **Auto**: embeddings locales con MiniLM multilingüe sobre `onnxruntime-node` y KNN con las referencias del corpus v4, entre las reglas y el LLM local. El modelo se descarga la primera vez que se necesita, de la revisión fijada en el ADR-006, y se comprueba su SHA-256; mientras falta, el nivel se abstiene. En VS Code el pico de memoria es de 450 MB y el P95 de 8,8 ms por consulta. Con el ajuste experimental desactivado, **Auto** aparece desactivado con su motivo (RF-08, RNF-08 y RNF-12).
 - ADR-012 (aceptado): activación experimental y opcional del enrutador multinivel, runtime nativo y descarga bajo demanda del modelo del nivel 1. Sustituye al ADR-006.
 - HU12-T02 (#77). Modo **Auto** del chat con el enrutador de tres niveles: reglas (nivel 0), KNN sobre embeddings (nivel 1, sin runtime todavía) y LLM local con Ollama (nivel 2). Elige el modelo más barato de la gama que necesita cada categoría, indica en la conversación la pareja y el nivel, y el historial los registra. Como ningún nivel está validado, solo decide con el ajuste experimental `aura.routing.experimental`; sin él, usa el modelo elegido (RF-08, RNF-08, RNF-12 y RF-15).
