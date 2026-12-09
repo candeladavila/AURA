@@ -86,13 +86,8 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         // Nivel 1 (#122): su modelo se descarga la primera vez que el modo Auto lo consulta.
         level1: createMiniLmLevel({ directory: join(context.globalStorageUri.fsPath, "models", "minilm") }),
       });
-      context.subscriptions.push(registerConversationView(vscode.commands, {
-        open: () => openConversationPanel(
-          (options) => {
-            const panel = vscode.window.createWebviewPanel("aura.chat", "AURA Chat", vscode.ViewColumn.Beside, options);
-            context.subscriptions?.push(panel);
-            return panel;
-          },
+      context.subscriptions.push(registerChatSidebar(
+          vscode.window,
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
@@ -108,7 +103,9 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             });
             return { dispose: () => { providers.dispose(); settings.dispose(); } };
           },
-        ),
+        ));
+      context.subscriptions.push(registerConversationView(vscode.commands, {
+        open: () => vscode.commands.executeCommand("aura.chat.focus"),
       }));
     }
   }
@@ -129,6 +126,34 @@ interface OpenedConversation {
 }
 
 type Subscribe = (listener: () => unknown) => { dispose(): unknown };
+
+/** Registra una conversación en la vista lateral y conserva su contexto mientras está oculta. */
+export function registerChatSidebar(
+  host: Pick<typeof vscode.window, "registerWebviewViewProvider">,
+  open: (webview: vscode.Webview) => Promise<OpenedConversation>,
+  showError: (message: string) => unknown,
+  onProvidersChanged?: Subscribe,
+): vscode.Disposable {
+  return host.registerWebviewViewProvider("aura.chat", {
+    async resolveWebviewView(view) {
+      view.webview.options = { enableScripts: true };
+      let closed = false;
+      let conversation: OpenedConversation | undefined;
+      let subscription: { dispose(): unknown } | undefined;
+      view.onDidDispose(() => { closed = true; conversation?.dispose(); subscription?.dispose(); });
+      try {
+        conversation = await open(view.webview);
+        if (closed) { conversation.dispose(); return; }
+        const opened = conversation;
+        const refresh = () => { void opened.refresh().catch(() => undefined); };
+        view.onDidChangeVisibility(() => { if (view.visible) refresh(); });
+        subscription = onProvidersChanged?.(refresh);
+      } catch {
+        void showError("No se pudo abrir la conversación.");
+      }
+    },
+  }, { webviewOptions: { retainContextWhenHidden: true } });
+}
 
 /** El panel conserva su contenido al ocultarlo: el borrador, los mensajes y el reintento siguen ahí al volver. */
 const conversationPanelOptions = { enableScripts: true, retainContextWhenHidden: true } as const;
