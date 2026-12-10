@@ -71,6 +71,7 @@ Contrato de HU08-T01 ([#145](https://github.com/candeladavila/AURA/issues/145)) 
 - Las dos son atómicas: si una parte no es válida o algo falla, no se guarda ninguna.
 - Ninguna respuesta ni ningún log incluye la contraseña, la actual ni la nueva, ni el hash (RNF-02).
 - Los errores usan el mismo formato que el registro: `{ "message", "field" }`, con mensajes fijos y sin el valor recibido.
+- Cualquier campo de más responde `400`, como se explica en [Campos de más](#campos-de-más).
 
 #### `PATCH /auth/me`
 
@@ -128,9 +129,18 @@ Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contr
 - Después del cambio, `POST /auth/login` acepta la contraseña nueva y responde `401` con la anterior.
 - La contraseña actual incorrecta responde `403`, no `401`: el `401` significa que la sesión no vale, y la extensión no debe cerrar la sesión por un error al escribir la contraseña.
 
+#### Campos de más
+
+Fastify valida los cuerpos con ajv y, por defecto, borra sin avisar los campos que el esquema no declara (`removeAdditional: true`). La configuración de [`app.ts`](../../backend/src/app.ts) hoy solo cambia `coerceTypes`. Así, un campo de más no daría `400`: se descartaría y la operación seguiría.
+
+Para que `PATCH /auth/me` y `PUT /auth/me/password` respondan `400` ante cualquier campo de más, la API desactiva ese borrado en toda la API, con `removeAdditional: false` en la configuración de ajv de `app.ts`, y los esquemas de las dos rutas declaran `additionalProperties: false`. El `400` no lleva `field`, porque el problema no es un campo concreto del contrato.
+
+- Con ese cambio, `POST /auth/register` y `POST /auth/login` también pasan a responder `400` ante un campo de más, en lugar de descartarlo. El cuerpo es el de cada ruta: `{ "message": "Los datos de registro no son válidos." }` y `{ "message": "Los datos de inicio de sesión no son válidos." }`, sin `field`.
+- El cambio de `app.ts` lo hace HU08-T03 ([#147](https://github.com/candeladavila/AURA/issues/147)) al implementar la primera ruta de HU08, con su prueba.
+
 #### Política de contraseñas
 
-Una contraseña nueva es válida si es texto de **12 a 256 caracteres**. Es la regla que ya aplica el registro. Se define una sola vez en el backend y la usan el registro, el cambio de contraseña (HU08-T07) y la recuperación (HU13-T02), para que las tres apliquen la misma política.
+Una contraseña nueva es válida si es texto de **12 a 256 caracteres**. Es la regla que ya aplica el registro, y es como se exigen los requisitos de complejidad de RNF-04: por longitud. Se define una sola vez en el backend y la usan el registro, el cambio de contraseña (HU08-T07) y la recuperación (HU13-T02), para que las tres apliquen la misma política.
 
 #### Riesgos anotados para HU13
 
