@@ -59,6 +59,16 @@ const loginSchema = {
   },
 } as const;
 
+const updateProfileSchema = {
+  body: {
+    type: "object",
+    properties: {
+      firstName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
+      lastName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
+    },
+  },
+} as const;
+
 /** Registro, inicio y cierre de sesión (RF-01, RF-02). Mensajes de error fijos, sin datos del usuario. */
 export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: Queryable; now: () => Date }): void {
   app.post<{ Body: RegisterBody }>(
@@ -115,7 +125,11 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
 
   app.patch<{ Body: ProfileChanges }>(
     "/auth/me",
-    { preHandler: requireSession({ pool, now }) },
+    {
+      preHandler: requireSession({ pool, now }),
+      schema: updateProfileSchema,
+      config: { invalidMessage: "Los datos de la cuenta no son válidos." },
+    },
     async (request, reply) => {
       const user = await updateUserProfile(pool, request.session!.userId, request.body);
       return reply.code(200).send(user);
