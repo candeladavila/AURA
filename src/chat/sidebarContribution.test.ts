@@ -10,9 +10,9 @@ describe("chat lateral de AURA", () => {
       };
     };
     expect(manifest.contributes.viewsContainers.secondarySidebar).toContainEqual(
-      expect.objectContaining({ id: "aura.chatContainer" }),
+      expect.objectContaining({ id: "auraChatContainer" }),
     );
-    expect(manifest.contributes.views["aura.chatContainer"]).toContainEqual(
+    expect(manifest.contributes.views["auraChatContainer"]).toContainEqual(
       expect.objectContaining({ id: "aura.chatRight", type: "webview", when: "aura.secondarySidebar" }),
     );
     expect(manifest.contributes.views.aura).toContainEqual(
