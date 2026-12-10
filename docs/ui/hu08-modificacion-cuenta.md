@@ -73,7 +73,7 @@ La validación de la extensión evita peticiones que fallarían seguro. Quien de
 | Paso | Texto del campo | Validación en el campo |
 | :--- | :--- | :--- |
 | 1 | Contraseña actual | No vacía (CU-V07); como máximo 256 caracteres (CU-V08). |
-| 2 | Contraseña nueva (entre 12 y 256 caracteres) | Entre 12 y 256 caracteres (CU-V09). |
+| 2 | Contraseña nueva (entre 12 y 256 caracteres) | Entre 12 y 256 caracteres (CU-V09): la política de contraseñas, que exige la complejidad de RNF-04 por longitud. |
 | 3 | Repite la contraseña nueva | Igual que la del paso 2 (CU-V10). |
 
 Repetir la contraseña nueva solo se comprueba en la extensión: el backend recibe la contraseña actual y la nueva.
