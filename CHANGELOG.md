@@ -10,6 +10,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
+- Informe de cierre del Sprint 2 (TG04, #82), con entregas al corte y posteriores, KPI 1 y 3 con su estado de validación, y resultados auditados de calidad y seguridad. [Informe](docs/sprints/TG04-cierre-sprint2.md).
+
 - Planificación del Sprint 3 en `docs/sprints/P6 - Tercer Sprint.md`: historias HU04, HU06, HU08, HU11 y HU13, tareas pendientes de HU09 (T12 y T13) y #130 de HU12, con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. El reparto agrupa las tareas dependientes en un mismo responsable y separa capas mediante contratos para reducir los bloqueos. Las tareas están en las issues #133 a #172 y #130.
 - HU12-T03 (#78). Pruebas del modo Auto desde el controlador de conversación. Cubren la selección de pareja, el respaldo manual y el enmascarado antes de clasificar y enviar. Resultados de la suite controlada para el KPI 4 en `docs/sprints/HU12-T03-evidencia-enrutamiento.md` (RF-08, RNF-01 y RNF-12).
 
