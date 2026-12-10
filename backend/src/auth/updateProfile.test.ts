@@ -11,6 +11,7 @@ const ORIGINAL = { id: expect.any(String), firstName: "Ada", lastName: "Lovelace
 let pool: Pool;
 let app: FastifyInstance;
 let token: string;
+let clock: Date;
 
 const patchMe = (payload: unknown, authorization: string | null = `Bearer ${token}`) =>
   app.inject({
@@ -24,7 +25,8 @@ const me = () => app.inject({ method: "GET", url: "/auth/me", headers: { authori
 
 beforeEach(async () => {
   ({ pool } = createTestDatabase());
-  app = buildApp({ pool, now: () => new Date("2026-12-10T10:00:00.000Z") });
+  clock = new Date("2026-12-10T10:00:00.000Z");
+  app = buildApp({ pool, now: () => clock });
   await app.inject({
     method: "POST",
     url: "/auth/register",
@@ -50,6 +52,15 @@ describe("modificación del nombre y los apellidos (HU08-T03)", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expected);
     expect((await me()).json()).toEqual(expected);
+  });
+
+  it("actualiza la fecha de modificación de la cuenta al guardar", async () => {
+    clock = new Date("2026-12-10T10:30:00.000Z");
+
+    await patchMe({ lastName: "Byron" });
+
+    const { rows } = await pool.query("SELECT updated_at FROM users");
+    expect(rows[0].updated_at).toEqual(clock);
   });
 
   it.each([
