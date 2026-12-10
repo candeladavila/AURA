@@ -74,6 +74,20 @@ describe("modificación del nombre y los apellidos (HU08-T03)", () => {
   });
 });
 
+describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
+  it.each([
+    ["un cuerpo sin ningún campo", {}],
+    ["un campo que no es del contrato", { firstName: "Augusta", password: PASSWORD }],
+    ["un cuerpo que no es un objeto", ["Augusta"]],
+  ])("rechaza %s sin indicar un campo y sin cambiar nada", async (_case, payload) => {
+    const response = await patchMe(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos." });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+});
+
 describe("modificación del nombre y los apellidos sin sesión válida (HU08-T03)", () => {
   it.each([
     ["sin cabecera", null],
