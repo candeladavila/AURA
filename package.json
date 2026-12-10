@@ -82,7 +82,7 @@
       ],
       "secondarySidebar": [
         {
-          "id": "aura.chatContainer",
+          "id": "auraChatContainer",
           "title": "AURA",
           "icon": "resources/aura.svg"
         }
@@ -101,7 +101,7 @@
           "name": "Proveedores de IA"
         }
       ],
-      "aura.chatContainer": [
+      "auraChatContainer": [
         {
           "type": "webview",
           "id": "aura.chatRight",
