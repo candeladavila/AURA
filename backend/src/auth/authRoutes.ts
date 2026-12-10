@@ -39,6 +39,7 @@ const registerSchema = {
   body: {
     type: "object",
     required: ["firstName", "lastName", "email", "password"],
+    additionalProperties: false,
     properties: {
       firstName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
       lastName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
@@ -52,6 +53,7 @@ const loginSchema = {
   body: {
     type: "object",
     required: ["email", "password"],
+    additionalProperties: false,
     properties: {
       email: { type: "string", maxLength: MAX_EMAIL_LENGTH },
       password: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
@@ -62,6 +64,8 @@ const loginSchema = {
 const updateProfileSchema = {
   body: {
     type: "object",
+    minProperties: 1,
+    additionalProperties: false,
     properties: {
       firstName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
       lastName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
