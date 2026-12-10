@@ -6,6 +6,7 @@ import { buildApp } from "../app";
 
 // Datos inventados: ninguna contraseña corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
+const ORIGINAL = { id: expect.any(String), firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" };
 
 let pool: Pool;
 let app: FastifyInstance;
@@ -49,5 +50,26 @@ describe("modificación del nombre y los apellidos (HU08-T03)", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expected);
     expect((await me()).json()).toEqual(expected);
+  });
+
+  it.each([
+    ["un nombre vacío", { firstName: "" }, "firstName"],
+    ["un nombre solo con espacios", { firstName: "   " }, "firstName"],
+    ["unos apellidos de más de 100 caracteres", { lastName: "L".repeat(101) }, "lastName"],
+    ["un nombre que no es texto", { firstName: 42 }, "firstName"],
+    ["un nombre válido con unos apellidos en blanco", { firstName: "Augusta", lastName: " " }, "lastName"],
+  ])("rechaza %s sin cambiar nada", async (_case, payload, field) => {
+    const response = await patchMe(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos.", field });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+
+  it("acepta un nombre de exactamente 100 caracteres", async () => {
+    const response = await patchMe({ firstName: "A".repeat(100) });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().firstName).toBe("A".repeat(100));
   });
 });
