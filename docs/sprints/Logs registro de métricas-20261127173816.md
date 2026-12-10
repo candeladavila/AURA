@@ -36,6 +36,7 @@
 | Día | Valor |
 | ---| --- |
 | 28/11 | Privacidad **100 % (24 de 24)** en HU03-T04 y HU03-T05, sin fallos críticos. Enrutamiento, clasificación y optimización sin datos. [Informe TG03](TG03-auditoria-calidad-seguridad-sprint1.md). |
+| 09/12 | Sprint 2. Privacidad **100 % (27 de 27)** en HU05-T06, HU10-T05 y HU12-T03, sin fallos críticos. Enrutamiento, clasificación y optimización **100 % (16 de 16)** con entradas controladas; sin datos válidos de precisión con modelos reales. [Informe TG03](TG03-auditoria-calidad-seguridad-sprint2.md). |
 
 ## **Tiempo de Ciclo y Bloqueo de Tareas con Dependencias**
 
