@@ -96,13 +96,18 @@ export interface ProfileChanges {
 }
 
 /** Cambia en una sola sentencia los campos indicados; los que no van se conservan. */
-export async function updateUserProfile(db: Queryable, id: string, changes: ProfileChanges): Promise<User | undefined> {
+export async function updateUserProfile(
+  db: Queryable,
+  id: string,
+  changes: ProfileChanges,
+  now: Date,
+): Promise<User | undefined> {
   const { rows } = await db.query<{ id: string; first_name: string; last_name: string; email: string }>(
     `UPDATE users
-     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name)
+     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name), updated_at = $4
      WHERE id = $1
      RETURNING id, first_name, last_name, email`,
-    [id, changes.firstName ?? null, changes.lastName ?? null],
+    [id, changes.firstName ?? null, changes.lastName ?? null, now],
   );
   const row = rows[0];
   return row && { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email };

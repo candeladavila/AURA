@@ -136,7 +136,7 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       config: { invalidMessage: "Los datos de la cuenta no son válidos." },
     },
     async (request, reply) => {
-      const user = await updateUserProfile(pool, request.session!.userId, request.body);
+      const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
       return reply.code(200).send(user);
     },
   );
