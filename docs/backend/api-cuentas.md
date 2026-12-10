@@ -196,6 +196,7 @@ Pide un código de recuperación (RF-04). No exige sesión.
 | :--- | :--- | :--- |
 | `202` | El correo tiene formato válido, **esté registrado o no** | `{ "message": "Si el correo está registrado, recibirás un código para restablecer la contraseña." }` |
 | `400` | Falta el correo, no es texto, no tiene formato válido o pasa de 254 caracteres | `{ "message": "Los datos de recuperación no son válidos.", "field": "email" }` |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de recuperación no son válidos." }`, sin `field` |
 
 - El correo se compara sin distinguir mayúsculas, como en el inicio de sesión.
 - La respuesta no revela si el correo está registrado: el `202` es idéntico, y el `400` solo depende del formato.
@@ -212,11 +213,11 @@ Fija una contraseña nueva con el código recibido (RF-04). No exige sesión: el
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
 | `204` | Contraseña cambiada | — |
-| `400` | Falta un campo, no es texto o pasa de su longitud máxima (código, 256 caracteres; contraseña, 256) | `{ "message": "Los datos de recuperación no son válidos.", "field": "<campo>" }` |
-| `400` | La contraseña nueva no cumple la política de contraseñas | `{ "message": "<mensaje de la política>", "field": "newPassword" }` |
+| `400` | Falta un campo, no es texto, `token` pasa de 256 caracteres o `newPassword` no cumple la [política de contraseñas](#política-de-contraseñas) | `{ "message": "Los datos de recuperación no son válidos.", "field": "<campo>" }` |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de recuperación no son válidos." }`, sin `field` |
 | `400` | El código no existe, ha caducado, ya se usó o fue anulado por uno posterior | `{ "message": "El código no es válido o ha caducado." }` |
 
-- La política de contraseñas es la de HU08-T07, la misma que al cambiar la contraseña con sesión iniciada (RNF-04). Mientras HU08-T07 no la amplíe, es la del registro: de 12 a 256 caracteres.
+- La [política de contraseñas](#política-de-contraseñas) es la misma que al registrarse y al cambiar la contraseña con sesión iniciada (RNF-04): de 12 a 256 caracteres, definida una sola vez en el backend.
 - La política se comprueba antes que el código, sin consultar la base de datos.
 - En cualquier `400` no se cambia nada: ni la contraseña, ni el código, ni las sesiones.
 - El mensaje del código es el mismo en todos los casos, para no revelar si un código existió.
@@ -260,6 +261,13 @@ export interface PasswordResetMailer {
 - La implementación no escribe en logs ni el código ni la dirección de correo (RNF-02).
 - El correo incluye el código, su caducidad y un aviso de que se ignore si el usuario no pidió el cambio. Nunca incluye la contraseña.
 - Una prueba de contrato en HU13-T02 fija estos campos. Si HU13-T03 necesita cambiarlos, se acuerda antes y se actualiza este apartado.
+
+### Riesgos conocidos
+
+Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
+
+- No se limita cuántas solicitudes de recuperación se pueden hacer por correo o por dirección IP. En local no tiene impacto; lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
+- Los dos [riesgos anotados en HU08](#riesgos-anotados-para-hu13) siguen abiertos. El primero afecta a la recuperación: si alguien cambia el correo con una sesión robada, el código de recuperación llega al correo nuevo. Una medida posible es avisar al correo anterior cuando se cambia.
 
 ## Logs
 
