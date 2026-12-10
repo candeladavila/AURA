@@ -45,7 +45,7 @@ El backend de cuentas es un paquete aparte: se verifica con los mismos comandos 
 
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
-Para iniciar una conversación, configura un proveedor en **AURA → Proveedores de IA** y abre **Chat** en el mismo contenedor lateral. También puedes ejecutar **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. La vista lateral se puede mover dentro de VS Code; al ocultarla conserva la conversación y el borrador.
+Para iniciar una conversación, configura un proveedor en **AURA → Proveedores de IA** y abre **AURA** en la barra lateral derecha. En VS Code anteriores a 1.106, abre **Chat** en el contenedor AURA de la barra lateral principal; puedes moverlo a la barra secundaria. También puedes ejecutar **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Al ocultarla conserva la conversación y el borrador.
 
 ## Documentación
 
