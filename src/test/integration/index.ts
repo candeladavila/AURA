@@ -255,12 +255,14 @@ const checks: Check[] = [
 
   ["el comando abre la vista lateral del chat sin preguntar antes por la pareja", async () => {
     const commands = await vscode.commands.getCommands(true);
-    assert.ok(commands.includes("aura.chat.focus"), "no se registró la vista lateral del chat");
+    const [major = 0, minor = 0] = vscode.version.split(".").map(Number);
+    const viewId = major > 1 || (major === 1 && minor >= 106) ? "aura.chatRight" : "aura.chat";
+    assert.ok(commands.includes(`${viewId}.focus`), "no se registró la vista lateral del chat");
     await withTimeout(
       vscode.commands.executeCommand("aura.chat.open"),
       "aura.chat.open no terminó: no debe preguntar por la pareja antes de abrir el chat",
     );
-    await withTimeout(vscode.commands.executeCommand("aura.chat.focus"), "no se pudo enfocar la vista lateral");
+    await withTimeout(vscode.commands.executeCommand(`${viewId}.focus`), "no se pudo enfocar la vista lateral");
     const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((item) => item.label === "AURA Chat");
     assert.equal(tab, undefined, "el chat no debe ocupar una pestaña del editor");
   }],
