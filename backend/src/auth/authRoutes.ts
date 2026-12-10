@@ -6,6 +6,8 @@ import {
   findCredentialsByEmail,
   findUserById,
   revokeSession,
+  updateUserProfile,
+  type ProfileChanges,
   type Queryable,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
@@ -110,4 +112,13 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     }
     return reply.code(200).send(user);
   });
+
+  app.patch<{ Body: ProfileChanges }>(
+    "/auth/me",
+    { preHandler: requireSession({ pool, now }) },
+    async (request, reply) => {
+      const user = await updateUserProfile(pool, request.session!.userId, request.body);
+      return reply.code(200).send(user);
+    },
+  );
 }
