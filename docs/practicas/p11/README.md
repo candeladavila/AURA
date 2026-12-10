@@ -6,19 +6,19 @@ El chat de AURA permite pedir ayuda sobre código desde VS Code. El desarrollado
 
 ## 2. Servicio elegido
 
-Se elige `gpt-4.1-mini` en OpenAI porque ya figura en el catálogo, puede generar explicaciones breves sobre código y admite Chat Completions. La tarea del ensayo se limita a diagnosticar fallos a partir de fragmentos sintéticos cortos. La ficha del modelo indica una ventana de 1.047.576 tokens, una salida máxima de 32.768 y precios de 0,40 USD de entrada y 1,60 USD de salida por millón de tokens. La disponibilidad y las cuotas dependen de la cuenta. El formato se pide en el propio prompt porque este flujo consume texto. [Ficha y tarifas del modelo](https://developers.openai.com/api/docs/models/gpt-4.1-mini)
+Se elige `openai/gpt-oss-20b` servido por Groq porque ya figura en el catálogo de AURA, admite Chat Completions y puede generar explicaciones breves sobre código. El ensayo usa fragmentos sintéticos cortos y se puede ejecutar con la cuota del plan gratuito. La disponibilidad y los límites efectivos dependen de la cuenta. El formato se pide en el propio prompt porque este flujo consume texto. [Ficha del modelo](https://console.groq.com/docs/model/openai/gpt-oss-20b) · [Límites de uso](https://console.groq.com/docs/rate-limits)
 
 ## 3. API e integración
 
 | Aspecto | Contrato |
 | --- | --- |
-| Petición | `POST https://api.openai.com/v1/chat/completions`, por HTTPS y con JSON. |
+| Petición | `POST https://api.groq.com/openai/v1/chat/completions`, por HTTPS y con JSON. |
 | Autenticación | `Authorization: Bearer <clave>`. La extensión lee la credencial de SecretStorage al enviar. |
-| Entrada | `model: "gpt-4.1-mini"` y `messages: [{ role: "user", content: "<prompt enmascarado>" }]`. |
+| Entrada | `model: "openai/gpt-oss-20b"` y `messages: [{ role: "user", content: "<prompt enmascarado>" }]`. |
 | Respuesta | Con éxito HTTP, AURA extrae el texto de `choices[0].message.content`. |
 | Errores | AURA trata HTTP 401/403 como errores de autenticación; otros HTTP fallidos, incluido 429 por cuota, como errores del proveedor; una desconexión se trata como error de red. |
 
-[Referencia de Chat Completions](https://platform.openai.com/docs/api-reference/chat/create) · [Catálogo de proveedores](../../../src/providers/providersService.ts)
+[Referencia de Chat Completions](https://console.groq.com/docs/api-reference#chat-create) · [Catálogo de proveedores](../../../src/providers/providersService.ts)
 
 `Compositor → validar entrada → enmascarar → enviar por HTTPS → extraer texto → mostrar la respuesta`
 
@@ -55,14 +55,16 @@ El 10 de diciembre se ejecutaron **65 pruebas** en Windows con tres suites y tra
 npm test -- src/chat/sendPrompt.test.ts src/chat/selectorMessages.test.ts src/providers/fiveProviders.test.ts
 ```
 
-Para comprobar la generación real, enviar ambas versiones con cada caso al mismo modelo, en cuatro conversaciones nuevas. Anotar por respuesta la causa, el cambio, la comprobación, el cumplimiento del formato y cualquier afirmación que el fragmento no sustente.
+Se ejecutaron las dos versiones para cada caso desde el chat de AURA, en cuatro conversaciones nuevas con Groq y el modelo `openai/gpt-oss-20b`. AURA indicó **«El prompt se envió sin optimizar»** en las cuatro consultas. Los resultados recogen lo observado en las respuestas del modelo. Los fragmentos devueltos se revisaron en el informe y las comprobaciones propuestas se distinguen de las pruebas automatizadas.
 
 | Entrada sintética para sustituir `{caso}` | Criterio de corrección | Inicial | Mejorado |
 | --- | --- | --- | --- |
-| A. `const primero = (xs: string[]) => xs[0].trim();` Falla al recibir `[]`. | Identifica el acceso a `undefined`; propone gestionar la lista vacía y comprobar también una lista con elementos. | Pendiente | Pendiente |
-| B. `const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;` Da `NaN` al recibir `[]`. | Identifica la división `0 / 0`; propone definir qué devolver en vacío y comprobar un caso no vacío. | Pendiente | Pendiente |
+| A. `const primero = (xs: string[]) => xs[0].trim();` Falla al recibir `[]`. | Identificar el acceso a `undefined`, gestionar el caso vacío y comprobar también una lista con elementos. | Diagnóstico correcto. Propuso devolver `undefined`, usar una cadena vacía o lanzar un error explícito según el contrato. Incluyó ejemplos para `[]` y `["  hola  "]`. Un comentario llamó «nullish coalescing» a un fragmento que solo usaba encadenamiento opcional. | Diagnóstico correcto. Propuso `xs[0]?.trim() ?? ''` y comprobó en la explicación que `primero([])` devolvería `''`. Omitió el caso con elementos y eligió la cadena vacía sin explicitar que esa política faltaba en el enunciado. |
+| B. `const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;` Da `NaN` al recibir `[]`. | Identificar `0 / 0`, definir el comportamiento en vacío y comprobar también una lista con elementos. | Explicó correctamente que `reduce` devuelve cero por su valor inicial. Mostró alternativas para el caso vacío, incluida una que conserva `NaN`, y cerró afirmando que la función ya no lo devolvería. También incluyó el tipo inválido `number \| NaN`, aunque aclaró que `NaN` es un valor de tipo `number`. | Diagnóstico correcto. Añadió una condición sobre `xs.length` y eligió `0` para `[]`. La frase «o cualquier valor definido» es imprecisa para ese código. Omitió comprobar una lista con elementos y señalar que el valor para la lista vacía dependía del contrato. |
 
-Las 65 pruebas verifican la integración simulada. No había una credencial de OpenAI disponible en el entorno de ejecución, así que quedan pendientes las cuatro respuestas reales y la comparación de su calidad.
+El prompt mejorado produjo respuestas más breves y con las tres secciones pedidas en ambos casos. Las dos usaron encabezados y un bloque de código, por lo que cumplieron la estructura general y se apartaron del requisito literal de tres líneas. Las cuatro respuestas usaron el código y el síntoma aportados para diagnosticar el fallo. Las versiones iniciales explicaron mejor las alternativas de retorno. Las mejoradas hicieron más fácil localizar el cambio, pero asumieron una política para las listas vacías y solo propusieron comprobar ese caso.
+
+Las 65 pruebas locales verifican el contrato de integración con transporte simulado. Las cuatro consultas del experimento verifican que el servicio real respondió desde AURA y permiten comparar las salidas de los dos prompts sobre esta muestra.
 
 ## 6. Evaluación y limitaciones
 
