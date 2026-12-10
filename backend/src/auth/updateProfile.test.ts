@@ -12,7 +12,7 @@ let pool: Pool;
 let app: FastifyInstance;
 let token: string;
 
-const patchMe = (payload: unknown, authorization: string | undefined = `Bearer ${token}`) =>
+const patchMe = (payload: unknown, authorization: string | null = `Bearer ${token}`) =>
   app.inject({
     method: "PATCH",
     url: "/auth/me",
@@ -71,5 +71,25 @@ describe("modificación del nombre y los apellidos (HU08-T03)", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json().firstName).toBe("A".repeat(100));
+  });
+});
+
+describe("modificación del nombre y los apellidos sin sesión válida (HU08-T03)", () => {
+  it.each([
+    ["sin cabecera", null],
+    ["con un token inventado", "Bearer token-inventado-que-no-existe"],
+  ])("rechaza la petición %s sin cambiar nada", async (_case, authorization) => {
+    const response = await patchMe({ firstName: "Augusta" }, authorization);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ message: "La sesión no es válida." });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+
+  it("responde 401 antes de validar el cuerpo", async () => {
+    const response = await patchMe({ firstName: " " }, null);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ message: "La sesión no es válida." });
   });
 });
