@@ -126,7 +126,8 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
   app.patch<{ Body: ProfileChanges }>(
     "/auth/me",
     {
-      preHandler: requireSession({ pool, now }),
+      // En onRequest, antes de validar el cuerpo: sin sesión responde 401, no 400.
+      onRequest: requireSession({ pool, now }),
       schema: updateProfileSchema,
       config: { invalidMessage: "Los datos de la cuenta no son válidos." },
     },
