@@ -86,6 +86,8 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         // Nivel 1 (#122): su modelo se descarga la primera vez que el modo Auto lo consulta.
         level1: createMiniLmLevel({ directory: join(context.globalStorageUri.fsPath, "models", "minilm") }),
       });
+      const chatViewId = chatViewForVersion(vscode.version);
+      await vscode.commands.executeCommand("setContext", "aura.secondarySidebar", chatViewId === "aura.chatRight");
       context.subscriptions.push(registerChatSidebar(
           vscode.window,
           (webview) => openConversation({
@@ -103,9 +105,10 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             });
             return { dispose: () => { providers.dispose(); settings.dispose(); } };
           },
+          chatViewId,
         ));
       context.subscriptions.push(registerConversationView(vscode.commands, {
-        open: () => vscode.commands.executeCommand("aura.chat.focus"),
+        open: () => vscode.commands.executeCommand(`${chatViewId}.focus`),
       }));
     }
   }
@@ -127,14 +130,21 @@ interface OpenedConversation {
 
 type Subscribe = (listener: () => unknown) => { dispose(): unknown };
 
+/** La contribución directa a la barra secundaria está disponible desde VS Code 1.106. */
+export function chatViewForVersion(version: string): "aura.chat" | "aura.chatRight" {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+  return major > 1 || (major === 1 && minor >= 106) ? "aura.chatRight" : "aura.chat";
+}
+
 /** Registra una conversación en la vista lateral y conserva su contexto mientras está oculta. */
 export function registerChatSidebar(
   host: Pick<typeof vscode.window, "registerWebviewViewProvider">,
   open: (webview: vscode.Webview) => Promise<OpenedConversation>,
   showError: (message: string) => unknown,
   onProvidersChanged?: Subscribe,
+  viewId: string = "aura.chat",
 ): vscode.Disposable {
-  return host.registerWebviewViewProvider("aura.chat", {
+  return host.registerWebviewViewProvider(viewId, {
     async resolveWebviewView(view) {
       view.webview.options = { enableScripts: true };
       let closed = false;
