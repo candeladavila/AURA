@@ -180,7 +180,7 @@ Los pasos de selección automática y optimización siguen el [ADR-011](adr/011-
 | Sistema | Dirección | Protocolo | Qué se intercambia |
 | :--- | :--- | :--- | :--- |
 | Proveedores de IA | Saliente | HTTPS | Prompts enmascarados y respuestas |
-| Servicio de correo | Saliente | {{SMTP, API...}} | Correos de recuperación de contraseña (RF-04) |
+| Servicio de correo | Saliente | SMTP; en local, Mailpit ([ADR-013](adr/013-envio-de-correo.md)) | Correos con el código de recuperación de contraseña (RF-04) |
 | Visual Studio Code | Entrante | Extension API | Comandos, vistas y notificaciones |
 
 ## Invariantes

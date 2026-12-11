@@ -55,7 +55,7 @@ Sesiones abiertas al iniciar sesión (RF-02). Permiten comprobar que la sesión 
 ## Pendiente en otras historias
 
 - Qué ocurre con las sesiones al dar de baja al usuario (RF-05, RNF-06) se decide en HU06. Hasta entonces la clave ajena impide borrar un usuario que tenga sesiones.
-- Los datos para la recuperación de contraseña (RF-04) se añaden en HU13 con una migración nueva.
+- Los datos para la recuperación de contraseña (RF-04) se añaden en HU13-T02 con una migración nueva. La tabla prevista, `password_reset_tokens`, está en el [contrato de la recuperación](api-cuentas.md#datos-de-recuperación).
 
 ## Crear la base de datos en local
 
