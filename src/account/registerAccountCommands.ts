@@ -46,6 +46,8 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
       logIn: () => vscodeApi.commands.executeCommand("aura.account.login"),
       ui: {
         createQuickPick: () => vscodeApi.window.createQuickPick(),
+        createInputBox: () => vscodeApi.window.createInputBox(),
+        backButton: vscodeApi.QuickInputButtons.Back,
         showErrorMessage: (message, ...actions) => vscodeApi.window.showErrorMessage(message, ...actions),
         withProgress: (title, task) => vscodeApi.window.withProgress({ location: vscodeApi.ProgressLocation.Notification, title }, task),
       },

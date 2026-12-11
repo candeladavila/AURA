@@ -1,10 +1,12 @@
-import type { QuickPickItem } from "vscode";
-import type { QuickPickLike } from "../providers/ui/providerSteps";
-import { AccountApiError, CONNECTION_FAILED_MESSAGE, type Account } from "./accountClient";
+import type { QuickInputButton, QuickPickItem } from "vscode";
+import { back, cancelled, prompt, type InputBoxLike, type QuickPickLike } from "../providers/ui/providerSteps";
+import { AccountApiError, CONNECTION_FAILED_MESSAGE, type Account, type AccountChanges } from "./accountClient";
 
 /** Funciones de la interfaz de VS Code que usa el formulario de la cuenta. */
 export interface EditAccountUi {
   createQuickPick<T extends QuickPickItem>(): QuickPickLike<T>;
+  createInputBox(): InputBoxLike;
+  backButton: QuickInputButton;
   showErrorMessage(message: string, ...actions: string[]): PromiseLike<string | undefined>;
   withProgress<T>(title: string, task: () => Promise<T>): PromiseLike<T>;
 }
@@ -35,29 +37,59 @@ async function reportFailure(deps: EditAccountDeps, error: unknown): Promise<voi
   else await deps.ui.showErrorMessage(isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError);
 }
 
-/** Datos de la lista, con su valor actual como descripción. */
-function accountItems(account: Account): QuickPickItem[] {
-  return [
-    { label: "Nombre", description: account.firstName },
-    { label: "Apellidos", description: account.lastName },
-    { label: "Correo electrónico", description: account.email },
-  ];
+type Field = keyof AccountChanges;
+
+const fields: { key: Field; label: string }[] = [
+  { key: "firstName", label: "Nombre" },
+  { key: "lastName", label: "Apellidos" },
+  { key: "email", label: "Correo electrónico" },
+];
+
+const saveAction = "Guardar cambios";
+
+/** Datos de la lista, con su valor como descripción y «(modificado)» si tiene un cambio pendiente. */
+function accountItems(account: Account, changes: AccountChanges): QuickPickItem[] {
+  const items: QuickPickItem[] = fields.map(({ key, label }) => {
+    const value = changes[key];
+    return { label, description: value === undefined ? account[key] : `${value} (modificado)` };
+  });
+  if (Object.keys(changes).length > 0) items.push({ label: saveAction });
+  return items;
 }
 
-/** Muestra la lista de la cuenta hasta que el usuario la cierra. */
-function showAccount(ui: EditAccountUi, account: Account): Promise<void> {
+/** Muestra la lista de la cuenta y devuelve la etiqueta elegida, o cancelled si el usuario la cierra. */
+function chooseFromList(ui: EditAccountUi, account: Account, changes: AccountChanges) {
   const pick = ui.createQuickPick<QuickPickItem>();
   pick.title = "Modificar cuenta de AURA";
   pick.ignoreFocusOut = true;
-  pick.items = accountItems(account);
-  return new Promise((resolve) => {
-    const hidden = pick.onDidHide(() => {
-      hidden.dispose();
-      pick.dispose();
-      resolve();
-    });
-    pick.show();
-  });
+  pick.items = accountItems(account, changes);
+  return prompt(pick, ui.backButton, () => pick.selectedItems[0]?.label);
+}
+
+/** Pide el valor nuevo de un dato, con su valor actual o el pendiente ya escrito. */
+function askField(ui: EditAccountUi, label: string, value: string) {
+  const input = ui.createInputBox();
+  input.title = label;
+  input.value = value;
+  input.password = false;
+  input.ignoreFocusOut = true;
+  input.buttons = [ui.backButton];
+  return prompt(input, ui.backButton, () => input.value);
+}
+
+/** Lista de la cuenta: cada dato se edita en su campo y vuelve a la lista hasta que el usuario la cierra. */
+async function editAccount(ui: EditAccountUi, account: Account): Promise<void> {
+  const changes: AccountChanges = {};
+  for (;;) {
+    const chosen = await chooseFromList(ui, account, changes);
+    if (chosen === cancelled || chosen === back) return;
+    const field = fields.find(({ label }) => label === chosen);
+    if (!field) continue;
+    const value = await askField(ui, field.label, changes[field.key] ?? account[field.key]);
+    if (value === cancelled || value === back) continue;
+    if (value === account[field.key]) delete changes[field.key];
+    else changes[field.key] = value;
+  }
 }
 
 /** Muestra un error del formulario con el botón Iniciar sesión y lo abre si el usuario lo pulsa. */
@@ -79,5 +111,5 @@ export async function runEditAccount(deps: EditAccountDeps): Promise<void> {
     await reportFailure(deps, error);
     return;
   }
-  await showAccount(deps.ui, account);
+  await editAccount(deps.ui, account);
 }
