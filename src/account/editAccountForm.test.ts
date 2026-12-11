@@ -313,3 +313,32 @@ describe("cerrar la lista con cambios pendientes (HU08-T09)", () => {
     await finished(flow);
   });
 });
+
+describe("guardar los cambios (HU08-T09)", () => {
+  it("envía solo los datos cambiados y abre la lista con los datos que devuelve el backend", async () => {
+    const saved: Account = { ...ACCOUNT, firstName: "Augusta", email: "augusta@example.org" };
+    const { deps, ui, flowDeps, next, finished } = setup({ updateProfile: async () => saved });
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose("Nombre");
+    (await next()).type("Augusta");
+    (await next()).choose("Correo electrónico");
+    (await next()).type("Augusta@Example.org");
+    (await next()).choose("Guardar cambios");
+
+    const list = await next();
+    expect(ui.withProgress).toHaveBeenCalledWith("Guardando los cambios…", expect.any(Function));
+    expect(deps.updateProfile).toHaveBeenCalledExactlyOnceWith(TOKEN, { firstName: "Augusta", email: "Augusta@Example.org" });
+    expect(ui.showInformationMessage).toHaveBeenCalledExactlyOnceWith("Se han guardado los cambios de tu cuenta.");
+    expect(list.rows()).toEqual(expect.arrayContaining([
+      ["Nombre", "Augusta"],
+      ["Apellidos", "Lovelace"],
+      ["Correo electrónico", "augusta@example.org"],
+    ]));
+    expect(list.labels()).not.toContain("Guardar cambios");
+
+    list.hide();
+    await finished(flow);
+    expect(ui.showWarningMessage).not.toHaveBeenCalled();
+  });
+});
