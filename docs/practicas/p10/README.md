@@ -32,12 +32,12 @@ Para reproducir, ejecutar `npm ci`, `npm run check` y `npm run test:integration`
 | Retención | Define 30 días en el generador | Comparte la constante con el historial |
 | Correcciones manuales al código y los tests tras las sesiones | 0 registradas. El registro conserva iteraciones del agente y una comprobación intermedia con errores de tipos. | 0 registradas. El agente ajustó un dato de prueba que no superaba el umbral de entropía. |
 
-**Evidencia.** [Resultados de A](experimento-A/resultados.txt) y [resultados de B](experimento-B/resultados.txt). Los extractos conservan los totales y el resultado del ejecutor. Las diez pruebas de integración validan la extensión existente. La cobertura específica del informe se comprueba en las pruebas unitarias y de contrato.
+**Evidencia.** [Resultados de A](experimento-A/resultados.txt) y [resultados de B](experimento-B/resultados.txt). Cada fichero conserva el extracto de la ejecución original en Windows y la salida completa de una revalidación en Linux (Node.js 24, 2026-12-11), con los mismos totales. Las diez pruebas de integración validan la extensión existente. La cobertura específica del informe se comprueba en las pruebas unitarias y de contrato.
 
 ## Análisis comparativo
 
 1. **Influencia del contexto.** Las dos implementaciones cubren el contrato funcional. B separa la producción de metadatos de su proyección al informe y verifica ambas operaciones de forma independiente.
-2. **Conocimiento de seguridad.** La diferencia más clara es el filtrado en el límite del informe. Se llamó a los dos generadores compilados con la misma entrada ficticia, que añadía un campo `value` a una detección y `context` a su ubicación. A conservó los dos campos y B los descartó. Esto demuestra una diferencia ante entradas con campos adicionales, sin afirmar que el productor normal de A filtre valores reales. [Resultado de la comparación](comparacion-metadatos.txt)
+2. **Conocimiento de seguridad.** La diferencia más clara es el filtrado en el límite del informe. Se llamó a los dos generadores compilados con la misma entrada ficticia, que añadía un campo `value` a una detección y `context` a su ubicación. A conservó los dos campos y B los descartó. Esto demuestra una diferencia ante entradas con campos adicionales, sin afirmar que el productor normal de A filtre valores reales. [Resultado de la comparación](comparacion-metadatos.txt), generado con [este script](comparar-metadatos.cjs).
 3. **Generación de pruebas.** B aporta cuatro pruebas adicionales y comprueba explícitamente el filtrado de propiedades inesperadas, el empate entre patrones y los marcadores preexistentes. En A la igualdad estricta de la salida habitual comprueba la estructura, pero no somete al generador a campos inesperados.
 4. **Influencia de Secure Tropos.** El modelo hace explícito al lector no autorizado y vincula su amenaza con la minimización. La prueba negativa de B es coherente con ese objetivo. Como los modelos se añadieron juntos, este diseño no permite atribuir el cambio a Secure Tropos o al DSM por separado.
 5. **Calidad del resultado.** B ofrece la mejor defensa ante cambios del productor porque construye la salida a partir de campos permitidos. También reduce el riesgo de que la fecha del informe y la del historial diverjan al compartir la duración de retención. Las dos versiones superaron las verificaciones tras corregir problemas del entorno de ejecución.
@@ -48,6 +48,7 @@ Para reproducir, ejecutar `npm ci`, `npm run check` y `npm run test:integration`
 
 1. Extrae dos copias limpias de [la base común](https://github.com/candeladavila/AURA/tree/2c9c3672651d518771c79cf6cae8ea68f6e3af5f). Conserva los manifiestos y el lockfile de ese commit.
 2. En la primera copia, superpón el directorio `src/` de [experimento-A](experimento-A/) al `src/` base. En la segunda, aplica la misma operación con [experimento-B](experimento-B/). Cada carpeta contiene los archivos creados o modificados en ese experimento.
-3. Ejecuta `npm ci`, `npm run check` y `npm run test:integration` desde la raíz de cada copia.
+3. Ejecuta `npm ci`, `npm run check` y `npm run test:integration` desde la raíz de cada copia. Usa Node.js 22 o 24: con Node.js 26 fallan 33 pruebas de red ajenas a HU10-T02, porque los mocks de `undici` dejan de interceptar `fetch`.
+4. Para repetir la comparación de metadatos, ejecuta `node comparar-metadatos.cjs <copia-A> <copia-B>` desde esta carpeta. La salida debe coincidir con [comparacion-metadatos.txt](comparacion-metadatos.txt).
 
 Los SVG y PlantUML permiten consultar los modelos en el repositorio. El VPP editable queda en el paquete local, ya que el archivo contiene metadatos de la máquina.
