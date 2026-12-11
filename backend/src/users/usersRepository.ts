@@ -90,9 +90,9 @@ export async function findUserById(db: Queryable, id: string): Promise<User | un
   return row && { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email };
 }
 
-/** Sustituye el hash de la contraseña del usuario. */
-export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string): Promise<void> {
-  await db.query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, passwordHash]);
+/** Sustituye el hash de la contraseña del usuario y anota la fecha de modificación. */
+export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string, now: Date): Promise<void> {
+  await db.query("UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1", [userId, passwordHash, now]);
 }
 
 /** Cierra las sesiones abiertas del usuario en el instante `now`, salvo `keepSessionId`. */

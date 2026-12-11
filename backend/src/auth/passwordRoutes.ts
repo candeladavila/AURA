@@ -31,8 +31,9 @@ export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { po
     },
     async (request, reply) => {
       const { id: sessionId, userId } = request.session!;
-      await updatePasswordHash(pool, userId, await hashPassword(request.body.newPassword));
-      await revokeOtherSessions(pool, userId, sessionId, now());
+      const changedAt = now();
+      await updatePasswordHash(pool, userId, await hashPassword(request.body.newPassword), changedAt);
+      await revokeOtherSessions(pool, userId, sessionId, changedAt);
       return reply.code(204).send();
     },
   );
