@@ -342,3 +342,53 @@ describe("guardar los cambios (HU08-T09)", () => {
     expect(ui.showWarningMessage).not.toHaveBeenCalled();
   });
 });
+
+describe("errores al guardar los cambios (HU08-T09)", () => {
+  const unexpected = "Se ha producido un error inesperado. Inténtalo de nuevo.";
+
+  async function saveWithError(error: unknown, options: Options = {}) {
+    const context = setup({ ...options, updateProfile: async () => { throw error; } });
+    const flow = runEditAccount(context.flowDeps);
+    (await context.next()).choose("Correo electrónico");
+    (await context.next()).type("augusta@example.org");
+    (await context.next()).choose("Guardar cambios");
+    return { ...context, flow };
+  }
+
+  it.each([
+    ["el correo ya existe", new AccountApiError(409, "Ya existe una cuenta con ese correo."), "Ese correo ya pertenece a otra cuenta. Usa otro."],
+    ["el backend rechaza el nombre", new AccountApiError(400, "Los datos de la cuenta no son válidos.", "firstName"), "Revisa el nombre: no es válido."],
+    ["el backend rechaza los apellidos", new AccountApiError(400, "Los datos de la cuenta no son válidos.", "lastName"), "Revisa los apellidos: no son válidos."],
+    ["el backend rechaza el correo", new AccountApiError(400, "Los datos de la cuenta no son válidos.", "email"), "Revisa el correo: no es válido."],
+    ["el backend rechaza otro campo", new AccountApiError(400, "Los datos de la cuenta no son válidos.", "role"), "No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo."],
+    ["el backend rechaza los datos sin decir cuál", new AccountApiError(400, "Los datos de la cuenta no son válidos."), "No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo."],
+    ["no hay conexión", new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."), "No se pudo conectar con el servidor de cuentas."],
+    ["la respuesta no tiene los datos esperados", new AccountApiError(0, "El servidor de cuentas ha devuelto una respuesta no válida."), unexpected],
+    ["hay un error interno", new AccountApiError(500, "El servidor de cuentas ha devuelto un error inesperado."), unexpected],
+    ["hay un error desconocido", new Error(`detalle con ${TOKEN}`), unexpected],
+  ])("si %s, muestra su mensaje y vuelve a la lista con los cambios pendientes", async (_case, error, message) => {
+    const { deps, ui, next, finished, flow } = await saveWithError(error, { warningChoice: "Descartar" });
+
+    const list = await next();
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(ui.showInformationMessage).not.toHaveBeenCalled();
+    expect(list.rows()).toContainEqual(["Correo electrónico", "augusta@example.org (modificado)"]);
+    expect(list.labels()).toContain("Guardar cambios");
+    expect(JSON.stringify(ui.showErrorMessage.mock.calls)).not.toContain(TOKEN);
+
+    list.hide();
+    await finished(flow);
+    expect(deps.logIn).not.toHaveBeenCalled();
+  });
+
+  it("con la sesión caducada, lo indica con Iniciar sesión y cierra el formulario", async () => {
+    const { deps, ui, finished, flow } = await saveWithError(
+      new AccountApiError(401, "La sesión no es válida."), { errorAction: "Iniciar sesión" });
+
+    await finished(flow);
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      "Tu sesión ha caducado. Inicia sesión para modificar tu cuenta.", "Iniciar sesión");
+    expect(deps.logIn).toHaveBeenCalledOnce();
+    expect(ui.showWarningMessage).not.toHaveBeenCalled();
+  });
+});
