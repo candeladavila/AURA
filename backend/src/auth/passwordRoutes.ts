@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { revokeOtherSessions, updatePasswordHash, type Queryable } from "../users/usersRepository";
+import { inTransaction, revokeOtherSessions, updatePasswordHash, type Database } from "../users/usersRepository";
 import { hashPassword } from "./passwords";
 import { requireSession } from "./requireSession";
 
@@ -20,7 +20,7 @@ const changePasswordSchema = {
 } as const;
 
 /** Cambio de contraseña del usuario de la sesión (RF-03, HU08-T06). */
-export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { pool: Queryable; now: () => Date }): void {
+export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { pool: Database; now: () => Date }): void {
   app.put<{ Body: ChangePasswordBody }>(
     "/auth/me/password",
     {
@@ -32,8 +32,12 @@ export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { po
     async (request, reply) => {
       const { id: sessionId, userId } = request.session!;
       const changedAt = now();
-      await updatePasswordHash(pool, userId, await hashPassword(request.body.newPassword), changedAt);
-      await revokeOtherSessions(pool, userId, sessionId, changedAt);
+      const passwordHash = await hashPassword(request.body.newPassword);
+      // La contraseña y las sesiones cambian juntas o no cambia ninguna.
+      await inTransaction(pool, async (client) => {
+        await updatePasswordHash(client, userId, passwordHash, changedAt);
+        await revokeOtherSessions(client, userId, sessionId, changedAt);
+      });
       return reply.code(204).send();
     },
   );

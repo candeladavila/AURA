@@ -1,11 +1,11 @@
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOptions } from "fastify";
 import { registerAuthRoutes } from "./auth/authRoutes";
 import { registerPasswordRoutes } from "./auth/passwordRoutes";
-import type { Queryable } from "./users/usersRepository";
+import type { Database } from "./users/usersRepository";
 
 export interface AppOptions {
   /** Conexión a la base de datos de usuarios. */
-  pool: Queryable;
+  pool: Database;
   /** Reloj inyectable para las pruebas de caducidad. */
   now?: () => Date;
   /** Destino de los logs. Sin él, la API no registra nada. */

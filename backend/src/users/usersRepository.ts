@@ -2,6 +2,25 @@ import type { Pool } from "pg";
 
 export type Queryable = Pick<Pool, "query">;
 
+/** Conexión que además permite abrir transacciones con un cliente propio. */
+export type Database = Queryable & Pick<Pool, "connect">;
+
+/** Ejecuta `work` en una transacción: confirma si termina y deshace si falla. */
+export async function inTransaction<T>(db: Database, work: (client: Queryable) => Promise<T>): Promise<T> {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export interface NewUser {
   firstName: string;
   lastName: string;
