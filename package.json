@@ -70,6 +70,11 @@
         "command": "aura.account.logout",
         "title": "Cerrar sesión",
         "category": "AURA"
+      },
+      {
+        "command": "aura.account.recoverPassword",
+        "title": "Recuperar contraseña",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {

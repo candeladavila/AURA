@@ -21,12 +21,17 @@ async function ask(ui: AccountUi, title: string, fields: { prompt: string; passw
   return values;
 }
 
-/** Muestra el error de la API, o uno genérico sin detalles si es inesperado (RNF-11). */
-async function run(ui: AccountUi, operation: () => Promise<void>): Promise<void> {
+/**
+ * Muestra el error de la API, o uno genérico sin detalles si es inesperado (RNF-11).
+ * Devuelve false si la operación falló.
+ */
+async function run(ui: AccountUi, operation: () => Promise<void>): Promise<boolean> {
   try {
     await operation();
+    return true;
   } catch (error) {
     ui.error(error instanceof AccountApiError ? error.message : "No se pudo completar la operación.");
+    return false;
   }
 }
 
@@ -62,5 +67,38 @@ export async function logOut(session: Session, ui: AccountUi): Promise<void> {
   await run(ui, async () => {
     const closed = await session.logout();
     ui.info(closed === false ? "No hay ninguna sesión abierta." : "Has cerrado sesión.");
+  });
+}
+
+type Recovery = Pick<AccountSession, "requestPasswordReset" | "resetPassword">;
+
+/**
+ * AURA: Recuperar contraseña (RF-04). Pide el código y, sin cerrar el flujo, espera a que el usuario lo pegue
+ * desde su correo. Si cancela y vuelve a empezar, se pide un código nuevo y el anterior deja de valer.
+ */
+export async function recoverPassword(session: Recovery, ui: AccountUi): Promise<void> {
+  const title = "Recuperar contraseña de AURA";
+  const email = await ui.input({ title, prompt: "Correo electrónico" });
+  if (email === undefined) return;
+  const requested = await run(ui, async () => {
+    await session.requestPasswordReset(email);
+    ui.info("Si el correo está registrado, recibirás un código. Pégalo a continuación.");
+  });
+  if (!requested) return;
+  const values = await ask(ui, title, [
+    { prompt: "Código recibido por correo", password: true },
+    { prompt: "Contraseña nueva (entre 12 y 256 caracteres)", password: true },
+    { prompt: "Repite la contraseña nueva", password: true },
+  ]);
+  if (!values) return;
+  const [token = "", newPassword = "", repeated = ""] = values;
+  // La repetición solo se comprueba aquí, como en el diseño de HU08: el backend recibe la contraseña una vez.
+  if (newPassword !== repeated) {
+    ui.error("Las contraseñas no coinciden.");
+    return;
+  }
+  await run(ui, async () => {
+    await session.resetPassword(token, newPassword);
+    ui.info("Contraseña cambiada. Inicia sesión con la contraseña nueva.");
   });
 }
