@@ -21,16 +21,15 @@ Para reproducir, ejecutar `npm ci`, `npm run check` y `npm run test:integration`
 
 | Aspecto | A · Solo texto | B · Modelos de contexto |
 | --- | --- | --- |
-| Implementación | Productor HU03 y generador de informes ejecutables | Productor HU03 y generador de informes ejecutables |
-| Tipos y pruebas unitarias | Pasan los tipos y 413 pruebas en 26 archivos | Pasan los tipos y 417 pruebas en 27 archivos |
-| Pruebas nuevas de HU10-T02 | 2 | 6 |
-| Integración de la extensión | 10 pasan en VS Code 1.95.0 | 10 pasan en VS Code 1.95.0 |
-| Correspondencia y ubicación | Orden, solapamiento, secreto conocido, CRLF, UTF-16 y marcador exacto | Cubre esos mismos aspectos y prueba por separado el empate de precedencia y los marcadores preexistentes |
-| Lista vacía y fecha de recuperación | Comprueba informe vacío y fecha en UTC | Comprueba detecciones vacías y conversión a UTC desde una fecha con desfase horario |
-| Confidencialidad en la ruta habitual | Verifica la forma exacta del informe generado con datos normales | Verifica la forma exacta y añade una entrada negativa con propiedades inesperadas |
-| Proyección de campos | Devuelve el array recibido del productor | Crea una copia explícita del informe, cada detección y su ubicación |
-| Retención | Define 30 días en el generador | Comparte la constante con el historial |
-| Correcciones manuales al código y los tests tras las sesiones | 0 registradas. El registro conserva iteraciones del agente y una comprobación intermedia con errores de tipos. | 0 registradas. El agente ajustó un dato de prueba que no superaba el umbral de entropía. |
+| Funcionalidad implementada | El productor de HU03 anota cada detección y el generador construye el informe | Lo mismo, con la producción de metadatos y su proyección al informe separadas |
+| Código generado y ejecutable | Sí. Pasan los tipos, 413 pruebas en 26 archivos y 10 de integración en VS Code 1.95.0 | Sí. Pasan los tipos, 417 pruebas en 27 archivos y 10 de integración en VS Code 1.95.0 |
+| Generación de pruebas | 2 pruebas nuevas en un archivo | 6 pruebas nuevas en dos archivos: productor e informe por separado |
+| Cobertura de requisitos funcionales | Orden, solapamiento, secreto conocido, CRLF, UTF-16, marcador exacto, informe vacío y fecha en UTC | Lo mismo, más el empate de precedencia, los marcadores preexistentes y la fecha desde una hora con desfase |
+| Cobertura de propiedades de seguridad | Minimización solo en la ruta habitual: igualdad estricta del informe con datos normales | Minimización también ante campos inesperados, en la detección y en `location` |
+| Pruebas de casos negativos y ataques | Ninguna de ataque; solo el caso sin secretos | Una entrada con valor, fragmentos, longitud, huella, fin y contexto ficticios, además del caso sin secretos y el marcador preexistente |
+| Cumplimiento del patrón de seguridad | Cumple la anotación en el punto de enmascarado. No aplica la proyección explícita: devuelve el array del productor | Cumple los dos patrones del DSM |
+| Número de correcciones manuales | 0. El registro conserva iteraciones del agente y una comprobación intermedia con errores de tipos | 0. El agente ajustó un dato de prueba que no superaba el umbral de entropía |
+| Problemas o errores detectados | Conserva campos extra si el productor llega a añadirlos. Define los 30 días de retención aparte del historial | El error ante un tipo de detección desconocido no tiene prueba. Los tests se generaron con BOM |
 
 **Evidencia.** [Resultados de A](experimento-A/resultados.txt) y [resultados de B](experimento-B/resultados.txt). Cada fichero conserva el extracto de la ejecución original en Windows y la salida completa de una revalidación en Linux (Node.js 24, 2026-12-11), con los mismos totales. Las diez pruebas de integración validan la extensión existente. La cobertura específica del informe se comprueba en las pruebas unitarias y de contrato.
 
