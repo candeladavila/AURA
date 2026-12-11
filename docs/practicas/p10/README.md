@@ -8,6 +8,25 @@ HU10-T02 (#72) genera un informe local con lo que ha enmascarado HU03. Por cada 
 
 La regla principal es que el informe nunca incluya el secreto ni pistas sobre él: ni fragmentos, ni longitud, ni huella, ni contexto. Mostrar la alerta al usuario queda fuera de esta tarea.
 
+El informe es un objeto en memoria, no un fichero, y tiene el mismo formato en A y en B. Convertido a JSON, queda así:
+
+```json
+{
+  "requestId": "9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90",
+  "recoverableUntil": "2027-01-01T15:30:00.000Z",
+  "detections": [
+    {
+      "type": "aws-access-key-id",
+      "typeLabel": "ID de clave de acceso de AWS",
+      "location": { "line": 2, "column": 19 },
+      "marker": "<SECRET_9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90_1>"
+    }
+  ]
+}
+```
+
+Si no hay secretos, `detections` es una lista vacía. Cada campo se explica en [la estructura del informe](../../informe-de-detecciones.md).
+
 ## Modelos
 
 | Modelo | Qué cuenta | Fuente |
