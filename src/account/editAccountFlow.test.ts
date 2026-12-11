@@ -154,3 +154,37 @@ describe("abrir el formulario con sesión (HU08-T02)", () => {
     expect(finished).toBe(true);
   });
 });
+
+describe("fallos al cargar los datos (HU08-T02)", () => {
+  const unexpected = "Se ha producido un error inesperado. Inténtalo de nuevo.";
+
+  it("con la sesión caducada, lo indica con Iniciar sesión y no muestra el formulario", async () => {
+    const { deps, flowDeps, ui, shown } = setup({
+      me: async () => { throw new AccountApiError(401, "La sesión no es válida."); },
+      errorAction: "Iniciar sesión",
+    });
+
+    await runEditAccount(flowDeps);
+
+    expect(ui.showErrorMessage).toHaveBeenCalledWith("Tu sesión ha caducado. Inicia sesión para modificar tu cuenta.", "Iniciar sesión");
+    expect(deps.logIn).toHaveBeenCalledOnce();
+    expect(shown).toHaveLength(0);
+  });
+
+  it.each([
+    ["sin conexión", new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."), "No se pudo conectar con el servidor de cuentas."],
+    ["con una respuesta sin los datos esperados", new AccountApiError(0, "El servidor de cuentas ha devuelto una respuesta no válida."), unexpected],
+    ["con un error interno", new AccountApiError(500, "El servidor de cuentas ha devuelto un error inesperado."), unexpected],
+    ["con otro código", new AccountApiError(404, "La ruta no existe."), unexpected],
+    ["con un error desconocido", new Error(`detalle con ${TOKEN}`), unexpected],
+  ])("%s, muestra su mensaje y no muestra el formulario", async (_case, error, message) => {
+    const { deps, flowDeps, ui, shown } = setup({ me: async () => { throw error; } });
+
+    await runEditAccount(flowDeps);
+
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(JSON.stringify(ui.showErrorMessage.mock.calls)).not.toContain(TOKEN);
+    expect(deps.logIn).not.toHaveBeenCalled();
+    expect(shown).toHaveLength(0);
+  });
+});
