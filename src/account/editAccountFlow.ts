@@ -1,6 +1,6 @@
 import type { QuickPickItem } from "vscode";
 import type { QuickPickLike } from "../providers/ui/providerSteps";
-import type { Account } from "./accountClient";
+import { AccountApiError, CONNECTION_FAILED_MESSAGE, type Account } from "./accountClient";
 
 /** Funciones de la interfaz de VS Code que usa el formulario de la cuenta. */
 export interface EditAccountUi {
@@ -18,6 +18,22 @@ export interface EditAccountDeps {
 }
 
 const logInAction = "Iniciar sesión";
+const expiredSession = "Tu sesión ha caducado. Inicia sesión para modificar tu cuenta.";
+const unexpectedError = "Se ha producido un error inesperado. Inténtalo de nuevo.";
+
+/** Sin conexión con el backend: el cliente lo indica con el código 0 y su mensaje fijo. */
+function isConnectionFailure(error: unknown): boolean {
+  return error instanceof AccountApiError && error.status === 0 && error.message === CONNECTION_FAILED_MESSAGE;
+}
+
+/**
+ * Muestra el error de una operación del formulario con un mensaje del catálogo (CU-E02, CU-E11 o CU-E12).
+ * Nunca muestra el texto de un error desconocido, que podría llevar el token.
+ */
+async function reportFailure(deps: EditAccountDeps, error: unknown): Promise<void> {
+  if (error instanceof AccountApiError && error.status === 401) await askToLogIn(deps, expiredSession);
+  else await deps.ui.showErrorMessage(isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError);
+}
 
 /** Datos de la lista, con su valor actual como descripción. */
 function accountItems(account: Account): QuickPickItem[] {
@@ -56,6 +72,12 @@ export async function runEditAccount(deps: EditAccountDeps): Promise<void> {
     await askToLogIn(deps, "Inicia sesión para modificar tu cuenta.");
     return;
   }
-  const account = await deps.ui.withProgress("Cargando tu cuenta…", () => deps.me(token));
+  let account: Account;
+  try {
+    account = await deps.ui.withProgress("Cargando tu cuenta…", () => deps.me(token));
+  } catch (error) {
+    await reportFailure(deps, error);
+    return;
+  }
   await showAccount(deps.ui, account);
 }

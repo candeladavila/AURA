@@ -32,6 +32,9 @@ export interface SessionToken {
   expiresAt: string;
 }
 
+/** Mensaje del error sin conexión con el backend (código 0). */
+export const CONNECTION_FAILED_MESSAGE = "No se pudo conectar con el servidor de cuentas.";
+
 /** Error de la API con el código HTTP (0 si no hubo conexión) y un mensaje apto para mostrar. */
 export class AccountApiError extends Error {
   override readonly name = "AccountApiError";
@@ -100,7 +103,7 @@ export class AccountClient {
       response = await this.transport(request);
     } catch {
       // Nunca se propaga el error original: podría incluir cabeceras con el token.
-      throw new AccountApiError(0, "No se pudo conectar con el servidor de cuentas.");
+      throw new AccountApiError(0, CONNECTION_FAILED_MESSAGE);
     }
     if (response.status < 200 || response.status >= 300) {
       throw new AccountApiError(response.status, backendMessage(response.status, response.body));
