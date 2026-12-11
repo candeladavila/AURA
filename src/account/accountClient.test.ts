@@ -129,3 +129,42 @@ describe("origen y fecha de caducidad (revisión de la #100)", () => {
     });
   });
 });
+
+describe("recuperación de contraseña (HU13-T02, contrato de api-cuentas.md)", () => {
+  const CODE = "codigo-inventado-de-prueba-000000000000000000";
+
+  it("pide el código con un POST JSON a /auth/password-reset/request", async () => {
+    const { client, transport } = clientAnswering(202, {
+      message: "Si el correo está registrado, recibirás un código para restablecer la contraseña.",
+    });
+
+    await expect(client.requestPasswordReset("ada@example.com")).resolves.toBeUndefined();
+    expect(transport).toHaveBeenCalledWith({
+      method: "POST",
+      url: new URL("https://localhost:8443/auth/password-reset/request"),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "ada@example.com" }),
+    });
+  });
+
+  it("fija la contraseña nueva con un POST JSON a /auth/password-reset/confirm", async () => {
+    const { client, transport } = clientAnswering(204, undefined);
+
+    await expect(client.confirmPasswordReset(CODE, PASSWORD)).resolves.toBeUndefined();
+    expect(transport).toHaveBeenCalledWith({
+      method: "POST",
+      url: new URL("https://localhost:8443/auth/password-reset/confirm"),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: CODE, newPassword: PASSWORD }),
+    });
+  });
+
+  it.each([
+    ["El código no es válido o ha caducado.", { message: "El código no es válido o ha caducado." }],
+    ["Los datos de recuperación no son válidos.", { message: "Los datos de recuperación no son válidos.", field: "newPassword" }],
+  ])("muestra el mensaje fijo del backend: %s", async (message, body) => {
+    const { client } = clientAnswering(400, body);
+
+    await expect(client.confirmPasswordReset(CODE, "corta")).rejects.toMatchObject({ status: 400, message });
+  });
+});
