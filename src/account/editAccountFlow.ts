@@ -39,10 +39,33 @@ async function reportFailure(deps: EditAccountDeps, error: unknown): Promise<voi
 
 type Field = keyof AccountChanges;
 
-const fields: { key: Field; label: string }[] = [
-  { key: "firstName", label: "Nombre" },
-  { key: "lastName", label: "Apellidos" },
-  { key: "email", label: "Correo electrónico" },
+/** Longitud en caracteres, no en unidades UTF-16, como la cuenta el backend. */
+const length = (value: string) => [...value].length;
+const isBlank = (value: string) => !/\S/.test(value);
+const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Validación de un texto obligatorio con longitud máxima (CU-V01 a CU-V04). */
+function requiredText(empty: string, tooLong: string) {
+  return (value: string) => isBlank(value) ? empty : length(value) > 100 ? tooLong : undefined;
+}
+
+const fields: { key: Field; label: string; validate: (value: string) => string | undefined }[] = [
+  {
+    key: "firstName",
+    label: "Nombre",
+    validate: requiredText("El nombre no puede estar vacío.", "El nombre no puede tener más de 100 caracteres."),
+  },
+  {
+    key: "lastName",
+    label: "Apellidos",
+    validate: requiredText("Los apellidos no pueden estar vacíos.", "Los apellidos no pueden tener más de 100 caracteres."),
+  },
+  {
+    key: "email",
+    label: "Correo electrónico",
+    validate: (value) => !emailShape.test(value) ? "Escribe un correo electrónico válido."
+      : length(value) > 254 ? "El correo no puede tener más de 254 caracteres." : undefined,
+  },
 ];
 
 const saveAction = "Guardar cambios";
@@ -66,15 +89,16 @@ function chooseFromList(ui: EditAccountUi, account: Account, changes: AccountCha
   return prompt(pick, ui.backButton, () => pick.selectedItems[0]?.label);
 }
 
-/** Pide el valor nuevo de un dato, con su valor actual o el pendiente ya escrito. */
-function askField(ui: EditAccountUi, label: string, value: string) {
+/** Pide el valor nuevo de un dato, con su valor actual o el pendiente ya escrito, y lo valida al escribir. */
+function askField(ui: EditAccountUi, { label, validate }: (typeof fields)[number], value: string) {
   const input = ui.createInputBox();
   input.title = label;
   input.value = value;
   input.password = false;
   input.ignoreFocusOut = true;
   input.buttons = [ui.backButton];
-  return prompt(input, ui.backButton, () => input.value);
+  input.onDidChangeValue((typed) => { input.validationMessage = validate(typed); });
+  return prompt(input, ui.backButton, () => validate(input.value) === undefined ? input.value : undefined);
 }
 
 /** Lista de la cuenta: cada dato se edita en su campo y vuelve a la lista hasta que el usuario la cierra. */
@@ -85,7 +109,7 @@ async function editAccount(ui: EditAccountUi, account: Account): Promise<void> {
     if (chosen === cancelled || chosen === back) return;
     const field = fields.find(({ label }) => label === chosen);
     if (!field) continue;
-    const value = await askField(ui, field.label, changes[field.key] ?? account[field.key]);
+    const value = await askField(ui, field, changes[field.key] ?? account[field.key]);
     if (value === cancelled || value === back) continue;
     if (value === account[field.key]) delete changes[field.key];
     else changes[field.key] = value;
