@@ -301,7 +301,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión** y **AURA: Modificar cuenta** ([`src/account/`](../../src/account/)). **AURA: Modificar cuenta** sigue el [diseño del formulario](../ui/hu08-modificacion-cuenta.md). Por ahora muestra los datos actuales de la cuenta con `GET /auth/me` (HU08-T02); editarlos y guardarlos llega con HU08-T09. Sin sesión, o con la sesión caducada, lo indica con **Iniciar sesión** y no abre el formulario. Un `401` al cargar no borra la sesión local.
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión** y **AURA: Modificar cuenta** ([`src/account/`](../../src/account/)). **AURA: Modificar cuenta** sigue el [diseño del formulario](../ui/hu08-modificacion-cuenta.md). Carga los datos actuales con `GET /auth/me` (HU08-T02), guarda el nombre, los apellidos y el correo con `PATCH /auth/me`, enviando solo los que han cambiado, y cambia la contraseña con `PUT /auth/me/password` (HU08-T09). Cada respuesta de error se muestra con su mensaje del diseño, sin el texto del servidor. Sin sesión, o con la sesión caducada, lo indica con **Iniciar sesión**: al cargar no abre el formulario y al guardar lo cierra. Un `401` no borra la sesión local.
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
