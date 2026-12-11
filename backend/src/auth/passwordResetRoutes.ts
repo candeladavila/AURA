@@ -14,10 +14,13 @@ import {
 } from "../users/usersRepository";
 import { MAX_EMAIL_LENGTH } from "./authRoutes";
 import { hashPassword } from "./passwords";
+import { newPasswordSchema } from "./passwordPolicy";
 import { generateToken, hashToken } from "./tokens";
 
 /** Validez del código de recuperación (contrato de HU13-T01). */
 const CODE_MINUTES = 30;
+/** Límite del código recibido: el real tiene 43 caracteres; esto solo evita cuerpos enormes. */
+const MAX_CODE_LENGTH = 256;
 const REQUESTED = "Si el correo está registrado, recibirás un código para restablecer la contraseña.";
 const INVALID_CODE = "El código no es válido o ha caducado.";
 const INVALID_DATA = "Los datos de recuperación no son válidos.";
@@ -35,7 +38,9 @@ const resetConfirmSchema = {
   body: {
     type: "object",
     required: ["token", "newPassword"],
-    properties: { token: { type: "string" }, newPassword: { type: "string" } },
+    additionalProperties: false,
+    // La política se valida aquí, antes de consultar el código (contrato de HU13-T01).
+    properties: { token: { type: "string", maxLength: MAX_CODE_LENGTH }, newPassword: newPasswordSchema },
   },
 } as const;
 
