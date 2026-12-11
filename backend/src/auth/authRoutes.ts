@@ -71,6 +71,7 @@ const updateProfileSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
+      email: { type: "string" },
     },
   },
 } as const;

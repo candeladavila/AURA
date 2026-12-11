@@ -102,6 +102,7 @@ export async function findUserById(db: Queryable, id: string): Promise<User | un
 export interface ProfileChanges {
   firstName?: string;
   lastName?: string;
+  email?: string;
 }
 
 /** Cambia en una sola sentencia los campos indicados; los que no van se conservan. */
@@ -113,10 +114,11 @@ export async function updateUserProfile(
 ): Promise<User | undefined> {
   const { rows } = await db.query<UserRow>(
     `UPDATE users
-     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name), updated_at = $4
+     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
+         email = COALESCE($4, email), updated_at = $5
      WHERE id = $1
      RETURNING id, first_name, last_name, email`,
-    [id, changes.firstName ?? null, changes.lastName ?? null, now],
+    [id, changes.firstName ?? null, changes.lastName ?? null, changes.email ?? null, now],
   );
   const row = rows[0];
   return row && toUser(row);
