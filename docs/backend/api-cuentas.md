@@ -167,7 +167,7 @@ En las operaciones con cuerpo (`PATCH /auth/me` y `PUT /auth/me/password`), `req
 
 ## Recuperación de contraseña
 
-Contrato de RF-04, acordado en HU13-T01. Las rutas, la migración y el comando de la extensión los implementa HU13-T02, y el envío del correo, HU13-T03. Cómo se envía el correo lo decide el [ADR-013](../adr/013-envio-de-correo.md).
+Contrato de RF-04, acordado en HU13-T01. HU13-T02 implementa las rutas ([`passwordResetRoutes.ts`](../../backend/src/auth/passwordResetRoutes.ts)), la migración y el comando de la extensión, y HU13-T03, el envío del correo. Cómo se envía el correo lo decide el [ADR-013](../adr/013-envio-de-correo.md).
 
 ### Flujo
 
@@ -227,7 +227,7 @@ Fija una contraseña nueva con el código recibido (RF-04). No exige sesión: el
 
 ### Datos de recuperación
 
-HU13-T02 crea la tabla `password_reset_tokens` con una migración nueva, numerada por orden de integración:
+La tabla `password_reset_tokens` se crea con [`002_create_password_reset_tokens.sql`](../../backend/db/migrations/002_create_password_reset_tokens.sql):
 
 | Campo | Tipo | Regla |
 | :--- | :--- | :--- |
@@ -240,7 +240,9 @@ HU13-T02 crea la tabla `password_reset_tokens` con una migración nueva, numerad
 
 ### Interfaz de envío del correo
 
-Las rutas envían el correo a través de esta interfaz, que se pasa a `buildApp`. HU13-T02 la prueba con un envío simulado y HU13-T03 la implementa por SMTP ([ADR-013](../adr/013-envio-de-correo.md)).
+Las rutas envían el correo a través de esta interfaz ([`passwordResetMailer.ts`](../../backend/src/mail/passwordResetMailer.ts)), que se pasa a `buildApp` en la opción `mailer`. HU13-T02 la prueba con un envío simulado y HU13-T03 la implementa por SMTP ([ADR-013](../adr/013-envio-de-correo.md)).
+
+**Sin `mailer`, las dos rutas de recuperación no se registran y responden `404`.** Así el backend nunca escribe el código en un log a falta de servidor de correo (RNF-02).
 
 ```ts
 export interface PasswordResetMail {
@@ -304,7 +306,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión** y **AURA: Recuperar contraseña** ([`src/account/`](../../src/account/)). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
