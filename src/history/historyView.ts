@@ -1,4 +1,4 @@
-import type { HistoryItem } from "./historyItem";
+import { toHistoryItem, type HistoryItem } from "./historyItem";
 import type { ReadHistory } from "./historyReader";
 
 interface Disposable { dispose(): unknown }
@@ -22,6 +22,44 @@ export interface HistoryViewDeps {
   catalog: { listCatalog(): Promise<{ id: string; name: string }[]> };
 }
 
-export function registerHistoryView(_host: HistoryViewHost, _deps: HistoryViewDeps): Disposable[] {
-  return [];
+export const historyViewId = "aura.history";
+
+/** Lee el historial y actualiza las claves de contexto de los estados vacío y de error. */
+async function loadItems(host: HistoryViewHost, deps: HistoryViewDeps): Promise<HistoryItem[]> {
+  try {
+    const [entries, catalog] = await host.withViewProgress(() => Promise.all([deps.readHistory(), deps.catalog.listCatalog()]));
+    const providerNames = new Map(catalog.map(({ id, name }) => [id, name]));
+    const chatTitles = new Map(deps.chats.listChats().map(({ id, title }) => [id, title]));
+    await host.setContext("aura.history.loadError", false);
+    await host.setContext("aura.history.empty", entries.length === 0);
+    return entries.map((entry) => toHistoryItem(entry, {
+      providerName: providerNames.get(entry.pair.providerId) ?? entry.pair.providerId,
+      chatTitle: chatTitles.get(entry.chatId),
+    }));
+  } catch {
+    // El error no se muestra ni se registra: podría contener datos sensibles (RNF-01).
+    await host.setContext("aura.history.empty", false);
+    await host.setContext("aura.history.loadError", true);
+    return [];
+  }
+}
+
+/** Registra la vista del historial (docs/ui/hu11-historial.md) y sus comandos. Devuelve lo que hay que liberar. */
+export function registerHistoryView(host: HistoryViewHost, deps: HistoryViewDeps): Disposable[] {
+  let listeners: Array<() => void> = [];
+  const refresh = () => {
+    for (const listener of [...listeners]) listener();
+  };
+  const treeDataProvider = {
+    onDidChangeTreeData: (listener: () => void) => {
+      listeners.push(listener);
+      return { dispose: () => { listeners = listeners.filter((entry) => entry !== listener); } };
+    },
+    getChildren: (element?: HistoryItem) => (element ? [] : loadItems(host, deps)),
+    getTreeItem: (element: HistoryItem) => host.toTreeItem(element),
+  };
+  return [
+    host.createTreeView(historyViewId, { treeDataProvider }),
+    host.registerCommand("aura.history.refresh", refresh),
+  ];
 }
