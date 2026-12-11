@@ -258,15 +258,28 @@ const checks: Check[] = [
     });
   }],
 
-  ["el comando abre el chat con el selector de modelo, sin preguntar antes por la pareja", async () => {
+  ["el comando abre la vista lateral del chat sin preguntar antes por la pareja", async () => {
+    const extension = vscode.extensions.getExtension<ChatHistory>(extensionId);
+    assert.ok(extension, "no se encuentra la extensión");
+    const history = await extension.activate();
+    const before = history.listChats().length;
+    const commands = await vscode.commands.getCommands(true);
+    const [major = 0, minor = 0] = vscode.version.split(".").map(Number);
+    const viewId = major > 1 || (major === 1 && minor >= 106) ? "aura.chatRight" : "aura.chat";
+    if (viewId === "aura.chat") {
+      assert.equal(extension.packageJSON.contributes.viewsContainers.secondarySidebar, undefined,
+        "la variante antigua no debe declarar la API experimental de la barra secundaria");
+    }
+    assert.ok(commands.includes(`${viewId}.focus`), "no se registró la vista lateral del chat");
     await withTimeout(
       vscode.commands.executeCommand("aura.chat.open"),
       "aura.chat.open no terminó: no debe preguntar por la pareja antes de abrir el chat",
     );
+    await withTimeout(vscode.commands.executeCommand(`${viewId}.focus`), "no se pudo enfocar la vista lateral");
     await pause();
+    assert.ok(history.listChats().length > before, "la vista no cargó una conversación");
     const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((item) => item.label === "AURA Chat");
-    assert.ok(tab, "no se abrió la pestaña del chat");
-    await vscode.window.tabGroups.close(tab);
+    assert.equal(tab, undefined, "el chat no debe ocupar una pestaña del editor");
   }],
 
   ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {
