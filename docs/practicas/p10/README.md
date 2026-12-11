@@ -9,6 +9,8 @@ HU10-T02 (#72) genera un informe local con las detecciones reales del enmascarad
 - [Secure Tropos](diagramas/secure-tropos.svg) · Identifica al desarrollador, al equipo de AURA, al módulo de enmascarado y a un lector no autorizado. Relaciona sus objetivos, las dependencias de metadatos de HU03 y la amenaza de inferencia de secretos.
 - [DSM](diagramas/dsm.svg) · Relaciona el informe y sus metadatos con confidencialidad, correspondencia con HU03, los patrones de proyección explícita y anotación durante el enmascarado, y las pruebas de contrato y retención.
 
+El Secure Tropos está escrito como diagrama de casos de uso, porque el complemento no admite la notación propia de Tropos. Los objetivos son casos de uso con su categoría en el estereotipo. Las dependencias, que en Tropos irían de actor a actor a través de un *dependum*, se expresan como relaciones entre objetivos y actores: el desarrollador depende del SUD para entender qué se enmascaró, y el SUD depende del enmascarado de HU03 para recibir los metadatos. El objetivo "Informar del plazo de recuperación" solo lo exige el equipo y no tiene dependencias ni amenazas asociadas en el modelo.
+
 Patrones de seguridad del DSM:
 
 | Patrón | Objetivo | Ámbito de aplicación |
@@ -20,7 +22,7 @@ El DSM se escribió para esta tarea y nombra elementos de la implementación (`m
 
 Los dos diagramas se importaron individualmente en Visual Paradigm 17 con PlantUML v1.0.0 y quedaron guardados en el proyecto VPP local. La importación conjunta había fallado con `No @enduml found`. El importador individual no aceptó los estereotipos de casos de uso del Secure Tropos original. Para importarlo se trasladaron las categorías a las etiquetas en [la variante compatible](secure-tropos-compatible.puml).
 
-Las [exportaciones originales del complemento](exportaciones-vp/) se conservan. Secure Tropos conserva los cuatro actores, seis casos de uso y nueve relaciones, pero cinco enlaces originalmente dirigidos salen como asociaciones sin flecha. El DSM conserva las 14 clases y las 13 relaciones con sus etiquetas, con cambios de alias, orientación textual de asociaciones no dirigidas y estereotipos en minúsculas. Se usaron como contexto de B los [PlantUML canónicos de Secure Tropos](secure-tropos.puml) y [DSM](dsm.puml), que preservan la notación y las direcciones. Los SVG representan esas fuentes.
+Las [exportaciones originales del complemento](exportaciones-vp/) se conservan. Secure Tropos conserva los cuatro actores, seis casos de uso y nueve relaciones, pero cinco enlaces originalmente dirigidos salen como asociaciones sin flecha. El DSM conserva las 14 clases y las 13 relaciones con sus etiquetas, con cambios de alias, orientación textual de asociaciones no dirigidas y estereotipos en minúsculas. Se usaron como contexto de B los [PlantUML canónicos de Secure Tropos](secure-tropos.puml) y [DSM](dsm.puml) (el fichero que el guion llama `security-dsm.puml`; se mantiene el nombre con el que aparece en el [prompt de B](prompt-B.txt)), que preservan la notación y las direcciones. Los SVG representan esas fuentes.
 
 ## Protocolo y ejecución
 
