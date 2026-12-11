@@ -132,12 +132,12 @@ Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contr
 
 #### Campos de más
 
-Fastify valida los cuerpos con ajv y, por defecto, borra sin avisar los campos que el esquema no declara (`removeAdditional: true`). La configuración de [`app.ts`](../../backend/src/app.ts) hoy solo cambia `coerceTypes`. Así, un campo de más no daría `400`: se descartaría y la operación seguiría.
+Fastify valida los cuerpos con ajv y, por defecto, borra sin avisar los campos que el esquema no declara (`removeAdditional: true`). Así, un campo de más no daría `400`: se descartaría y la operación seguiría.
 
-Para que `PATCH /auth/me` y `PUT /auth/me/password` respondan `400` ante cualquier campo de más, la API desactiva ese borrado en toda la API, con `removeAdditional: false` en la configuración de ajv de `app.ts`, y los esquemas de las dos rutas declaran `additionalProperties: false`. El `400` no lleva `field`, porque el problema no es un campo concreto del contrato.
+Para que las operaciones respondan `400` ante cualquier campo de más, [`app.ts`](../../backend/src/app.ts) desactiva ese borrado en toda la API, con `removeAdditional: false` en la configuración de ajv, y los esquemas de las rutas con cuerpo declaran `additionalProperties: false`. El `400` no lleva `field`, porque el problema no es un campo concreto del contrato.
 
-- Con ese cambio, `POST /auth/register` y `POST /auth/login` también pasan a responder `400` ante un campo de más, en lugar de descartarlo. El cuerpo es el de cada ruta: `{ "message": "Los datos de registro no son válidos." }` y `{ "message": "Los datos de inicio de sesión no son válidos." }`, sin `field`.
-- El cambio de `app.ts` lo hace HU08-T03 ([#147](https://github.com/candeladavila/AURA/issues/147)) al implementar la primera ruta de HU08, con su prueba.
+- `POST /auth/register` y `POST /auth/login` también responden `400` ante un campo de más, en lugar de descartarlo. El cuerpo es el de cada ruta: `{ "message": "Los datos de registro no son válidos." }` y `{ "message": "Los datos de inicio de sesión no son válidos." }`, sin `field`.
+- El cambio de `app.ts` lo hizo HU08-T03 ([#147](https://github.com/candeladavila/AURA/issues/147)) al implementar la primera ruta de HU08. `PUT /auth/me/password` debe declarar también `additionalProperties: false`.
 
 #### Política de contraseñas
 
@@ -153,6 +153,8 @@ No se resuelven en HU08; se revisan en HU13, porque el correo es el canal de rec
 ### Operaciones que exigen sesión activa
 
 `/auth/logout`, `/auth/me` (`GET` y `PATCH`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06) deben usarlo también.
+
+En las operaciones con cuerpo (`PATCH /auth/me`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
 ### Errores comunes
 

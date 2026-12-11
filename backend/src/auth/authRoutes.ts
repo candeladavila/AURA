@@ -6,6 +6,8 @@ import {
   findCredentialsByEmail,
   findUserById,
   revokeSession,
+  updateUserProfile,
+  type ProfileChanges,
   type Queryable,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
@@ -19,6 +21,8 @@ const SESSION_MINUTES = 60;
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
 const NON_BLANK = "\\S";
+/** Nombre o apellidos: las mismas reglas en el registro y en la modificación de la cuenta. */
+const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH } as const;
 
 interface RegisterBody {
   firstName: string;
@@ -36,9 +40,10 @@ const registerSchema = {
   body: {
     type: "object",
     required: ["firstName", "lastName", "email", "password"],
+    additionalProperties: false,
     properties: {
-      firstName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
-      lastName: { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH },
+      firstName: NAME_SCHEMA,
+      lastName: NAME_SCHEMA,
       email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH },
       password: newPasswordSchema,
     },
@@ -49,9 +54,22 @@ const loginSchema = {
   body: {
     type: "object",
     required: ["email", "password"],
+    additionalProperties: false,
     properties: {
       email: { type: "string", maxLength: MAX_EMAIL_LENGTH },
       password: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
+    },
+  },
+} as const;
+
+const updateProfileSchema = {
+  body: {
+    type: "object",
+    minProperties: 1,
+    additionalProperties: false,
+    properties: {
+      firstName: NAME_SCHEMA,
+      lastName: NAME_SCHEMA,
     },
   },
 } as const;
@@ -109,4 +127,18 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     }
     return reply.code(200).send(user);
   });
+
+  app.patch<{ Body: ProfileChanges }>(
+    "/auth/me",
+    {
+      // En onRequest, antes de validar el cuerpo: sin sesión responde 401, no 400.
+      onRequest: requireSession({ pool, now }),
+      schema: updateProfileSchema,
+      config: { invalidMessage: "Los datos de la cuenta no son válidos." },
+    },
+    async (request, reply) => {
+      const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
+      return reply.code(200).send(user);
+    },
+  );
 }

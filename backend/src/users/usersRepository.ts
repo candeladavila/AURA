@@ -35,6 +35,15 @@ export interface User {
   email: string;
 }
 
+type UserRow = { id: string; first_name: string; last_name: string; email: string };
+
+const toUser = (row: UserRow): User => ({
+  id: row.id,
+  firstName: row.first_name,
+  lastName: row.last_name,
+  email: row.email,
+});
+
 /** Ya hay un usuario con ese correo, sin distinguir mayúsculas. */
 export class EmailAlreadyRegisteredError extends Error {
   override readonly name = "EmailAlreadyRegisteredError";
@@ -101,12 +110,35 @@ export async function revokeSession(db: Queryable, sessionId: string, now: Date)
 }
 
 export async function findUserById(db: Queryable, id: string): Promise<User | undefined> {
-  const { rows } = await db.query<{ id: string; first_name: string; last_name: string; email: string }>(
+  const { rows } = await db.query<UserRow>(
     "SELECT id, first_name, last_name, email FROM users WHERE id = $1",
     [id],
   );
   const row = rows[0];
-  return row && { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email };
+  return row && toUser(row);
+}
+
+export interface ProfileChanges {
+  firstName?: string;
+  lastName?: string;
+}
+
+/** Cambia en una sola sentencia los campos indicados; los que no van se conservan. */
+export async function updateUserProfile(
+  db: Queryable,
+  id: string,
+  changes: ProfileChanges,
+  now: Date,
+): Promise<User | undefined> {
+  const { rows } = await db.query<UserRow>(
+    `UPDATE users
+     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name), updated_at = $4
+     WHERE id = $1
+     RETURNING id, first_name, last_name, email`,
+    [id, changes.firstName ?? null, changes.lastName ?? null, now],
+  );
+  const row = rows[0];
+  return row && toUser(row);
 }
 
 /** Sustituye el hash de la contraseña del usuario y anota la fecha de modificación. */
