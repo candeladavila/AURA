@@ -36,7 +36,7 @@ function isConnectionFailure(error: unknown): boolean {
  * Nunca muestra el texto de un error desconocido, que podría llevar el token.
  */
 async function reportFailure(deps: EditAccountDeps, error: unknown): Promise<void> {
-  if (error instanceof AccountApiError && error.status === 401) await askToLogIn(deps, expiredSession);
+  if (isExpiredSession(error)) await askToLogIn(deps, expiredSession);
   else await deps.ui.showErrorMessage(isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError);
 }
 
@@ -82,6 +82,23 @@ async function confirmDiscard(ui: EditAccountUi, changes: AccountChanges): Promi
   return choice === discardAction;
 }
 
+const invalidFieldMessages: Record<string, string> = {
+  firstName: "Revisa el nombre: no es válido.",
+  lastName: "Revisa los apellidos: no son válidos.",
+  email: "Revisa el correo: no es válido.",
+};
+
+/** Mensaje de un fallo al guardar distinto de 401 (CU-E03, CU-E05 a CU-E07, CU-E10 a CU-E12). */
+function saveFailureMessage(error: unknown): string {
+  if (error instanceof AccountApiError && error.status === 409) return "Ese correo ya pertenece a otra cuenta. Usa otro.";
+  if (error instanceof AccountApiError && error.status === 400) {
+    return (error.field && invalidFieldMessages[error.field]) ?? "No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo.";
+  }
+  return isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError;
+}
+
+const isExpiredSession = (error: unknown) => error instanceof AccountApiError && error.status === 401;
+
 /** Datos de la lista, con su valor como descripción y «(modificado)» si tiene un cambio pendiente. */
 function accountItems(account: Account, changes: AccountChanges): QuickPickItem[] {
   const items: QuickPickItem[] = fields.map(({ key, label }) => {
@@ -126,7 +143,16 @@ async function editAccount(deps: EditAccountDeps, token: string, loaded: Account
     }
     if (chosen === saveAction) {
       const pending = changes;
-      account = await ui.withProgress("Guardando los cambios…", () => deps.updateProfile(token, pending));
+      try {
+        account = await ui.withProgress("Guardando los cambios…", () => deps.updateProfile(token, pending));
+      } catch (error) {
+        if (isExpiredSession(error)) {
+          await askToLogIn(deps, expiredSession);
+          return;
+        }
+        void ui.showErrorMessage(saveFailureMessage(error));
+        continue;
+      }
       changes = {};
       void ui.showInformationMessage("Se han guardado los cambios de tu cuenta.");
       continue;
