@@ -210,3 +210,59 @@ describe("editar nombre, apellidos y correo (HU08-T09)", () => {
     await finished(flow);
   });
 });
+
+describe("validar nombre, apellidos y correo al escribir (HU08-T09)", () => {
+  const longEmail = `${"a".repeat(243)}@example.com`;
+
+  it.each([
+    ["Nombre", "", "El nombre no puede estar vacío."],
+    ["Nombre", "   ", "El nombre no puede estar vacío."],
+    ["Nombre", "a".repeat(101), "El nombre no puede tener más de 100 caracteres."],
+    ["Apellidos", "", "Los apellidos no pueden estar vacíos."],
+    ["Apellidos", "\t ", "Los apellidos no pueden estar vacíos."],
+    ["Apellidos", "b".repeat(101), "Los apellidos no pueden tener más de 100 caracteres."],
+    ["Correo electrónico", "", "Escribe un correo electrónico válido."],
+    ["Correo electrónico", "ada", "Escribe un correo electrónico válido."],
+    ["Correo electrónico", "ada@example", "Escribe un correo electrónico válido."],
+    ["Correo electrónico", "ada @example.com", "Escribe un correo electrónico válido."],
+    ["Correo electrónico", longEmail, "El correo no puede tener más de 254 caracteres."],
+  ])("%s con «%s» muestra su error y no se acepta", async (label, value, message) => {
+    const { deps, flowDeps, next, finished } = setup();
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose(label);
+    const field = await next();
+    field.write(value);
+    expect(field.validationMessage).toBe(message);
+    field.type(value);
+    expect(field.visible).toBe(true);
+
+    field.hide();
+    const list = await next();
+    expect(list.labels()).not.toContain("Guardar cambios");
+    list.hide();
+    await finished(flow);
+    expect(deps.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Nombre", "😀".repeat(100)],
+    ["Apellidos", "ñ".repeat(100)],
+    ["Correo electrónico", `${"a".repeat(242)}@example.com`],
+  ])("%s admite el límite exacto contando caracteres, no unidades UTF-16", async (label, value) => {
+    const { flowDeps, next, finished } = setup({ warningChoice: "Descartar" });
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose(label);
+    const field = await next();
+    field.write("");
+    field.write(value);
+    expect(field.validationMessage).toBeUndefined();
+    field.type(value);
+
+    const list = await next();
+    expect(list.rows()).toContainEqual([label, `${value} (modificado)`]);
+    list.hide();
+    await finished(flow);
+  });
+});
