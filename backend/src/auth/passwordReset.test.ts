@@ -172,3 +172,50 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(response !== "sin respuesta" && response.statusCode).toBe(202);
   });
 });
+
+describe("restablecimiento con el código (POST /auth/password-reset/confirm)", () => {
+  const NEW_PASSWORD = "otra-contraseña-inventada";
+
+  async function requestCode(): Promise<string> {
+    await requestReset({ email: "ada@example.com" });
+    return mails.at(-1)!.token;
+  }
+
+  const confirmReset = (payload: unknown) =>
+    app.inject({ method: "POST", url: "/auth/password-reset/confirm", payload: payload as Record<string, unknown> });
+
+  const login = (password: string) =>
+    app.inject({ method: "POST", url: "/auth/login", payload: { email: "ada@example.com", password } });
+
+  const me = (token: string) =>
+    app.inject({ method: "GET", url: "/auth/me", headers: { authorization: `Bearer ${token}` } });
+
+  it("con un código válido fija la contraseña nueva y conserva los datos (C-01)", async () => {
+    const token = await requestCode();
+
+    const response = await confirmReset({ token, newPassword: NEW_PASSWORD });
+
+    expect(response.statusCode).toBe(204);
+    expect(response.body).toBe("");
+    expect((await login(PASSWORD)).statusCode).toBe(401);
+    const session = await login(NEW_PASSWORD);
+    expect(session.statusCode).toBe(200);
+    expect((await me(session.json().token)).json()).toMatchObject({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+    });
+  });
+
+  it("cierra todas las sesiones abiertas y actualiza la fecha de modificación (C-06)", async () => {
+    const sessions = [(await login(PASSWORD)).json().token, (await login(PASSWORD)).json().token];
+    const token = await requestCode();
+    clock = new Date("2026-12-11T10:10:00.000Z");
+
+    await confirmReset({ token, newPassword: NEW_PASSWORD });
+
+    for (const session of sessions) expect((await me(session)).statusCode).toBe(401);
+    const { rows } = await pool.query<{ updated_at: Date }>("SELECT updated_at FROM users");
+    expect(rows[0]!.updated_at).toEqual(clock);
+  });
+});
