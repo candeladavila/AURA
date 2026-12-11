@@ -1,3 +1,4 @@
+import { runClearSensitiveData } from "./clearSensitiveDataFlow";
 import { toHistoryItem, type HistoryItem } from "./historyItem";
 import type { ReadHistory } from "./historyReader";
 
@@ -44,6 +45,12 @@ async function loadItems(host: HistoryViewHost, deps: HistoryViewDeps): Promise<
   }
 }
 
+function isRowWithChat(value: unknown): value is HistoryItem {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Partial<HistoryItem>;
+  return typeof row.chatId === "string" && row.contextValue === "historyEntry";
+}
+
 /** Registra la vista del historial (docs/ui/hu11-historial.md) y sus comandos. Devuelve lo que hay que liberar. */
 export function registerHistoryView(host: HistoryViewHost, deps: HistoryViewDeps): Disposable[] {
   let listeners: Array<() => void> = [];
@@ -61,5 +68,9 @@ export function registerHistoryView(host: HistoryViewHost, deps: HistoryViewDeps
   return [
     host.createTreeView(historyViewId, { treeDataProvider }),
     host.registerCommand("aura.history.refresh", refresh),
+    host.registerCommand("aura.history.clearSensitiveData", async (row?: unknown) => {
+      if (!isRowWithChat(row)) return;
+      await runClearSensitiveData({ chats: deps.chats, ui: host.ui, withProgress: (task) => host.withViewProgress(task) }, row.chatId);
+    }),
   ];
 }
