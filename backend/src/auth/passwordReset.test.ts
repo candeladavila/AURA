@@ -1,3 +1,4 @@
+import { Writable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -129,5 +130,45 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
       ])).rows[0]!.used_at;
     expect(await usedAt(first!.token)).toEqual(clock);
     expect(await usedAt(second!.token)).toBeNull();
+  });
+
+  it("si el envío falla, responde 202 y el log solo registra el tipo de error (R-06)", async () => {
+    let logs = "";
+    let sentToken = "";
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      logStream: new Writable({ write(chunk, _encoding, done) { logs += chunk.toString(); done(); } }),
+      mailer: {
+        async sendPasswordReset(mail) {
+          sentToken = mail.token;
+          throw new Error(`Fallo SMTP al enviar a ${mail.to} el código ${mail.token}`);
+        },
+      },
+    });
+
+    const response = await requestReset({ email: "ada@example.com" });
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual(REQUESTED);
+    expect(logs).toContain("No se pudo enviar el correo de recuperación");
+    expect(logs).not.toContain("ada@example.com");
+    expect(logs).not.toContain(sentToken);
+    expect(logs).not.toContain("Fallo SMTP");
+  });
+
+  it("responde sin esperar a que termine el envío (R-07)", async () => {
+    await app.close();
+    app = buildApp({ pool, now: () => clock, mailer: { sendPasswordReset: () => new Promise<void>(() => {}) } });
+
+    const response = await Promise.race([
+      requestReset({ email: "ada@example.com" }),
+      new Promise<"sin respuesta">((resolve) => setTimeout(() => resolve("sin respuesta"), 1000)),
+    ]);
+
+    expect(response).not.toBe("sin respuesta");
+    expect(response !== "sin respuesta" && response.statusCode).toBe(202);
   });
 });
