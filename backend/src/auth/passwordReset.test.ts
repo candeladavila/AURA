@@ -218,4 +218,41 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
     const { rows } = await pool.query<{ updated_at: Date }>("SELECT updated_at FROM users");
     expect(rows[0]!.updated_at).toEqual(clock);
   });
+
+  const INVALID_CODE = { message: "El código no es válido o ha caducado." };
+
+  it("un código solo vale una vez (C-02)", async () => {
+    const token = await requestCode();
+    await confirmReset({ token, newPassword: NEW_PASSWORD });
+
+    const second = await confirmReset({ token, newPassword: "tercera-contraseña-inventada" });
+
+    expect(second.statusCode).toBe(400);
+    expect(second.json()).toEqual(INVALID_CODE);
+    expect((await login(NEW_PASSWORD)).statusCode).toBe(200);
+    expect((await login("tercera-contraseña-inventada")).statusCode).toBe(401);
+  });
+
+  it("a los 29 minutos el código todavía vale (C-03)", async () => {
+    const token = await requestCode();
+    clock = new Date("2026-12-11T10:29:00.000Z");
+
+    expect((await confirmReset({ token, newPassword: NEW_PASSWORD })).statusCode).toBe(204);
+  });
+
+  it.each([
+    ["caducado", async () => { const token = await requestCode(); clock = new Date("2026-12-11T10:31:00.000Z"); return token; }],
+    ["anulado por una solicitud posterior", async () => { const token = await requestCode(); await requestCode(); return token; }],
+    ["inventado", async () => "codigo-inventado-que-no-existe-en-la-base-de-datos"],
+  ])("rechaza un código %s con 400 y no cambia nada (C-03)", async (_case, codeFor) => {
+    const session = (await login(PASSWORD)).json().token;
+    const token = await codeFor();
+
+    const response = await confirmReset({ token, newPassword: NEW_PASSWORD });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual(INVALID_CODE);
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+    expect((await me(session)).statusCode).toBe(200);
+  });
 });
