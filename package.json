@@ -79,6 +79,13 @@
           "title": "AURA",
           "icon": "resources/aura.svg"
         }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "auraChatContainer",
+          "title": "AURA",
+          "icon": "resources/aura.svg"
+        }
       ]
     },
     "views": {
@@ -86,11 +93,20 @@
         {
           "type": "webview",
           "id": "aura.chat",
-          "name": "Chat"
+          "name": "Chat",
+          "when": "!aura.secondarySidebar"
         },
         {
           "id": "aura.providers",
           "name": "Proveedores de IA"
+        }
+      ],
+      "auraChatContainer": [
+        {
+          "type": "webview",
+          "id": "aura.chatRight",
+          "name": "Chat",
+          "when": "aura.secondarySidebar"
         }
       ]
     },
