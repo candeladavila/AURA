@@ -11,6 +11,8 @@ HU10-T02 (#72) genera un informe local con las detecciones reales del enmascarad
 
 El Secure Tropos está escrito como diagrama de casos de uso, porque el complemento no admite la notación propia de Tropos. Los objetivos son casos de uso con su categoría en el estereotipo. Las dependencias, que en Tropos irían de actor a actor a través de un *dependum*, se expresan como relaciones entre objetivos y actores: el desarrollador depende del SUD para entender qué se enmascaró, y el SUD depende del enmascarado de HU03 para recibir los metadatos. El objetivo "Informar del plazo de recuperación" solo lo exige el equipo y no tiene dependencias ni amenazas asociadas en el modelo.
 
+El enmascarado de HU03 se modela como actor porque es un sistema externo al SUD. Su objetivo, que no aparece en el diagrama, es enmascarar los secretos antes de enviar el prompt.
+
 Patrones de seguridad del DSM:
 
 | Patrón | Objetivo | Ámbito de aplicación |
@@ -20,9 +22,9 @@ Patrones de seguridad del DSM:
 
 El DSM se escribió para esta tarea y nombra elementos de la implementación (`maskRequest`, `location`, `recoverableUntil`). Por eso describe la solución con detalle: "Copia de campos permitidos incluso en location" y "Señuelos ficticios y campos extras en location" son casi literalmente lo que B implementó y probó. Se mantiene sin cambios porque es el contexto que recibió B, y la tabla anterior recoge su lectura genérica.
 
-Los dos diagramas se importaron individualmente en Visual Paradigm 17 con PlantUML v1.0.0 y quedaron guardados en el proyecto VPP local. La importación conjunta había fallado con `No @enduml found`. El importador individual no aceptó los estereotipos de casos de uso del Secure Tropos original. Para importarlo se trasladaron las categorías a las etiquetas en [la variante compatible](secure-tropos-compatible.puml).
+Los dos diagramas se importaron individualmente en Visual Paradigm 17 con PlantUML v1.0.0 y quedaron guardados en el proyecto VPP local. La importación conjunta había fallado con `No @enduml found`. El importador individual no aceptó los estereotipos de casos de uso del Secure Tropos original. Para importarlo se trasladaron las categorías a las etiquetas en [la variante compatible](exportaciones-vp/secure-tropos-compatible.puml). Es el fichero preparado para importar en Visual Paradigm, no una exportación: la exportación correspondiente es [`secure_tropos_compatible.puml`](exportaciones-vp/secure_tropos_compatible.puml), en la misma carpeta.
 
-Las [exportaciones originales del complemento](exportaciones-vp/) se conservan. Secure Tropos conserva los cuatro actores, seis casos de uso y nueve relaciones, pero cinco enlaces originalmente dirigidos salen como asociaciones sin flecha. El DSM conserva las 14 clases y las 13 relaciones con sus etiquetas, con cambios de alias, orientación textual de asociaciones no dirigidas y estereotipos en minúsculas. Se usaron como contexto de B los [PlantUML canónicos de Secure Tropos](secure-tropos.puml) y [DSM](dsm.puml) (el fichero que el guion llama `security-dsm.puml`; se mantiene el nombre con el que aparece en el [prompt de B](prompt-B.txt)), que preservan la notación y las direcciones. Los SVG representan esas fuentes.
+Las exportaciones originales de los dos diagramas se conservan en [`exportaciones-vp/`](exportaciones-vp/). Secure Tropos conserva los cuatro actores, seis casos de uso y nueve relaciones, pero cinco enlaces originalmente dirigidos salen como asociaciones sin flecha. El DSM conserva las 14 clases y las 13 relaciones con sus etiquetas, con cambios de alias, orientación textual de asociaciones no dirigidas y estereotipos en minúsculas. Se usaron como contexto de B los [PlantUML canónicos de Secure Tropos](secure-tropos.puml) y [DSM](dsm.puml) (el fichero que el guion llama `security-dsm.puml`; se mantiene el nombre con el que aparece en el [prompt de B](prompt-B.txt)), que preservan la notación y las direcciones. Los SVG representan esas fuentes.
 
 ## Protocolo y ejecución
 
