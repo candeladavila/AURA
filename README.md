@@ -39,13 +39,13 @@ npm run check
 npm run compile
 ```
 
-Para usar una cuenta, arranca el backend y ejecuta **AURA: Crear cuenta** e **AURA: Iniciar sesión** desde la paleta de comandos ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+Para usar una cuenta, arranca el backend y abre **Crear cuenta** e **Iniciar sesión** desde la sección **Inicio** del contenedor AURA, o utiliza los comandos de la paleta ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
 
 El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
 
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
-Para iniciar una conversación, configura OpenAI en la vista **Proveedores de IA** y ejecuta **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo en el selector que hay debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Por ahora el envío solo admite OpenAI; la vista para recuperar conversaciones anteriores aún no está disponible.
+Para iniciar una conversación, configura un proveedor compatible en la vista **Proveedores de IA** y selecciona **Abrir chat** en **Inicio**, o ejecuta **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo en el selector que hay debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. La vista para recuperar conversaciones anteriores aún no está disponible.
 
 ## Documentación
 
