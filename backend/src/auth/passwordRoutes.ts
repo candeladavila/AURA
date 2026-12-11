@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { findPasswordHashById, inTransaction, revokeOtherSessions, updatePasswordHash, type Database } from "../users/usersRepository";
 import { hashPassword, verifyPassword } from "./passwords";
+import { MAX_PASSWORD_LENGTH, newPasswordSchema } from "./passwordPolicy";
 import { requireSession } from "./requireSession";
 
 interface ChangePasswordBody {
@@ -13,8 +14,8 @@ const changePasswordSchema = {
     type: "object",
     required: ["currentPassword", "newPassword"],
     properties: {
-      currentPassword: { type: "string" },
-      newPassword: { type: "string" },
+      currentPassword: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
+      newPassword: newPasswordSchema,
     },
   },
 } as const;
