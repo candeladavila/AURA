@@ -266,3 +266,50 @@ describe("validar nombre, apellidos y correo al escribir (HU08-T09)", () => {
     await finished(flow);
   });
 });
+
+describe("cerrar la lista con cambios pendientes (HU08-T09)", () => {
+  const question = "Tienes cambios sin guardar. ¿Quieres descartarlos?";
+
+  async function withPendingChange(options: Options) {
+    const context = setup(options);
+    const flow = runEditAccount(context.flowDeps);
+    (await context.next()).choose("Nombre");
+    (await context.next()).type("Augusta");
+    return { ...context, flow };
+  }
+
+  it("sin cambios, cierra el formulario sin preguntar", async () => {
+    const { ui, flowDeps, next, finished } = setup();
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).hide();
+    await finished(flow);
+    expect(ui.showWarningMessage).not.toHaveBeenCalled();
+  });
+
+  it("con Descartar, cierra el formulario sin guardar", async () => {
+    const { deps, ui, next, finished, flow } = await withPendingChange({ warningChoice: "Descartar" });
+
+    (await next()).hide();
+    await finished(flow);
+    expect(ui.showWarningMessage).toHaveBeenCalledExactlyOnceWith(question, { modal: true }, "Descartar", "Seguir editando");
+    expect(deps.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Seguir editando", "Seguir editando"],
+    ["Cancelar del diálogo", undefined],
+  ])("con %s, vuelve a la lista con los cambios", async (_case, choice) => {
+    const { ui, next, finished, flow } = await withPendingChange(choice === undefined ? {} : { warningChoice: choice });
+
+    (await next()).hide();
+    const list = await next();
+    expect(ui.showWarningMessage).toHaveBeenCalledOnce();
+    expect(list.rows()).toContainEqual(["Nombre", "Augusta (modificado)"]);
+    expect(list.labels()).toContain("Guardar cambios");
+
+    ui.showWarningMessage.mockResolvedValueOnce("Descartar");
+    list.hide();
+    await finished(flow);
+  });
+});
