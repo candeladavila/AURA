@@ -14,6 +14,16 @@ import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
+import type { ReadHistory } from "./history/historyReader";
+import { registerHistoryView } from "./history/historyView";
+import { createHistoryViewHost } from "./history/vscodeHost";
+
+/**
+ * Lectura del historial de peticiones que usa su vista (HU11-T03). Hasta que HU11-T02 conecte el
+ * almacén en SQLite no hay nada que leer, así que la vista muestra su estado vacío. HU11-T02 solo
+ * tiene que sustituir esta función por `readerFor(almacén, …)` de `history/historyReader.ts`.
+ */
+const readRequestHistory: ReadHistory = async () => [];
 
 const cleanupIntervalMs = 60 * 60 * 1000;
 /** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
@@ -79,6 +89,11 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), {
         service, checkableProviders,
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
+      }));
+      context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
+        readHistory: readRequestHistory,
+        chats: history,
+        catalog: service,
       }));
       const selections = new ChatSelections(context.globalState);
       // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.
