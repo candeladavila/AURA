@@ -1,4 +1,4 @@
-import type { QuickInputButton, QuickPickItem } from "vscode";
+import type { QuickInputButton, QuickPickItem, QuickPickItemKind } from "vscode";
 import { back, cancelled, prompt, type InputBoxLike, type QuickPickLike } from "../providers/ui/providerSteps";
 import { AccountApiError, CONNECTION_FAILED_MESSAGE, type Account, type AccountChanges } from "./accountClient";
 
@@ -72,6 +72,9 @@ const fields: { key: Field; label: string; validate: (value: string) => string |
 ];
 
 const saveAction = "Guardar cambios";
+const passwordAction = "Cambiar contraseña…";
+/** Valor de `QuickPickItemKind.Separator`; el enum de VS Code no existe fuera del editor. */
+const separator = -1 as QuickPickItemKind;
 const discardAction = "Descartar";
 
 /** CU-C01: pregunta si se descartan los cambios pendientes. El «Cancelar» del diálogo sigue editando. */
@@ -105,6 +108,7 @@ function accountItems(account: Account, changes: AccountChanges): QuickPickItem[
     const value = changes[key];
     return { label, description: value === undefined ? account[key] : `${value} (modificado)` };
   });
+  items.push({ label: "", kind: separator }, { label: passwordAction });
   if (Object.keys(changes).length > 0) items.push({ label: saveAction });
   return items;
 }
@@ -128,6 +132,58 @@ function askField(ui: EditAccountUi, { label, validate }: (typeof fields)[number
   input.buttons = [ui.backButton];
   input.onDidChangeValue((typed) => { input.validationMessage = validate(typed); });
   return prompt(input, ui.backButton, () => validate(input.value) === undefined ? input.value : undefined);
+}
+
+const passwordSteps: { prompt: string; validate: (value: string, previous: string[]) => string | undefined }[] = [
+  {
+    prompt: "Contraseña actual",
+    validate: (value) => value === "" ? "Escribe tu contraseña actual."
+      : length(value) > 256 ? "La contraseña actual no puede tener más de 256 caracteres." : undefined,
+  },
+  {
+    prompt: "Contraseña nueva (entre 12 y 256 caracteres)",
+    validate: (value) => length(value) < 12 || length(value) > 256 ? "La contraseña nueva debe tener entre 12 y 256 caracteres." : undefined,
+  },
+  {
+    prompt: "Repite la contraseña nueva",
+    validate: (value, previous) => value !== previous[1] ? "Las contraseñas no coinciden." : undefined,
+  },
+];
+
+/** Un paso de la contraseña: campo oculto, siempre vacío, validado al escribir. */
+function askPasswordStep(ui: EditAccountUi, index: number, previous: string[]) {
+  const { prompt: text, validate } = passwordSteps[index]!;
+  const input = ui.createInputBox();
+  input.title = "Cambiar contraseña";
+  input.step = index + 1;
+  input.totalSteps = passwordSteps.length;
+  input.prompt = text;
+  input.password = true;
+  input.value = "";
+  input.ignoreFocusOut = true;
+  input.buttons = index > 0 ? [ui.backButton] : [];
+  input.onDidChangeValue((typed) => { input.validationMessage = validate(typed, previous); });
+  return prompt(input, ui.backButton, () => validate(input.value, previous) === undefined ? input.value : undefined);
+}
+
+/**
+ * Recorre los pasos de la contraseña desde `start`. Atrás vuelve al paso anterior, vacío.
+ * Devuelve la actual y la nueva, o cancelled si el usuario pulsa Esc.
+ */
+async function askPasswords(ui: EditAccountUi, start = 0): Promise<{ current: string; next: string } | typeof cancelled> {
+  const values: string[] = [];
+  let index = start;
+  while (index < passwordSteps.length) {
+    const value = await askPasswordStep(ui, index, values);
+    if (value === cancelled) return cancelled;
+    if (value === back) {
+      index--;
+      continue;
+    }
+    values[index] = value;
+    index++;
+  }
+  return { current: values[0]!, next: values[1]! };
 }
 
 /** Lista de la cuenta: cada dato se edita en su campo y vuelve a la lista hasta que el usuario la cierra. */
@@ -155,6 +211,10 @@ async function editAccount(deps: EditAccountDeps, token: string, loaded: Account
       }
       changes = {};
       void ui.showInformationMessage("Se han guardado los cambios de tu cuenta.");
+      continue;
+    }
+    if (chosen === passwordAction) {
+      await askPasswords(ui);
       continue;
     }
     const field = fields.find(({ label }) => label === chosen);

@@ -132,6 +132,8 @@ describe("abrir el formulario con sesión (HU08-T02)", () => {
       ["Nombre", "Ada"],
       ["Apellidos", "Lovelace"],
       ["Correo electrónico", "ada@example.com"],
+      ["", undefined],
+      ["Cambiar contraseña…", undefined],
     ]);
     pick.hide();
     await flow;
