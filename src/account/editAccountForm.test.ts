@@ -521,3 +521,134 @@ describe("pasos para cambiar la contraseña (HU08-T09)", () => {
     expect(deps.changePassword).not.toHaveBeenCalled();
   });
 });
+
+describe("cambiar la contraseña (HU08-T09)", () => {
+  const unexpected = "Se ha producido un error inesperado. Inténtalo de nuevo.";
+
+  /** Abre los pasos con un cambio pendiente en el nombre y los completa. */
+  async function changePassword(options: Options = {}) {
+    const context = setup(options);
+    const flow = runEditAccount(context.flowDeps);
+    (await context.next()).choose("Nombre");
+    (await context.next()).type("Augusta");
+    (await context.next()).choose("Cambiar contraseña…");
+    await completeSteps(context.next, 1);
+    return { ...context, flow };
+  }
+
+  async function completeSteps(next: () => Promise<FakeInput>, from: number) {
+    const values = [CURRENT_PASSWORD, NEW_PASSWORD, NEW_PASSWORD];
+    for (let step = from; step <= 3; step++) {
+      const input = await next();
+      expect(input).toMatchObject({ step, value: "" });
+      input.type(values[step - 1]!);
+    }
+  }
+
+  it("envía la actual y la nueva, lo confirma y vuelve a la lista con los cambios pendientes", async () => {
+    const { deps, ui, next, finished, flow } = await changePassword({ warningChoice: "Descartar" });
+
+    const list = await next();
+    expect(ui.withProgress).toHaveBeenCalledWith("Cambiando la contraseña…", expect.any(Function));
+    expect(deps.changePassword).toHaveBeenCalledExactlyOnceWith(TOKEN, CURRENT_PASSWORD, NEW_PASSWORD);
+    expect(ui.showInformationMessage).toHaveBeenCalledExactlyOnceWith("Se ha cambiado la contraseña. Se han cerrado tus otras sesiones.");
+    expect(list.rows()).toContainEqual(["Nombre", "Augusta (modificado)"]);
+    expect(deps.updateProfile).not.toHaveBeenCalled();
+    list.hide();
+    await finished(flow);
+  });
+
+  it.each([
+    ["la contraseña actual no es correcta", new AccountApiError(403, "La contraseña actual no es correcta."), "La contraseña actual no es correcta.", 1],
+    ["el backend rechaza la contraseña actual", new AccountApiError(400, "Los datos de la cuenta no son válidos.", "currentPassword"), "Revisa la contraseña actual: no es válida.", 1],
+    ["el backend rechaza la contraseña nueva", new AccountApiError(400, "Los datos de la cuenta no son válidos.", "newPassword"), "Revisa la contraseña nueva: debe tener entre 12 y 256 caracteres.", 2],
+  ])("si %s, muestra su mensaje y vuelve a su paso vacío", async (_case, error, message, step) => {
+    let attempts = 0;
+    const { deps, ui, next, finished, flow } = await changePassword({
+      warningChoice: "Descartar",
+      changePassword: async () => { if (attempts++ === 0) throw error; },
+    });
+
+    await completeSteps(next, step);
+    const list = await next();
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(deps.changePassword).toHaveBeenCalledTimes(2);
+    expect(deps.changePassword).toHaveBeenLastCalledWith(TOKEN, CURRENT_PASSWORD, NEW_PASSWORD);
+    expect(ui.showInformationMessage).toHaveBeenCalledExactlyOnceWith("Se ha cambiado la contraseña. Se han cerrado tus otras sesiones.");
+    list.hide();
+    await finished(flow);
+  });
+
+  it.each([
+    ["no hay conexión", new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."), "No se pudo conectar con el servidor de cuentas."],
+    ["el backend rechaza los datos sin decir cuál", new AccountApiError(400, "Los datos de la cuenta no son válidos."), unexpected],
+    ["hay un error interno", new AccountApiError(500, "El servidor de cuentas ha devuelto un error inesperado."), unexpected],
+    ["hay un error desconocido", new Error(`detalle con ${TOKEN} y ${NEW_PASSWORD}`), unexpected],
+  ])("si %s, muestra su mensaje y vuelve a la lista con los cambios pendientes", async (_case, error, message) => {
+    const { ui, next, finished, flow } = await changePassword({
+      warningChoice: "Descartar",
+      changePassword: async () => { throw error; },
+    });
+
+    const list = await next();
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(ui.showInformationMessage).not.toHaveBeenCalled();
+    expect(list.rows()).toContainEqual(["Nombre", "Augusta (modificado)"]);
+    list.hide();
+    await finished(flow);
+  });
+
+  it("con la sesión caducada, lo indica con Iniciar sesión y cierra el formulario", async () => {
+    const { deps, ui, finished, flow } = await changePassword({
+      errorAction: "Iniciar sesión",
+      changePassword: async () => { throw new AccountApiError(401, "La sesión no es válida."); },
+    });
+
+    await finished(flow);
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      "Tu sesión ha caducado. Inicia sesión para modificar tu cuenta.", "Iniciar sesión");
+    expect(deps.logIn).toHaveBeenCalledOnce();
+    expect(ui.showWarningMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("las contraseñas y el token no salen del formulario (HU08-T09, RNF-01, RNF-02)", () => {
+  it.each([
+    ["con éxito", async () => undefined],
+    ["con la contraseña actual incorrecta", async () => { throw new AccountApiError(403, "La contraseña actual no es correcta."); }],
+    ["con un error que repite los datos", async () => { throw new Error(`${TOKEN} ${CURRENT_PASSWORD} ${NEW_PASSWORD}`); }],
+  ])("%s, ningún mensaje ni registro las incluye y ningún campo se rellena con ellas", async (_case, changePassword) => {
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined));
+    const shownInputs: FakeInput[] = [];
+    const { ui, flowDeps, next, finished } = setup({ changePassword, warningChoice: "Descartar" });
+    const flow = runEditAccount(flowDeps);
+    const take = async () => { const input = await next(); shownInputs.push(input); return input; };
+
+    (await take()).choose("Cambiar contraseña…");
+    (await take()).type(CURRENT_PASSWORD);
+    (await take()).type(NEW_PASSWORD);
+    (await take()).type(NEW_PASSWORD);
+    let input = await take();
+    while (input.kind === "inputBox") {
+      input.hide();
+      input = await take();
+    }
+    input.hide();
+    await finished(flow);
+
+    const calls = JSON.stringify([
+      ui.showErrorMessage.mock.calls, ui.showInformationMessage.mock.calls,
+      ui.showWarningMessage.mock.calls, ui.withProgress.mock.calls,
+      ...logs.map((spy) => spy.mock.calls),
+    ]);
+    for (const secret of [TOKEN, CURRENT_PASSWORD, NEW_PASSWORD]) expect(calls).not.toContain(secret);
+    for (const spy of logs) expect(spy).not.toHaveBeenCalled();
+    const passwordInputs = shownInputs.filter((shown) => shown.password);
+    expect(passwordInputs.length).toBeGreaterThanOrEqual(3);
+    for (const shown of [...shownInputs]) {
+      expect([shown.title, shown.prompt, shown.placeholder, ...shown.items.map((item) => `${item.label} ${item.description}`)].join(" "))
+        .not.toMatch(new RegExp(`${CURRENT_PASSWORD}|${NEW_PASSWORD}`));
+    }
+    for (const spy of logs) spy.mockRestore();
+  });
+});
