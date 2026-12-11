@@ -123,7 +123,7 @@ Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contr
 | `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` |
 | `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` |
 
-- Primero se comprueba la sesión (`401`), después se valida el cuerpo (`400`), luego la contraseña actual (`403`) y, al final, se guarda. `requireSession` va en `onRequest`, para que una petición sin sesión responda `401` aunque su cuerpo no sea válido.
+- Primero se comprueba la sesión (`401`), después se valida el cuerpo (`400`), luego la contraseña actual (`403`) y, al final, se guarda. `requireSession` va en `onRequest`, como se explica en [Operaciones que exigen sesión activa](#operaciones-que-exigen-sesión-activa).
 - La contraseña nueva se guarda como hash argon2id. Puede ser igual que la actual: la política no lo comprueba.
 - En la misma transacción se cierran las demás sesiones abiertas del usuario (sin `revoked_at` y sin caducar): se rellena su `revoked_at` con la hora del cambio. Las que ya estaban cerradas conservan su fecha de cierre, y la sesión de la petición sigue activa. Si algo falla, no cambia ni la contraseña ni las sesiones.
 - Al guardar se actualiza `users.updated_at`.
@@ -137,7 +137,7 @@ Fastify valida los cuerpos con ajv y, por defecto, borra sin avisar los campos q
 Para que las operaciones respondan `400` ante cualquier campo de más, [`app.ts`](../../backend/src/app.ts) desactiva ese borrado en toda la API, con `removeAdditional: false` en la configuración de ajv, y los esquemas de las rutas con cuerpo declaran `additionalProperties: false`. El `400` no lleva `field`, porque el problema no es un campo concreto del contrato.
 
 - `POST /auth/register` y `POST /auth/login` también responden `400` ante un campo de más, en lugar de descartarlo. El cuerpo es el de cada ruta: `{ "message": "Los datos de registro no son válidos." }` y `{ "message": "Los datos de inicio de sesión no son válidos." }`, sin `field`.
-- El cambio de `app.ts` lo hizo HU08-T03 ([#147](https://github.com/candeladavila/AURA/issues/147)) al implementar la primera ruta de HU08. `PUT /auth/me/password` debe declarar también `additionalProperties: false`.
+- El cambio de `app.ts` lo hizo HU08-T03 ([#147](https://github.com/candeladavila/AURA/issues/147)) al implementar la primera ruta de HU08. `PUT /auth/me/password` (HU08-T07) también declara `additionalProperties: false`.
 
 #### Política de contraseñas
 
@@ -154,7 +154,7 @@ No se resuelven en HU08; se revisan en HU13, porque el correo es el canal de rec
 
 `/auth/logout`, `/auth/me` (`GET` y `PATCH`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06) deben usarlo también.
 
-En las operaciones con cuerpo (`PATCH /auth/me`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
+En las operaciones con cuerpo (`PATCH /auth/me` y `PUT /auth/me/password`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
 ### Errores comunes
 
