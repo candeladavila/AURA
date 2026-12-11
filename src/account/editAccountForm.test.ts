@@ -1,0 +1,212 @@
+import type { QuickInputButton, QuickPickItem } from "vscode";
+import { describe, expect, it, vi } from "vitest";
+import { AccountApiError, type Account, type AccountChanges } from "./accountClient";
+import { runEditAccount, type EditAccountDeps } from "./editAccountFlow";
+
+// Datos inventados: ni el token ni las contraseñas corresponden a una cuenta real.
+const TOKEN = "token-inventado-de-prueba-0000000000000000000";
+const CURRENT_PASSWORD = "contraseña-inventada-segura";
+const NEW_PASSWORD = "otra-contraseña-inventada";
+const ACCOUNT: Account = { id: "11111111-1111-1111-1111-111111111111", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" };
+const backButton: QuickInputButton = { iconPath: { id: "arrow-left" } as QuickInputButton["iconPath"], tooltip: "Atrás" };
+
+type Listener<T> = (value: T) => void;
+
+class Emitter<T> {
+  private listeners: Listener<T>[] = [];
+  readonly event = (listener: Listener<T>) => {
+    this.listeners.push(listener);
+    return { dispose: () => { this.listeners = this.listeners.filter((entry) => entry !== listener); } };
+  };
+  fire(value: T): void {
+    for (const listener of [...this.listeners]) listener(value);
+  }
+}
+
+/** Doble de los componentes QuickPick e InputBox de VS Code. */
+class FakeInput {
+  title: string | undefined;
+  step: number | undefined;
+  totalSteps: number | undefined;
+  placeholder: string | undefined;
+  prompt: string | undefined;
+  buttons: readonly QuickInputButton[] = [];
+  ignoreFocusOut = false;
+  items: readonly QuickPickItem[] = [];
+  selectedItems: readonly QuickPickItem[] = [];
+  activeItems: readonly QuickPickItem[] = [];
+  canSelectMany = false;
+  value = "";
+  password = false;
+  validationMessage: string | undefined;
+  visible = false;
+
+  private readonly accepted = new Emitter<void>();
+  private readonly hidden = new Emitter<void>();
+  private readonly triggered = new Emitter<QuickInputButton>();
+  private readonly changed = new Emitter<string>();
+  readonly onDidAccept = this.accepted.event;
+  readonly onDidHide = this.hidden.event;
+  readonly onDidTriggerButton = this.triggered.event;
+  readonly onDidChangeValue = this.changed.event;
+
+  constructor(readonly kind: "quickPick" | "inputBox", private readonly onShow: (input: FakeInput) => void) {}
+
+  show(): void { this.visible = true; this.onShow(this); }
+  hide(): void { if (!this.visible) return; this.visible = false; this.hidden.fire(); }
+  dispose(): void { this.visible = false; }
+
+  /** Simula que el usuario elige un elemento por su etiqueta. */
+  choose(label: string): void {
+    const chosen = this.items.filter((item) => item.label === label);
+    expect(chosen, `no hay ningún elemento «${label}»`).toHaveLength(1);
+    this.selectedItems = chosen;
+    this.activeItems = chosen;
+    this.accepted.fire();
+  }
+
+  /** Simula que el usuario escribe un valor, sin aceptarlo. */
+  write(value: string): void {
+    this.value = value;
+    this.changed.fire(value);
+  }
+
+  /** Simula que el usuario escribe un valor y acepta. */
+  type(value: string): void {
+    this.write(value);
+    this.accepted.fire();
+  }
+
+  back(): void { this.triggered.fire(backButton); }
+
+  /** Etiqueta y descripción de cada elemento, como las ve el usuario. */
+  rows(): [string, string | undefined][] {
+    return this.items.filter((item) => item.label !== "").map((item) => [item.label, item.description]);
+  }
+
+  labels(): string[] {
+    return this.rows().map(([label]) => label);
+  }
+}
+
+interface Options {
+  updateProfile?: (token: string, changes: AccountChanges) => Promise<Account>;
+  changePassword?: (token: string, current: string, next: string) => Promise<void>;
+  warningChoice?: string;
+  errorAction?: string;
+}
+
+function setup(options: Options = {}) {
+  const shown: FakeInput[] = [];
+  let consumed = 0;
+  const ui = {
+    createQuickPick: () => new FakeInput("quickPick", (input) => shown.push(input)),
+    createInputBox: () => new FakeInput("inputBox", (input) => shown.push(input)),
+    backButton,
+    showInformationMessage: vi.fn(async (_message: string) => undefined),
+    showErrorMessage: vi.fn(async (_message: string, ..._actions: string[]) => options.errorAction),
+    showWarningMessage: vi.fn(async (_message: string, _options: { modal: boolean }, ..._items: string[]) => options.warningChoice),
+    withProgress: vi.fn(<T>(_title: string, task: () => Promise<T>) => task()),
+  };
+  const deps = {
+    currentToken: vi.fn(async () => TOKEN),
+    me: vi.fn(async () => ACCOUNT),
+    updateProfile: vi.fn(options.updateProfile ?? (async (_token: string, changes: AccountChanges) => ({ ...ACCOUNT, ...changes }))),
+    changePassword: vi.fn(options.changePassword ?? (async () => undefined)),
+    logIn: vi.fn(),
+    ui,
+  };
+
+  /** Espera a que el formulario muestre el siguiente componente. */
+  async function next(): Promise<FakeInput> {
+    for (let attempt = 0; attempt < 50 && shown.length <= consumed; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(shown.length, "el formulario no ha mostrado el siguiente paso").toBeGreaterThan(consumed);
+    return shown[consumed++]!;
+  }
+
+  /** Comprueba que el formulario ha terminado sin mostrar nada más. */
+  async function finished(flow: Promise<void>): Promise<void> {
+    await flow;
+    expect(shown.length, "el formulario ha mostrado un paso de más").toBe(consumed);
+  }
+
+  return { deps, flowDeps: deps as unknown as EditAccountDeps, ui, next, finished };
+}
+
+describe("editar nombre, apellidos y correo (HU08-T09)", () => {
+  it("abre el campo con el valor actual y botón Atrás, y marca el dato cambiado", async () => {
+    const { flowDeps, next, finished } = setup({ warningChoice: "Descartar" });
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose("Apellidos");
+    const field = await next();
+    expect(field.kind).toBe("inputBox");
+    expect(field.title).toBe("Apellidos");
+    expect(field.value).toBe("Lovelace");
+    expect(field.password).toBe(false);
+    expect(field.buttons).toContain(backButton);
+    field.type("Byron");
+
+    const list = await next();
+    expect(list.rows()).toContainEqual(["Apellidos", "Byron (modificado)"]);
+    expect(list.labels()).toContain("Guardar cambios");
+    list.hide();
+    await finished(flow);
+  });
+
+  it("deja de marcar un dato que vuelve a su valor original", async () => {
+    const { flowDeps, next, finished } = setup();
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose("Apellidos");
+    (await next()).type("Byron");
+    (await next()).choose("Apellidos");
+    const field = await next();
+    expect(field.value).toBe("Byron");
+    field.type("Lovelace");
+
+    const list = await next();
+    expect(list.rows()).toContainEqual(["Apellidos", "Lovelace"]);
+    expect(list.labels()).not.toContain("Guardar cambios");
+    list.hide();
+    await finished(flow);
+  });
+
+  it.each(["Atrás", "Esc"])("con %s vuelve a la lista sin cambiar el dato", async (how) => {
+    const { flowDeps, next, finished } = setup();
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose("Nombre");
+    const field = await next();
+    field.write("Augusta");
+    if (how === "Atrás") field.back();
+    else field.hide();
+
+    const list = await next();
+    expect(list.rows()).toContainEqual(["Nombre", "Ada"]);
+    expect(list.labels()).not.toContain("Guardar cambios");
+    list.hide();
+    await finished(flow);
+  });
+
+  it("guarda varios cambios pendientes a la vez en la lista", async () => {
+    const { flowDeps, next, finished } = setup({ warningChoice: "Descartar" });
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose("Nombre");
+    (await next()).type("Augusta");
+    (await next()).choose("Correo electrónico");
+    (await next()).type("Ada@Example.com");
+
+    const list = await next();
+    expect(list.rows()).toEqual(expect.arrayContaining([
+      ["Nombre", "Augusta (modificado)"],
+      ["Apellidos", "Lovelace"],
+      ["Correo electrónico", "Ada@Example.com (modificado)"],
+    ]));
+    list.hide();
+    await finished(flow);
+  });
+});
