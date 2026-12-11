@@ -107,3 +107,50 @@ describe("abrir el formulario sin sesión (HU08-T02)", () => {
     expect(deps.logIn).toHaveBeenCalledOnce();
   });
 });
+
+describe("abrir el formulario con sesión (HU08-T02)", () => {
+  it("carga los datos con el token de la sesión mientras muestra el progreso", async () => {
+    const { deps, flowDeps, ui, list } = setup();
+
+    const flow = runEditAccount(flowDeps);
+    const pick = await list();
+
+    expect(ui.withProgress).toHaveBeenCalledWith("Cargando tu cuenta…", expect.any(Function));
+    expect(deps.me).toHaveBeenCalledWith(TOKEN);
+    pick.hide();
+    await flow;
+  });
+
+  it("muestra el nombre, los apellidos y el correo actuales en la lista", async () => {
+    const { flowDeps, list } = setup();
+
+    const flow = runEditAccount(flowDeps);
+    const pick = await list();
+
+    expect(pick.title).toBe("Modificar cuenta de AURA");
+    expect(pick.rows()).toEqual([
+      ["Nombre", "Ada"],
+      ["Apellidos", "Lovelace"],
+      ["Correo electrónico", "ada@example.com"],
+    ]);
+    pick.hide();
+    await flow;
+  });
+
+  it("deja la lista abierta al elegir un dato y termina al cerrarla", async () => {
+    const { flowDeps, shown, list } = setup();
+    let finished = false;
+
+    const flow = runEditAccount(flowDeps).then(() => { finished = true; });
+    const pick = await list();
+    pick.choose("Apellidos");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(pick.visible).toBe(true);
+    expect(shown).toHaveLength(1);
+    expect(finished).toBe(false);
+    pick.hide();
+    await flow;
+    expect(finished).toBe(true);
+  });
+});
