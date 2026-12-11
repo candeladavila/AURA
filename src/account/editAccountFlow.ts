@@ -32,13 +32,20 @@ function isConnectionFailure(error: unknown): boolean {
   return error instanceof AccountApiError && error.status === 0 && error.message === CONNECTION_FAILED_MESSAGE;
 }
 
+const isExpiredSession = (error: unknown) => error instanceof AccountApiError && error.status === 401;
+
 /**
- * Muestra el error de una operación del formulario con un mensaje del catálogo (CU-E02, CU-E11 o CU-E12).
- * Nunca muestra el texto de un error desconocido, que podría llevar el token.
+ * Mensaje de un error sin mensaje propio: CU-E11 sin conexión y CU-E12 en cualquier otro caso.
+ * Nunca muestra el texto de un error desconocido, que podría llevar el token o una contraseña.
  */
+function generalFailureMessage(error: unknown): string {
+  return isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError;
+}
+
+/** Muestra el error al cargar la cuenta (CU-E02, CU-E11 o CU-E12). */
 async function reportFailure(deps: EditAccountDeps, error: unknown): Promise<void> {
   if (isExpiredSession(error)) await askToLogIn(deps, expiredSession);
-  else await deps.ui.showErrorMessage(isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError);
+  else await deps.ui.showErrorMessage(generalFailureMessage(error));
 }
 
 type Field = keyof AccountChanges;
@@ -98,10 +105,8 @@ function saveFailureMessage(error: unknown): string {
   if (error instanceof AccountApiError && error.status === 400) {
     return (error.field && invalidFieldMessages[error.field]) ?? "No se pudieron guardar los cambios. Revisa los datos e inténtalo de nuevo.";
   }
-  return isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError;
+  return generalFailureMessage(error);
 }
-
-const isExpiredSession = (error: unknown) => error instanceof AccountApiError && error.status === 401;
 
 /** Datos de la lista, con su valor como descripción y «(modificado)» si tiene un cambio pendiente. */
 function accountItems(account: Account, changes: AccountChanges): QuickPickItem[] {
@@ -221,7 +226,7 @@ async function changeOwnPassword(deps: EditAccountDeps, token: string): Promise<
       }
       const retry = passwordRetry(error);
       if (!retry) {
-        void ui.showErrorMessage(isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError);
+        void ui.showErrorMessage(generalFailureMessage(error));
         return;
       }
       void ui.showErrorMessage(retry.message);
