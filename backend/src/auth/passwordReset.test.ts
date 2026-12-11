@@ -94,4 +94,25 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(mails).toEqual([]);
     expect(await storedCodes()).toEqual([]);
   });
+
+  it("compara el correo sin distinguir mayúsculas (R-03)", async () => {
+    const response = await requestReset({ email: "ADA@Example.com" });
+
+    expect(response.statusCode).toBe(202);
+    expect(mails.map(({ to }) => to)).toEqual(["ada@example.com"]);
+  });
+
+  it.each([
+    ["sin correo", {}, { field: "email" }],
+    ["con un correo que no es texto", { email: 42 }, { field: "email" }],
+    ["con un correo sin formato válido", { email: "no-es-un-correo" }, { field: "email" }],
+    ["con un correo de más de 254 caracteres", { email: `${"a".repeat(250)}@example.com` }, { field: "email" }],
+    ["con un campo de más", { email: "ada@example.com", password: PASSWORD }, {}],
+  ])("responde 400 %s, sin enviar nada (R-04)", async (_case, payload, field) => {
+    const response = await requestReset(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de recuperación no son válidos.", ...field });
+    expect(mails).toEqual([]);
+  });
 });
