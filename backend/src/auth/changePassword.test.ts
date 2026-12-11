@@ -198,3 +198,22 @@ describe("cambio de contraseña (HU08-T06)", () => {
     expect((await login(PASSWORD)).statusCode).toBe(200);
   });
 });
+
+describe("contraseña actual y política de la nueva (HU08-T07)", () => {
+  it("con la contraseña actual incorrecta responde 403 y no cambia nada (CP-08)", async () => {
+    const other = await sessionToken();
+    const token = await sessionToken();
+    const before = (await pool.query("SELECT password_hash, updated_at FROM users")).rows[0];
+    clock = new Date("2026-12-11T10:30:00.000Z");
+
+    const response = await changePassword(token, { currentPassword: "contraseña-equivocada", newPassword: NEW_PASSWORD });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ message: "La contraseña actual no es correcta." });
+    expect((await pool.query("SELECT password_hash, updated_at FROM users")).rows[0]).toEqual(before);
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+    expect((await login(NEW_PASSWORD)).statusCode).toBe(401);
+    const me = await app.inject({ method: "GET", url: "/auth/me", headers: { authorization: `Bearer ${other}` } });
+    expect(me.statusCode).toBe(200);
+  });
+});
