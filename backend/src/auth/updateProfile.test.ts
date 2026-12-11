@@ -94,6 +94,17 @@ describe("modificación del correo electrónico (HU08-T04)", () => {
     expect(response.json()).toEqual(expected);
     expect((await me()).json()).toEqual(expected);
   });
+
+  it.each([
+    ["sin cabecera", null],
+    ["con un token inventado", "Bearer token-inventado-que-no-existe"],
+  ])("rechaza el cambio de correo %s sin cambiar nada", async (_case, authorization) => {
+    const response = await patchMe({ email: "ada.byron@example.com" }, authorization);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ message: "La sesión no es válida." });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
 });
 
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
