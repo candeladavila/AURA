@@ -33,6 +33,20 @@ Para reproducir, ejecutar `npm ci`, `npm run check` y `npm run test:integration`
 
 **Evidencia.** [Resultados de A](experimento-A/resultados.txt) y [resultados de B](experimento-B/resultados.txt). Cada fichero conserva el extracto de la ejecución original en Windows y la salida completa de una revalidación en Linux (Node.js 24, 2026-12-11), con los mismos totales. Las diez pruebas de integración validan la extensión existente. La cobertura específica del informe se comprueba en las pruebas unitarias y de contrato.
 
+## Evaluación de las pruebas
+
+| Pregunta de la Fase 7 | A · Solo texto | B · Modelos de contexto |
+| --- | --- | --- |
+| ¿Código funcional? | Sí | Sí |
+| ¿Pruebas automatizadas? | Sí, 2 | Sí, 6 |
+| ¿Corresponden a los requisitos funcionales? | Sí: orden, ubicación, marcador, informe vacío y fecha | Sí, con los mismos casos y tres más |
+| ¿Cubren las propiedades de seguridad del patrón? | Correspondencia con HU03, sí. Minimización, solo con datos normales | Las tres pruebas del DSM: estructura exacta, contrato y fecha |
+| ¿Hay propiedades sin implementar? | La proyección explícita: el informe reutiliza el array del productor | Ninguna de las del DSM |
+| ¿Hay propiedades implementadas sin prueba? | No se ha encontrado ninguna | El rechazo de un tipo de detección desconocido |
+| ¿Las pruebas detectan incumplimientos? | No ante campos extra. Un generador que los conserve pasa sus pruebas, y A es ese caso | Sí. Si se sustituye la proyección por el array del productor, la prueba de proyección falla |
+
+La última fila es el caso de falsa confianza que describe el guion. Las pruebas de A pasan todas y, sin embargo, su generador conserva `value` y `context` cuando el productor se los entrega ([comparación](comparacion-metadatos.txt)). En B se comprobó sustituyendo la proyección de `createDetectionReport` por `input.detections` en una copia temporal: falla la prueba de proyección y también la de correspondencia, esta última porque el productor de B no aporta `typeLabel`.
+
 ## Análisis comparativo
 
 1. **Influencia del contexto.** Las dos implementaciones cubren el contrato funcional. B separa la producción de metadatos de su proyección al informe y verifica ambas operaciones de forma independiente.
