@@ -7,6 +7,7 @@ export interface EditAccountUi {
   createQuickPick<T extends QuickPickItem>(): QuickPickLike<T>;
   createInputBox(): InputBoxLike;
   backButton: QuickInputButton;
+  showInformationMessage(message: string): PromiseLike<unknown>;
   showWarningMessage(message: string, options: { modal: true }, ...items: string[]): PromiseLike<string | undefined>;
   showErrorMessage(message: string, ...actions: string[]): PromiseLike<string | undefined>;
   withProgress<T>(title: string, task: () => Promise<T>): PromiseLike<T>;
@@ -16,6 +17,7 @@ export interface EditAccountUi {
 export interface EditAccountDeps {
   currentToken(): Promise<string | undefined>;
   me(token: string): Promise<Account>;
+  updateProfile(token: string, changes: AccountChanges): Promise<Account>;
   logIn(): unknown;
   ui: EditAccountUi;
 }
@@ -112,12 +114,21 @@ function askField(ui: EditAccountUi, { label, validate }: (typeof fields)[number
 }
 
 /** Lista de la cuenta: cada dato se edita en su campo y vuelve a la lista hasta que el usuario la cierra. */
-async function editAccount(ui: EditAccountUi, account: Account): Promise<void> {
-  const changes: AccountChanges = {};
+async function editAccount(deps: EditAccountDeps, token: string, loaded: Account): Promise<void> {
+  const { ui } = deps;
+  let account = loaded;
+  let changes: AccountChanges = {};
   for (;;) {
     const chosen = await chooseFromList(ui, account, changes);
     if (chosen === cancelled || chosen === back) {
       if (await confirmDiscard(ui, changes)) return;
+      continue;
+    }
+    if (chosen === saveAction) {
+      const pending = changes;
+      account = await ui.withProgress("Guardando los cambios…", () => deps.updateProfile(token, pending));
+      changes = {};
+      void ui.showInformationMessage("Se han guardado los cambios de tu cuenta.");
       continue;
     }
     const field = fields.find(({ label }) => label === chosen);
@@ -148,5 +159,5 @@ export async function runEditAccount(deps: EditAccountDeps): Promise<void> {
     await reportFailure(deps, error);
     return;
   }
-  await editAccount(deps.ui, account);
+  await editAccount(deps, token, account);
 }

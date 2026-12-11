@@ -43,11 +43,13 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
     await runEditAccount({
       currentToken: () => account.session.currentToken(),
       me: (token) => account.client.me(token),
+      updateProfile: (token, changes) => account.client.updateProfile(token, changes),
       logIn: () => vscodeApi.commands.executeCommand("aura.account.login"),
       ui: {
         createQuickPick: () => vscodeApi.window.createQuickPick(),
         createInputBox: () => vscodeApi.window.createInputBox(),
         backButton: vscodeApi.QuickInputButtons.Back,
+        showInformationMessage: (message) => vscodeApi.window.showInformationMessage(message),
         showWarningMessage: (message, options, ...items) => vscodeApi.window.showWarningMessage(message, options, ...items),
         showErrorMessage: (message, ...actions) => vscodeApi.window.showErrorMessage(message, ...actions),
         withProgress: (title, task) => vscodeApi.window.withProgress({ location: vscodeApi.ProgressLocation.Notification, title }, task),
