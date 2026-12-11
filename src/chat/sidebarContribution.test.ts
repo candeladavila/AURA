@@ -20,7 +20,7 @@ describe("chat lateral de AURA", () => {
       }>;
     };
     const [legacy, modern] = make.manifests(JSON.parse(readFileSync("package.json", "utf8")));
-    expect(legacy?.engines.vscode).toBe(">=1.95.0 <1.106.0");
+    expect(legacy?.engines.vscode).toBe("^1.95.0");
     expect(legacy?.contributes.viewsContainers.secondarySidebar).toBeUndefined();
     expect(legacy?.contributes.views.aura).toContainEqual(expect.objectContaining({ id: "aura.chat" }));
     expect(modern?.engines.vscode).toBe("^1.106.0");
@@ -36,7 +36,7 @@ describe("chat lateral de AURA", () => {
 
 it("prepara dos extensiones independientes con su código y recursos", () => {
   const variants = requireVariant("../../scripts/extensionVariants.cjs") as {
-    prepare: (source: string, destination: string) => void;
+    prepare: (source: string, destination: string, dependencies?: string[]) => void;
   };
   expect(variants.prepare).toBeTypeOf("function");
   if (!variants.prepare) return;
@@ -47,12 +47,15 @@ it("prepara dos extensiones independientes con su código y recursos", () => {
       mkdirSync(join(root, dir));
       writeFileSync(join(root, dir, "example"), "contenido");
     }
+    mkdirSync(join(root, "node_modules", "runtime"));
+    writeFileSync(join(root, "node_modules", "runtime", "package.json"), "{}");
     const destination = join(root, "dist");
-    variants.prepare(root, destination);
+    variants.prepare(root, destination, [join(root, "node_modules", "runtime")]);
     for (const variant of ["legacy", "modern"]) {
       expect(existsSync(join(destination, variant, "package.json"))).toBe(true);
       expect(readFileSync(join(destination, variant, "out", "example"), "utf8")).toBe("contenido");
-      expect(readFileSync(join(destination, variant, "node_modules", "example"), "utf8")).toBe("contenido");
+      expect(existsSync(join(destination, variant, "node_modules", "runtime", "package.json"))).toBe(true);
+      expect(existsSync(join(destination, variant, "node_modules", "example"))).toBe(false);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
