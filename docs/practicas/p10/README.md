@@ -1,53 +1,96 @@
 # Práctica P10 · Informe de detecciones de AURA
 
-## Funcionalidad y alcance
+Pedimos a una IA la misma funcionalidad dos veces: una solo con texto (**A**) y otra añadiendo nuestros modelos de seguridad (**B**). Las dos versiones funcionan y pasan sus pruebas, pero solo B descarta los datos sensibles que pudieran llegarle por error.
 
-HU10-T02 (#72) genera un informe local con las detecciones reales del enmascarado de HU03. Cada tramo enmascarado genera una entrada con tipo, etiqueta, ubicación de inicio y marcador. Sin coincidencias, la lista queda vacía. La fecha de recuperación es la última actividad registrada del chat más 30 días, en UTC. El informe no debe incluir valores originales, fragmentos, longitud, huellas ni contexto del prompt. La presentación de la alerta y su integración posterior quedan fuera de HU10-T02.
+## Qué se pedía
 
-## Modelos y Visual Paradigm
+HU10-T02 (#72) genera un informe local con lo que ha enmascarado HU03. Por cada secreto indica el tipo, la etiqueta, dónde empieza y el marcador que lo sustituye, además de la fecha límite para recuperar el chat (última actividad más 30 días, en UTC).
 
-- [Secure Tropos](diagramas/secure-tropos.svg) · Identifica al desarrollador, al equipo de AURA, al módulo de enmascarado y a un lector no autorizado. Relaciona sus objetivos, las dependencias de metadatos de HU03 y la amenaza de inferencia de secretos.
-- [DSM](diagramas/dsm.svg) · Relaciona el informe y sus metadatos con confidencialidad, correspondencia con HU03, los patrones de proyección explícita y anotación durante el enmascarado, y las pruebas de contrato y retención.
+La regla principal es que el informe nunca incluya el secreto ni pistas sobre él: ni fragmentos, ni longitud, ni huella, ni contexto. Mostrar la alerta al usuario queda fuera de esta tarea.
 
-Los dos diagramas se importaron individualmente en Visual Paradigm 17 con PlantUML v1.0.0 y quedaron guardados en el proyecto VPP local. La importación conjunta había fallado con `No @enduml found`. El importador individual no aceptó los estereotipos de casos de uso del Secure Tropos original. Para importarlo se trasladaron las categorías a las etiquetas en [la variante compatible](secure-tropos-compatible.puml).
+El informe es un objeto en memoria, no un fichero, y tiene el mismo formato en A y en B. Convertido a JSON, queda así:
 
-Las [exportaciones originales del complemento](exportaciones-vp/) se conservan. Secure Tropos conserva los cuatro actores, seis casos de uso y nueve relaciones, pero cinco enlaces originalmente dirigidos salen como asociaciones sin flecha. El DSM conserva las 14 clases y las 13 relaciones con sus etiquetas, con cambios de alias, orientación textual de asociaciones no dirigidas y estereotipos en minúsculas. Se usaron como contexto de B los [PlantUML canónicos de Secure Tropos](secure-tropos.puml) y [DSM](dsm.puml), que preservan la notación y las direcciones. Los SVG representan esas fuentes.
+```json
+{
+  "requestId": "9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90",
+  "recoverableUntil": "2027-01-01T15:30:00.000Z",
+  "detections": [
+    {
+      "type": "aws-access-key-id",
+      "typeLabel": "ID de clave de acceso de AWS",
+      "location": { "line": 2, "column": 19 },
+      "marker": "<SECRET_9b2e4c1a-0d7f-4e8b-a6c3-5f1e2d7b8a90_1>"
+    }
+  ]
+}
+```
 
-## Protocolo y ejecución
+Si no hay secretos, `detections` es una lista vacía. Cada campo se explica en [la estructura del informe](../../informe-de-detecciones.md).
 
-Ambas copias parten del commit `2c9c3672651d518771c79cf6cae8ea68f6e3af5f` de `develop`. Usamos dos sesiones independientes de Codex CLI con la misma configuración y las mismas condiciones funcionales, TypeScript y Vitest. Los registros no permiten acreditar el identificador de modelo resuelto en ambas sesiones. El [prompt de A](prompt-A.txt) contiene el encargo textual y el [prompt de B](prompt-B.txt) añade los dos modelos y cómo emplearlos. Se conservan las implementaciones y las pruebas generadas en sus copias respectivas.
+## Modelos
 
-Para reproducir, ejecutar `npm ci`, `npm run check` y `npm run test:integration` desde cada proyecto. En la revalidación en Windows se usó una carpeta temporal propia por copia para la suite unitaria. El ejecutor de integración no pudo resolver la descarga de VS Code inicialmente. Se repitió con el mismo ejecutor y el binario local de VS Code 1.95.0. No se editaron el código ni los tests generados para la comparación posterior.
-
-| Aspecto | A · Solo texto | B · Modelos de contexto |
+| Modelo | Qué cuenta | Fuente |
 | --- | --- | --- |
-| Implementación | Productor HU03 y generador de informes ejecutables | Productor HU03 y generador de informes ejecutables |
-| Tipos y pruebas unitarias | Pasan los tipos y 413 pruebas en 26 archivos | Pasan los tipos y 417 pruebas en 27 archivos |
-| Pruebas nuevas de HU10-T02 | 2 | 6 |
-| Integración de la extensión | 10 pasan en VS Code 1.95.0 | 10 pasan en VS Code 1.95.0 |
-| Correspondencia y ubicación | Orden, solapamiento, secreto conocido, CRLF, UTF-16 y marcador exacto | Cubre esos mismos aspectos y prueba por separado el empate de precedencia y los marcadores preexistentes |
-| Lista vacía y fecha de recuperación | Comprueba informe vacío y fecha en UTC | Comprueba detecciones vacías y conversión a UTC desde una fecha con desfase horario |
-| Confidencialidad en la ruta habitual | Verifica la forma exacta del informe generado con datos normales | Verifica la forma exacta y añade una entrada negativa con propiedades inesperadas |
-| Proyección de campos | Devuelve el array recibido del productor | Crea una copia explícita del informe, cada detección y su ubicación |
-| Retención | Define 30 días en el generador | Comparte la constante con el historial |
-| Correcciones manuales al código y los tests tras las sesiones | 0 registradas. El registro conserva iteraciones del agente y una comprobación intermedia con errores de tipos. | 0 registradas. El agente ajustó un dato de prueba que no superaba el umbral de entropía. |
+| [Secure Tropos](diagramas/secure-tropos.svg) | Quién participa, qué quiere cada uno y qué amenaza hay: alguien no autorizado que intenta deducir secretos leyendo el informe | [`secure-tropos.puml`](secure-tropos.puml) |
+| [DSM](diagramas/dsm.svg) | Qué patrones protegen el informe y qué pruebas lo comprueban | [`dsm.puml`](dsm.puml), el `security-dsm.puml` del guion |
 
-**Evidencia.** [Resultados de A](experimento-A/resultados.txt) y [resultados de B](experimento-B/resultados.txt). Los extractos conservan los totales y el resultado del ejecutor. Las diez pruebas de integración validan la extensión existente. La cobertura específica del informe se comprueba en las pruebas unitarias y de contrato.
+El Secure Tropos está dibujado con casos de uso porque el complemento no admite la notación de Tropos. El enmascarado de HU03 se modela como actor porque es un sistema externo al SUD. Su objetivo, que no aparece en el diagrama, es enmascarar los secretos antes de enviar el prompt.
 
-## Análisis comparativo
+El DSM usa dos patrones:
 
-1. **Influencia del contexto.** Las dos implementaciones cubren el contrato funcional. B separa la producción de metadatos de su proyección al informe y verifica ambas operaciones de forma independiente.
-2. **Conocimiento de seguridad.** La diferencia más clara es el filtrado en el límite del informe. Se llamó a los dos generadores compilados con la misma entrada ficticia, que añadía un campo `value` a una detección y `context` a su ubicación. A conservó los dos campos y B los descartó. Esto demuestra una diferencia ante entradas con campos adicionales, sin afirmar que el productor normal de A filtre valores reales. [Resultado de la comparación](comparacion-metadatos.txt)
-3. **Generación de pruebas.** B aporta cuatro pruebas adicionales y comprueba explícitamente el filtrado de propiedades inesperadas, el empate entre patrones y los marcadores preexistentes. En A la igualdad estricta de la salida habitual comprueba la estructura, pero no somete al generador a campos inesperados.
-4. **Influencia de Secure Tropos.** El modelo hace explícito al lector no autorizado y vincula su amenaza con la minimización. La prueba negativa de B es coherente con ese objetivo. Como los modelos se añadieron juntos, este diseño no permite atribuir el cambio a Secure Tropos o al DSM por separado.
-5. **Calidad del resultado.** B ofrece la mejor defensa ante cambios del productor porque construye la salida a partir de campos permitidos. También reduce el riesgo de que la fecha del informe y la del historial diverjan al compartir la duración de retención. Las dos versiones superaron las verificaciones tras corregir problemas del entorno de ejecución.
-6. **Limitaciones.** Una ejecución por condición no permite generalizar. El complemento perdió dirección en cinco enlaces de Secure Tropos y se usaron las fuentes canónicas para conservarla. Las pruebas certifican los casos ejercitados, no cubren la presentación futura de la alerta ni todo posible dato malformado.
-7. **Valoración.** En esta funcionalidad, aportar modelos ayudó a convertir un objetivo de confidencialidad en una propiedad verificable. El valor observado está en qué comprueban las pruebas, especialmente la entrada negativa, además del aumento en su número.
+| Patrón | Objetivo | Dónde se aplica |
+| --- | --- | --- |
+| Proyección explícita de metadatos | Copiar solo los campos permitidos, aunque lleguen otros | Cualquier salida creada a partir de datos que conocen el secreto |
+| Anotación en el punto de enmascarado | Que cada entrada corresponda a un secreto enmascarado de verdad | Cualquier componente que deba explicar una transformación sin guardar el valor original |
 
-## Reproducir los experimentos
+**Visual Paradigm.** Importamos los dos diagramas en la versión 17, con PlantUML v1.0.0. Para el Secure Tropos hizo falta una [variante compatible](exportaciones-vp/secure-tropos-compatible.puml), con las categorías en las etiquetas en lugar de en estereotipos. Ese es el fichero que importamos; el que exportó el complemento es [`secure_tropos_compatible.puml`](exportaciones-vp/secure_tropos_compatible.puml). Al exportar, cinco flechas perdieron la dirección, así que B recibió los PlantUML originales. El proyecto VPP no está en el repositorio porque contiene metadatos de la máquina.
 
-1. Extrae dos copias limpias de [la base común](https://github.com/candeladavila/AURA/tree/2c9c3672651d518771c79cf6cae8ea68f6e3af5f). Conserva los manifiestos y el lockfile de ese commit.
-2. En la primera copia, superpón el directorio `src/` de [experimento-A](experimento-A/) al `src/` base. En la segunda, aplica la misma operación con [experimento-B](experimento-B/). Cada carpeta contiene los archivos creados o modificados en ese experimento.
-3. Ejecuta `npm ci`, `npm run check` y `npm run test:integration` desde la raíz de cada copia.
+## Resultados
 
-Los SVG y PlantUML permiten consultar los modelos en el repositorio. El VPP editable queda en el paquete local, ya que el archivo contiene metadatos de la máquina.
+Usamos dos sesiones independientes de Codex CLI, con la misma configuración y el mismo commit de partida. Estos son el [prompt de A](prompt-A.txt) y el [prompt de B](prompt-B.txt).
+
+| Aspecto | A · Solo texto | B · Con modelos |
+| --- | --- | --- |
+| Funcionalidad | Completa | Completa, con la producción de metadatos y el informe separados |
+| Código ejecutable | Sí: 413 pruebas unitarias y 10 de integración | Sí: 417 pruebas unitarias y 10 de integración |
+| Pruebas nuevas | 2 | 6 |
+| Requisitos funcionales probados | Orden, solapamiento, ubicación, marcador, informe vacío y fecha | Los mismos, más empate entre patrones, marcadores preexistentes y fecha con desfase horario |
+| Seguridad probada | Solo con datos normales | También con campos inesperados |
+| Casos negativos y ataques | Solo el texto sin secretos | Además, una entrada con datos sensibles ficticios |
+| Patrones del DSM | Cumple la anotación, no la proyección | Cumple los dos |
+| Correcciones manuales | 0 | 0 |
+| Problemas detectados | Conserva campos extra y define los 30 días aparte del historial | No prueba el rechazo de un tipo de detección desconocido; tests guardados con BOM |
+
+Los resultados de [A](experimento-A/resultados.txt) y [B](experimento-B/resultados.txt) incluyen un extracto de la ejecución original en Windows y la salida completa de una revalidación en Linux, con los mismos totales. Las pruebas de integración validan la extensión existente; el informe se comprueba en las unitarias y de contrato.
+
+### ¿Son fiables las pruebas?
+
+Las de A dan una **falsa confianza**. Pasan todas, pero si añadimos a la entrada un valor secreto ficticio y su contexto, A los deja en el informe y B los elimina ([comparación](comparacion-metadatos.txt)). Esto no significa que A filtre secretos hoy: su productor normal no envía esos campos. El riesgo aparece si algún día cambia.
+
+Las de B sí detectan el problema: al quitar la proyección en una copia temporal, la prueba correspondiente falla.
+
+## Análisis
+
+1. **Influencia del contexto.** Ambas versiones cumplen lo pedido. Con los modelos, la IA separó mejor las responsabilidades y probó cada parte.
+2. **Conocimiento de seguridad.** B filtra los datos al crear el informe. No lo descubrió sola: el DSM ya pedía esa proyección y su prueba.
+3. **Pruebas.** B tiene cuatro más, pero lo importante es que prueba qué pasa cuando llegan datos que no deberían.
+4. **Secure Tropos.** Hace visible al atacante, y la prueba negativa de B encaja con esa amenaza. Al dar los dos modelos juntos, no sabemos cuánto aportó cada uno.
+5. **Calidad.** Preferimos B: resiste mejor los cambios y comparte con el historial el plazo de 30 días.
+6. **Interpretación y limitaciones.** B convirtió en pruebas todo lo que pedía el DSM y no vimos relaciones malinterpretadas. Añadió por su cuenta la prueba de marcadores preexistentes y el rechazo de tipos desconocidos. Aun así, la comparación tiene límites:
+   - Solo hay una ejecución de cada experimento.
+   - No podemos acreditar que ambas sesiones usaran el mismo modelo de IA, como exige el guion.
+   - El prompt de B también pedía pruebas negativas, así que la mejora puede no deberse solo a los modelos.
+7. **Valoración.** Los modelos ayudaron a convertir «que no se filtren secretos» en algo que una prueba puede comprobar.
+
+## Conclusiones
+
+Modelar mereció la pena sobre todo porque nos obligó a concretar la seguridad antes de pedir el código. La IA siguió bien esas indicaciones, pero el resultado depende de lo bueno que sea el modelo. A cambio, hay que dedicar tiempo a modelar y a pelearse con las limitaciones del complemento.
+
+Con un solo intento por experimento, esto es un indicio, no una demostración. Para confirmarlo habría que repetirlo varias veces y probar por separado cada modelo y la petición de pruebas negativas.
+
+## Cómo reproducirlo
+
+1. Extrae dos copias limpias del [commit base](https://github.com/candeladavila/AURA/tree/2c9c3672651d518771c79cf6cae8ea68f6e3af5f).
+2. Copia sobre su `src/` el de [experimento-A](experimento-A/) en una y el de [experimento-B](experimento-B/) en la otra.
+3. En cada copia, ejecuta `npm ci`, `npm run check` y `npm run test:integration` con Node.js 22 o 24. Con Node.js 26 fallan 33 pruebas de red ajenas a esta tarea.
+4. Desde esta carpeta, ejecuta `node comparar-metadatos.cjs <copia-A> <copia-B>`. La salida debe coincidir con [`comparacion-metadatos.txt`](comparacion-metadatos.txt).
