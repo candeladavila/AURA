@@ -216,4 +216,55 @@ describe("contraseña actual y política de la nueva (HU08-T07)", () => {
     const me = await app.inject({ method: "GET", url: "/auth/me", headers: { authorization: `Bearer ${other}` } });
     expect(me.statusCode).toBe(200);
   });
+
+  const INVALID = "Los datos del cambio de contraseña no son válidos.";
+
+  it.each([
+    ["de 11 caracteres", "a".repeat(11)],
+    ["de 257 caracteres", "a".repeat(257)],
+  ])("rechaza una contraseña nueva %s con 400 y no cambia nada (CP-09)", async (_case, newPassword) => {
+    const token = await sessionToken();
+
+    const response = await changePassword(token, { currentPassword: PASSWORD, newPassword });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID, field: "newPassword" });
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+  });
+
+  it.each([
+    ["de 12 caracteres", "b".repeat(12)],
+    ["de 256 caracteres", "b".repeat(256)],
+  ])("acepta una contraseña nueva %s (CP-09)", async (_case, newPassword) => {
+    const token = await sessionToken();
+
+    const response = await changePassword(token, { currentPassword: PASSWORD, newPassword });
+
+    expect(response.statusCode).toBe(204);
+    expect((await login(newPassword)).statusCode).toBe(200);
+  });
+
+  it.each([
+    ["sin la contraseña actual", { newPassword: NEW_PASSWORD }, "currentPassword"],
+    ["sin la contraseña nueva", { currentPassword: PASSWORD }, "newPassword"],
+    ["con la contraseña actual que no es texto", { currentPassword: 1234, newPassword: NEW_PASSWORD }, "currentPassword"],
+    ["con la contraseña actual de 257 caracteres", { currentPassword: "a".repeat(257), newPassword: NEW_PASSWORD }, "currentPassword"],
+  ])("responde 400 %s e indica el campo (CP-10)", async (_case, payload, field) => {
+    const token = await sessionToken();
+
+    const response = await changePassword(token, payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID, field });
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+  });
+
+  it("con un cuerpo no válido responde 400 antes de comprobar la contraseña actual (CP-11)", async () => {
+    const token = await sessionToken();
+
+    const response = await changePassword(token, { currentPassword: "contraseña-equivocada", newPassword: "corta" });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID, field: "newPassword" });
+  });
 });
