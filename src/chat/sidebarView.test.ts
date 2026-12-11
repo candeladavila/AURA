@@ -1,6 +1,14 @@
 import { expect, it, vi } from "vitest";
 import * as extension from "../extension";
 
+it("usa la vista declarada en el manifiesto de la variante instalada", () => {
+  const choose = Reflect.get(extension, "chatViewForManifest") as undefined | ((manifest: unknown) => string);
+  expect(choose).toBeTypeOf("function");
+  if (!choose) return;
+  expect(choose({ contributes: { viewsContainers: { activitybar: [] } } })).toBe("aura.chat");
+  expect(choose({ contributes: { viewsContainers: { secondarySidebar: [{ id: "auraChatContainer" }] } } })).toBe("aura.chatRight");
+});
+
 it("elige la vista derecha desde VS Code 1.106 y la alternativa en 1.95", () => {
   const choose = Reflect.get(extension, "chatViewForVersion") as undefined | ((version: string) => string);
   expect(choose).toBeTypeOf("function");
