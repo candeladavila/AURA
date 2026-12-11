@@ -13,6 +13,7 @@ const changePasswordSchema = {
   body: {
     type: "object",
     required: ["currentPassword", "newPassword"],
+    additionalProperties: false,
     properties: {
       currentPassword: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
       newPassword: newPasswordSchema,
