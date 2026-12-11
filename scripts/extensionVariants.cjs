@@ -2,6 +2,13 @@ const { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require("node
 const { join, relative, resolve } = require("node:path");
 const { execFileSync } = require("node:child_process");
 
+/** En Windows npm es un archivo .cmd y necesita el intérprete de comandos. */
+function npmInvocation(platform, comspec) {
+  return platform === "win32"
+    ? { file: comspec || "cmd.exe", args: ["/d", "/s", "/c", "npm.cmd ls --omit=dev --all --parseable"] }
+    : { file: "npm", args: ["ls", "--omit=dev", "--all", "--parseable"] };
+}
+
 /** Prepara manifiestos independientes para que 1.105 nunca procese la contribución experimental. */
 function manifests(source) {
   const legacy = structuredClone(source);
@@ -21,8 +28,8 @@ function manifests(source) {
 function prepare(source, destination, dependencies) {
   const sourceManifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"));
   const variants = manifests(sourceManifest);
-  const paths = dependencies ?? execFileSync(process.platform === "win32" ? "npm.cmd" : "npm",
-    ["ls", "--omit=dev", "--all", "--parseable"], { cwd: source, encoding: "utf8" })
+  const command = npmInvocation(process.platform, process.env.ComSpec);
+  const paths = dependencies ?? execFileSync(command.file, command.args, { cwd: source, encoding: "utf8" })
     .trim().split(/\r?\n/).slice(1);
   for (const [index, name] of ["legacy", "modern"].entries()) {
     const target = join(destination, name);
@@ -43,4 +50,4 @@ function prepare(source, destination, dependencies) {
 }
 
 if (require.main === module) prepare(process.cwd(), join(process.cwd(), "dist", "extension-variants"));
-module.exports = { manifests, prepare };
+module.exports = { manifests, prepare, npmInvocation };
