@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { inTransaction, revokeOtherSessions, updatePasswordHash, type Database } from "../users/usersRepository";
-import { hashPassword } from "./passwords";
+import { findPasswordHashById, inTransaction, revokeOtherSessions, updatePasswordHash, type Database } from "../users/usersRepository";
+import { hashPassword, verifyPassword } from "./passwords";
 import { requireSession } from "./requireSession";
 
 interface ChangePasswordBody {
@@ -19,7 +19,7 @@ const changePasswordSchema = {
   },
 } as const;
 
-/** Cambio de contraseña del usuario de la sesión (RF-03, HU08-T06). */
+/** Cambio de contraseña del usuario de la sesión, que exige la actual (RF-03, HU08-T06 y T07). */
 export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { pool: Database; now: () => Date }): void {
   app.put<{ Body: ChangePasswordBody }>(
     "/auth/me/password",
@@ -31,6 +31,11 @@ export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { po
     },
     async (request, reply) => {
       const { id: sessionId, userId } = request.session!;
+      const currentHash = await findPasswordHashById(pool, userId);
+      // 403 y no 401: la sesión sigue valiendo aunque la contraseña actual no sea correcta.
+      if (!currentHash || !(await verifyPassword(currentHash, request.body.currentPassword))) {
+        return reply.code(403).send({ message: "La contraseña actual no es correcta." });
+      }
       const changedAt = now();
       const passwordHash = await hashPassword(request.body.newPassword);
       // La contraseña y las sesiones cambian juntas o no cambia ninguna.
