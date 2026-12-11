@@ -1,5 +1,6 @@
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOptions } from "fastify";
 import { registerAuthRoutes } from "./auth/authRoutes";
+import { registerPasswordRoutes } from "./auth/passwordRoutes";
 import type { Queryable } from "./users/usersRepository";
 
 export interface AppOptions {
@@ -70,6 +71,7 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ message: "La ruta no existe." }));
 
   registerAuthRoutes(app, { pool, now });
+  registerPasswordRoutes(app, { pool, now });
 
   return app;
 }

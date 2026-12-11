@@ -89,3 +89,8 @@ export async function findUserById(db: Queryable, id: string): Promise<User | un
   const row = rows[0];
   return row && { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email };
 }
+
+/** Sustituye el hash de la contraseña del usuario. */
+export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string): Promise<void> {
+  await db.query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, passwordHash]);
+}
