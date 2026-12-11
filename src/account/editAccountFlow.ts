@@ -18,6 +18,7 @@ export interface EditAccountDeps {
   currentToken(): Promise<string | undefined>;
   me(token: string): Promise<Account>;
   updateProfile(token: string, changes: AccountChanges): Promise<Account>;
+  changePassword(token: string, currentPassword: string, newPassword: string): Promise<void>;
   logIn(): unknown;
   ui: EditAccountUi;
 }
@@ -167,11 +168,11 @@ function askPasswordStep(ui: EditAccountUi, index: number, previous: string[]) {
 }
 
 /**
- * Recorre los pasos de la contraseña desde `start`. Atrás vuelve al paso anterior, vacío.
- * Devuelve la actual y la nueva, o cancelled si el usuario pulsa Esc.
+ * Recorre los pasos de la contraseña desde `start`, conservando lo escrito en los pasos anteriores.
+ * Atrás vuelve al paso anterior, vacío. Devuelve lo escrito en cada paso, o cancelled si el usuario pulsa Esc.
  */
-async function askPasswords(ui: EditAccountUi, start = 0): Promise<{ current: string; next: string } | typeof cancelled> {
-  const values: string[] = [];
+async function askPasswords(ui: EditAccountUi, start: number, kept: string[]): Promise<string[] | typeof cancelled> {
+  const values = kept.slice(0, start);
   let index = start;
   while (index < passwordSteps.length) {
     const value = await askPasswordStep(ui, index, values);
@@ -183,7 +184,54 @@ async function askPasswords(ui: EditAccountUi, start = 0): Promise<{ current: st
     values[index] = value;
     index++;
   }
-  return { current: values[0]!, next: values[1]! };
+  return values;
+}
+
+/** Paso al que vuelve un error del cambio de contraseña y su mensaje (CU-E04, CU-E08 y CU-E09), si lo tiene. */
+function passwordRetry(error: unknown): { step: number; message: string } | undefined {
+  if (!(error instanceof AccountApiError)) return undefined;
+  if (error.status === 403) return { step: 0, message: "La contraseña actual no es correcta." };
+  if (error.status === 400 && error.field === "currentPassword") return { step: 0, message: "Revisa la contraseña actual: no es válida." };
+  if (error.status === 400 && error.field === "newPassword") {
+    return { step: 1, message: "Revisa la contraseña nueva: debe tener entre 12 y 256 caracteres." };
+  }
+  return undefined;
+}
+
+const formClosed = Symbol("formClosed");
+
+/**
+ * Cambia la contraseña con PUT /auth/me/password. Vuelve a la lista salvo con la sesión caducada,
+ * que cierra el formulario. Las contraseñas solo viven en esta función.
+ */
+async function changeOwnPassword(deps: EditAccountDeps, token: string): Promise<typeof formClosed | void> {
+  const { ui } = deps;
+  let start = 0;
+  let kept: string[] = [];
+  for (;;) {
+    const values = await askPasswords(ui, start, kept);
+    if (values === cancelled) return;
+    const [current, next] = values as [string, string];
+    try {
+      await ui.withProgress("Cambiando la contraseña…", () => deps.changePassword(token, current, next));
+    } catch (error) {
+      if (isExpiredSession(error)) {
+        await askToLogIn(deps, expiredSession);
+        return formClosed;
+      }
+      const retry = passwordRetry(error);
+      if (!retry) {
+        void ui.showErrorMessage(isConnectionFailure(error) ? CONNECTION_FAILED_MESSAGE : unexpectedError);
+        return;
+      }
+      void ui.showErrorMessage(retry.message);
+      start = retry.step;
+      kept = values;
+      continue;
+    }
+    void ui.showInformationMessage("Se ha cambiado la contraseña. Se han cerrado tus otras sesiones.");
+    return;
+  }
 }
 
 /** Lista de la cuenta: cada dato se edita en su campo y vuelve a la lista hasta que el usuario la cierra. */
@@ -214,7 +262,7 @@ async function editAccount(deps: EditAccountDeps, token: string, loaded: Account
       continue;
     }
     if (chosen === passwordAction) {
-      await askPasswords(ui);
+      if (await changeOwnPassword(deps, token) === formClosed) return;
       continue;
     }
     const field = fields.find(({ label }) => label === chosen);

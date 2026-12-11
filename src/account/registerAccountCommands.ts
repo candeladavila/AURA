@@ -44,6 +44,7 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
       currentToken: () => account.session.currentToken(),
       me: (token) => account.client.me(token),
       updateProfile: (token, changes) => account.client.updateProfile(token, changes),
+      changePassword: (token, current, next) => account.client.changePassword(token, current, next),
       logIn: () => vscodeApi.commands.executeCommand("aura.account.login"),
       ui: {
         createQuickPick: () => vscodeApi.window.createQuickPick(),
