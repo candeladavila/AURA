@@ -43,7 +43,11 @@ export function registerPasswordResetRoutes(
           await cancelPasswordResetTokens(client, user.id, requestedAt);
           await createPasswordResetToken(client, user.id, hashToken(token), expiresAt);
         });
-        await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
+        // Sin esperar al envío: ni el tiempo de respuesta ni un fallo del correo delatan la cuenta.
+        // El log solo recibe el tipo de error, nunca el mensaje, que podría llevar el correo o el código.
+        mailer
+          .sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt })
+          .catch((error: unknown) => request.log.error({ err: error }, "No se pudo enviar el correo de recuperación"));
       }
       return reply.code(202).send({ message: REQUESTED });
     },
