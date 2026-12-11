@@ -85,6 +85,17 @@ describe("modificación del nombre y los apellidos (HU08-T03)", () => {
   });
 });
 
+describe("modificación del correo electrónico (HU08-T04)", () => {
+  it("guarda un correo válido y libre y lo devuelve actualizado", async () => {
+    const response = await patchMe({ email: "ada.byron@example.com" });
+
+    const expected = { ...ORIGINAL, email: "ada.byron@example.com" };
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(expected);
+    expect((await me()).json()).toEqual(expected);
+  });
+});
+
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
   it.each([
     ["un cuerpo sin ningún campo", {}],
