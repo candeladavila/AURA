@@ -1,22 +1,32 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 describe("chat lateral de AURA", () => {
-  it("ofrece el chat a la derecha y una alternativa en versiones anteriores", () => {
-    const manifest = JSON.parse(readFileSync("package.json", "utf8")) as {
+  it("genera manifiestos separados para VS Code antiguo y moderno", () => {
+    expect(existsSync("scripts/extensionVariants.cjs")).toBe(true);
+    if (!existsSync("scripts/extensionVariants.cjs")) return;
+    const make = require("../../scripts/extensionVariants.cjs") as {
+      manifests: (value: unknown) => Array<{
       contributes: {
-        viewsContainers: { secondarySidebar: Array<{ id: string }> };
+        viewsContainers: { secondarySidebar?: Array<{ id: string }> };
         views: Record<string, Array<{ id: string; type?: string; when?: string }>>;
       };
+      engines: { vscode: string };
+      }>;
     };
-    expect(manifest.contributes.viewsContainers.secondarySidebar).toContainEqual(
+    const [legacy, modern] = make.manifests(JSON.parse(readFileSync("package.json", "utf8")));
+    expect(legacy?.contributes.viewsContainers.secondarySidebar).toBeUndefined();
+    expect(legacy?.contributes.views.aura).toContainEqual(expect.objectContaining({ id: "aura.chat" }));
+    expect(modern?.engines.vscode).toBe("^1.106.0");
+    expect(modern?.contributes.viewsContainers.secondarySidebar).toContainEqual(
       expect.objectContaining({ id: "auraChatContainer" }),
     );
-    expect(manifest.contributes.views["auraChatContainer"]).toContainEqual(
-      expect.objectContaining({ id: "aura.chatRight", type: "webview", when: "aura.secondarySidebar" }),
+    expect(modern?.contributes.views["auraChatContainer"]).toContainEqual(
+      expect.objectContaining({ id: "aura.chatRight", type: "webview" }),
     );
-    expect(manifest.contributes.views.aura).toContainEqual(
-      expect.objectContaining({ id: "aura.chat", type: "webview", when: "!aura.secondarySidebar" }),
-    );
+    expect(modern?.contributes.views.aura).not.toContainEqual(expect.objectContaining({ id: "aura.chat" }));
   });
 });
