@@ -33,7 +33,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - HU05-T01 (#62): propuesta de estrategia de optimización local y medición de calidad y tokens, con ADR-011 propuesto (RF-10, RNF-01 y RNF-12).
 - HU07-T02 (#69). Selector de modo, proveedor y modelo en el compositor de la conversación: lista los proveedores configurados con clave y dirección de chat, muestra en gris y con su motivo los que tienen la clave inválida, comprueba la pareja antes de cada envío y reintento sin perder el texto y recuerda la pareja de cada chat en `globalState`. El modo automático aparece desactivado hasta HU12, con su enganche preparado (RF-07, RNF-09, RNF-10).
 - HU01-T03 (#61). Verificación de la sesión: `GET /auth/me` y el pre-handler `requireSession` rechazan tokens caducados, cerrados o inventados. En la extensión, comandos para crear cuenta, iniciar y cerrar sesión, con el token cifrado en `SecretStorage`, que se borra al cerrar sesión o al caducar (RF-02, RNF-02, RNF-05).
-- P10 (#97): informe comparativo, modelos de seguridad y experimentos reproducibles sobre HU10-T02 (#72) en docs/practicas/p10-ai-assistance.
+- P10 (#97): informe comparativo, modelos de seguridad y experimentos reproducibles sobre HU10-T02 (#72) en docs/practicas/p10.
 - HU01-T02 (#60). API del backend de cuentas con registro, inicio y cierre de sesión: contraseñas con argon2id, tokens de 60 minutos de los que solo se guarda el SHA-256, el mismo error para correo inexistente y contraseña incorrecta, servidor solo por HTTPS y logs sin contraseñas, tokens ni detalles de PostgreSQL. Contrato en `docs/backend/api-cuentas.md` (RF-01, RF-02, RNF-02, RNF-03).
 - ADR-010: el backend de cuentas es un paquete npm propio en `backend/`, verificado también por la CI.
 - HU10-T02 (#72). Generación del informe a partir de las detecciones reales de HU03, con los metadatos de cada marcador y la fecha de recuperación (RF-13, RNF-01 y RNF-13).
@@ -53,7 +53,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - HU09-T03 (#14). Catálogo y CRUD de proveedores con validación de campos, configuración no sensible en `globalState` y lectura de claves enmascaradas mediante el contrato del almacén (RF-06, RNF-02).
 
 - HU09-T05 (#16): comprobación de conectividad de proveedores compatibles con Bearer, con claves guardadas o temporales y resultados seguros; comando provisional de VS Code para OpenAI (RF-06, RNF-01 y RNF-03).
-- P9 (#41): plan de preparación Open Source con estrategia, revisión técnica, colaboración, gobernanza y lanzamiento en `docs/practicas/p9-open-source/`.
+- P9 (#41): plan de preparación Open Source con estrategia, revisión técnica, colaboración, gobernanza y lanzamiento en `docs/practicas/p09/`.
 
 - HU03-T03 (#9). Mapeo de secretos cifrado por chat y aislado por petición. Al consultar el historial local se recupera el texto original durante 30 días desde la última actividad del chat (RF-12, RNF-01 y RNF-13).
 - ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).
