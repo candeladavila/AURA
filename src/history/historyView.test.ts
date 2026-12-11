@@ -189,3 +189,26 @@ describe("el título del chat se muestra enmascarado (HU11-T03, RNF-01)", () => 
     }
   });
 });
+
+describe("acción de borrar los datos sensibles guardados desde la vista (HU11-T03)", () => {
+  it("borra el mapeo del chat de la fila elegida tras confirmarlo", async () => {
+    const { items, commands, host, deps } = setup();
+    vi.mocked(host.ui.showWarningMessage).mockResolvedValueOnce("Borrar");
+    const [row] = await items();
+
+    await commands.get("aura.history.clearSensitiveData")!(row);
+
+    expect(deps.chats.clearMapping).toHaveBeenCalledExactlyOnceWith("chat-1");
+    expect(host.ui.showInformationMessage).toHaveBeenCalledWith("Se han borrado los datos sensibles guardados de este chat.");
+  });
+
+  it("sin una fila, o con la de un chat eliminado, no hace nada", async () => {
+    const { commands, host, deps } = setup();
+
+    await commands.get("aura.history.clearSensitiveData")!();
+    await commands.get("aura.history.clearSensitiveData")!({ id: "envio-9", chatId: "chat-9", contextValue: "historyEntryWithoutChat" });
+
+    expect(host.ui.showWarningMessage).not.toHaveBeenCalled();
+    expect(deps.chats.clearMapping).not.toHaveBeenCalled();
+  });
+});
