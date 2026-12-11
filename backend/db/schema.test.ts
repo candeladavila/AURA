@@ -98,4 +98,44 @@ describe("esquema de la base de datos de usuarios", () => {
 
     expect(insertSession).toThrow(/duplicate key/i);
   });
+
+  describe("códigos de recuperación de contraseña (HU13-T02)", () => {
+    const insertResetToken = (userId: string, tokenHash = "hash-de-codigo-inventado") =>
+      db.public.none(
+        `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+         VALUES ('${userId}', '${tokenHash}', now() + interval '30 minutes')`,
+      );
+
+    it("crea la tabla de códigos vinculada al usuario, sin usar al crearse (M-01)", () => {
+      const userId = insertUser(db);
+
+      insertResetToken(userId);
+
+      const [token] = db.public.many(`SELECT * FROM password_reset_tokens WHERE user_id = '${userId}'`);
+      expect(token).toMatchObject({ token_hash: "hash-de-codigo-inventado", used_at: null });
+      expect(token.id).toEqual(expect.any(String));
+      expect(token.created_at).toBeInstanceOf(Date);
+      expect(token.expires_at).toBeInstanceOf(Date);
+    });
+
+    it("no admite dos códigos con el mismo hash (M-01)", () => {
+      const userId = insertUser(db);
+      insertResetToken(userId);
+
+      expect(() => insertResetToken(userId)).toThrow(/duplicate key/i);
+    });
+
+    it("borra los códigos del usuario al borrar el usuario (M-02)", () => {
+      const userId = insertUser(db);
+      const otherId = insertUser(db, { email: "otra@example.com" });
+      insertResetToken(userId);
+      insertResetToken(otherId, "hash-de-otro-codigo");
+
+      db.public.none(`DELETE FROM users WHERE id = '${userId}'`);
+
+      expect(db.public.many("SELECT token_hash FROM password_reset_tokens")).toEqual([
+        { token_hash: "hash-de-otro-codigo" },
+      ]);
+    });
+  });
 });
