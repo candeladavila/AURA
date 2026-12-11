@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto
+Aceptado. Aprobado en la revisión de HU13-T01 (PR #182). Lo implementan HU13-T02 (#164) y HU13-T03 (#165).
 
 ## Requisitos relacionados
 
