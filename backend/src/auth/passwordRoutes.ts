@@ -25,7 +25,8 @@ export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { po
     "/auth/me/password",
     {
       schema: changePasswordSchema,
-      preHandler: requireSession({ pool, now }),
+      // En onRequest, antes de validar el cuerpo: sin sesión responde 401, no 400.
+      onRequest: requireSession({ pool, now }),
       config: { invalidMessage: "Los datos del cambio de contraseña no son válidos." },
     },
     async (request, reply) => {
