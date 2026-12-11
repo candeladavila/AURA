@@ -63,7 +63,7 @@ Módulos lógicos que se desprenden de los requisitos. No tienen por qué ser pr
 
 Registro, sesión, edición, recuperación y baja de cuenta (RF-01 a RF-05). Valida contraseñas y unicidad de correo (RNF-04), exige sesión activa en operaciones críticas (RNF-05) y garantiza que la baja no deja datos huérfanos sin anonimizar (RNF-06).
 
-Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. La [API](backend/api-cuentas.md) (Fastify) genera el hash con argon2id, abre sesiones con tokens de 60 minutos de los que solo guarda el SHA-256 y solo se sirve por HTTPS. Sus logs no incluyen cuerpos, cabeceras ni detalles de error.
+Vive en el backend de cuentas ([ADR-002](adr/002-arquitectura-cliente-servidor.md)), no en la extensión. Los usuarios y sus sesiones se guardan en PostgreSQL según el [modelo de datos](backend/modelo-er.md); la base de datos rechaza los valores de contraseña sin el formato de hash argon2id. La [API](backend/api-cuentas.md) (Fastify) genera el hash con argon2id, abre sesiones con tokens de 60 minutos de los que solo guarda el SHA-256 y solo se sirve por HTTPS. Sus logs no incluyen cuerpos, cabeceras ni detalles de error. HU08 define la modificación de la cuenta con dos operaciones protegidas, `PATCH /auth/me` (nombre, apellidos y correo) y `PUT /auth/me/password` (contraseña, que cierra las demás sesiones), y un formulario nativo en la extensión ([diseño](ui/hu08-modificacion-cuenta.md)).
 
 ### Proveedores y modelos
 
@@ -180,7 +180,7 @@ Los pasos de selección automática y optimización siguen el [ADR-011](adr/011-
 | Sistema | Dirección | Protocolo | Qué se intercambia |
 | :--- | :--- | :--- | :--- |
 | Proveedores de IA | Saliente | HTTPS | Prompts enmascarados y respuestas |
-| Servicio de correo | Saliente | {{SMTP, API...}} | Correos de recuperación de contraseña (RF-04) |
+| Servicio de correo | Saliente | SMTP; en local, Mailpit ([ADR-013](adr/013-envio-de-correo.md)) | Correos con el código de recuperación de contraseña (RF-04) |
 | Visual Studio Code | Entrante | Extension API | Comandos, vistas y notificaciones |
 
 ## Invariantes

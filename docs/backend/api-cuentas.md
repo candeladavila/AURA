@@ -56,16 +56,104 @@ Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
 ### `GET /auth/me`
 
-Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia; la extensión todavía no la usa.
+Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia. La extensión la usará para rellenar el formulario de modificación de la cuenta (HU08-T02).
 
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
 | `200` | Sesión activa | `{ "id", "firstName", "lastName", "email" }`, sin la contraseña ni el hash |
 | `401` | Sin cabecera, con otro esquema, con un token que no existe, caducado o ya cerrado | `{ "message": "La sesión no es válida." }` |
 
+### Modificación de la cuenta (HU08)
+
+Contrato de HU08-T01 ([#145](https://github.com/candeladavila/AURA/issues/145)) para modificar los datos de la cuenta (RF-03, RNF-04 y RNF-05). Lo implementan HU08-T03 a HU08-T08 y lo usa el [formulario de la extensión](../ui/hu08-modificacion-cuenta.md). Hay dos operaciones: una para el nombre, los apellidos y el correo, y otra para la contraseña.
+
+- Las dos llevan la cabecera `Authorization: Bearer <token>` y pasan por `requireSession`: sin sesión activa responden `401` y no cambian nada.
+- Las dos son atómicas: si una parte no es válida o algo falla, no se guarda ninguna.
+- Ninguna respuesta ni ningún log incluye la contraseña, la actual ni la nueva, ni el hash (RNF-02).
+- Los errores usan el mismo formato que el registro: `{ "message", "field" }`, con mensajes fijos y sin el valor recibido.
+- Cualquier campo de más responde `400`, como se explica en [Campos de más](#campos-de-más).
+
+#### `PATCH /auth/me`
+
+Modifica el nombre, los apellidos o el correo del usuario de la sesión (HU08-T03, T04, T05 y T08). El cuerpo lleva al menos uno de los tres campos y ningún otro. Los que no van no cambian.
+
+```json
+{ "lastName": "Byron", "email": "ada.byron@example.com" }
+```
+
+| Campo | Validación |
+| :--- | :--- |
+| `firstName` | Texto que no esté en blanco, de 100 caracteres como máximo. Las mismas reglas que el registro. |
+| `lastName` | Texto que no esté en blanco, de 100 caracteres como máximo. Las mismas reglas que el registro. |
+| `email` | Texto con formato de correo, de 254 caracteres como máximo. Las mismas reglas que el registro. No puede ser el correo de otra cuenta, sin distinguir mayúsculas. |
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `200` | Cambios guardados | `{ "id", "firstName", "lastName", "email" }` con los datos ya guardados, igual que `GET /auth/me` |
+| `400` | Un campo no es válido | `{ "message": "Los datos de la cuenta no son válidos.", "field": "<campo>" }` |
+| `400` | El cuerpo no es un objeto JSON, no trae ningún campo o trae otro campo (por ejemplo, `password`) | `{ "message": "Los datos de la cuenta no son válidos." }`, sin `field` |
+| `409` | El correo es de otra cuenta, sin distinguir mayúsculas | `{ "message": "Ya existe una cuenta con ese correo." }` |
+| `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` |
+
+- Si hay varios campos no válidos, `field` indica uno solo, el primero que falla.
+- En `400` y `409` no se guarda ningún campo, aunque los demás fueran válidos.
+- Los valores se guardan tal como llegan, como en el registro: no se recortan espacios ni se cambian mayúsculas.
+- El usuario puede guardar su propio correo cambiando solo mayúsculas y minúsculas: no es «de otra cuenta», y se guarda con las mayúsculas nuevas.
+- Enviar los mismos valores que ya tiene la cuenta no es un error: responde `200`.
+- Al guardar se actualiza `users.updated_at`.
+
+#### `PUT /auth/me/password`
+
+Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contraseña actual.
+
+```json
+{ "currentPassword": "contraseña-inventada-segura", "newPassword": "otra-contraseña-inventada" }
+```
+
+| Campo | Validación |
+| :--- | :--- |
+| `currentPassword` | Texto de 256 caracteres como máximo. Tiene que coincidir con la contraseña de la cuenta. |
+| `newPassword` | Texto que cumple la [política de contraseñas](#política-de-contraseñas). |
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `204` | Contraseña cambiada | — |
+| `400` | Falta un campo, no es texto, `currentPassword` pasa de 256 caracteres o `newPassword` no cumple la política | `{ "message": "Los datos del cambio de contraseña no son válidos.", "field": "<campo>" }` |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo | `{ "message": "Los datos del cambio de contraseña no son válidos." }`, sin `field` |
+| `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` |
+| `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` |
+
+- Primero se valida el cuerpo (`400`), después la contraseña actual (`403`) y, al final, se guarda.
+- La contraseña nueva se guarda como hash argon2id. Puede ser igual que la actual: la política no lo comprueba.
+- En la misma operación se cierran todas las demás sesiones del usuario: se rellena su `revoked_at`. La sesión de la petición sigue activa. Si algo falla, no cambia ni la contraseña ni las sesiones.
+- Después del cambio, `POST /auth/login` acepta la contraseña nueva y responde `401` con la anterior.
+- La contraseña actual incorrecta responde `403`, no `401`: el `401` significa que la sesión no vale, y la extensión no debe cerrar la sesión por un error al escribir la contraseña.
+
+#### Campos de más
+
+Fastify valida los cuerpos con ajv y, por defecto, borra sin avisar los campos que el esquema no declara (`removeAdditional: true`). Así, un campo de más no daría `400`: se descartaría y la operación seguiría.
+
+Para que las operaciones respondan `400` ante cualquier campo de más, [`app.ts`](../../backend/src/app.ts) desactiva ese borrado en toda la API, con `removeAdditional: false` en la configuración de ajv, y los esquemas de las rutas con cuerpo declaran `additionalProperties: false`. El `400` no lleva `field`, porque el problema no es un campo concreto del contrato.
+
+- `POST /auth/register` y `POST /auth/login` también responden `400` ante un campo de más, en lugar de descartarlo. El cuerpo es el de cada ruta: `{ "message": "Los datos de registro no son válidos." }` y `{ "message": "Los datos de inicio de sesión no son válidos." }`, sin `field`.
+- El cambio de `app.ts` lo hizo HU08-T03 ([#147](https://github.com/candeladavila/AURA/issues/147)) al implementar la primera ruta de HU08. `PUT /auth/me/password` debe declarar también `additionalProperties: false`.
+
+#### Política de contraseñas
+
+Una contraseña nueva es válida si es texto de **12 a 256 caracteres**. Es la regla que ya aplica el registro, y es como se exigen los requisitos de complejidad de RNF-04: por longitud. Se define una sola vez en el backend y la usan el registro, el cambio de contraseña (HU08-T07) y la recuperación (HU13-T02), para que las tres apliquen la misma política.
+
+#### Riesgos anotados para HU13
+
+No se resuelven en HU08; se revisan en HU13, porque el correo es el canal de recuperación:
+
+- `PATCH /auth/me` no pide la contraseña para cambiar el correo. Con una sesión robada se podría cambiar el correo y recuperar después la contraseña con él.
+- `PUT /auth/me/password` no limita los intentos con la contraseña actual. Lo frena el coste de argon2id, pero no lo impide.
+
 ### Operaciones que exigen sesión activa
 
-`/auth/logout` y `/auth/me` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06, HU08) deben usarlo también.
+`/auth/logout`, `/auth/me` (`GET` y `PATCH`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06) deben usarlo también.
+
+En las operaciones con cuerpo (`PATCH /auth/me`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
 ### Errores comunes
 
@@ -75,6 +163,113 @@ Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Aut
 | `400`, `413`… | JSON roto, cuerpo vacío o de más de 1 MB: el código del propio error del cliente | `{ "message": "La petición no es válida." }` |
 | `404` | La ruta no existe | `{ "message": "La ruta no existe." }` |
 | `500` | Cualquier otro fallo | `{ "message": "Se ha producido un error interno." }` |
+
+## Recuperación de contraseña
+
+Contrato de RF-04, acordado en HU13-T01. Las rutas, la migración y el comando de la extensión los implementa HU13-T02, y el envío del correo, HU13-T03. Cómo se envía el correo lo decide el [ADR-013](../adr/013-envio-de-correo.md).
+
+### Flujo
+
+Todo el flujo ocurre en el comando de la paleta **AURA: Recuperar contraseña**, sin páginas web:
+
+1. El usuario escribe su correo y la extensión llama a `POST /auth/password-reset/request`.
+2. Si el correo está registrado, el backend genera un código de un solo uso, guarda solo su SHA-256 y envía el código por correo. Si no lo está, no hace nada. La respuesta es la misma en los dos casos.
+3. El usuario pega el código del correo y escribe la contraseña nueva, en campos que la ocultan. La extensión llama a `POST /auth/password-reset/confirm`.
+4. Si el código es válido, el backend guarda el hash argon2id de la contraseña nueva, marca el código como usado y cierra todas las sesiones abiertas del usuario. El usuario inicia sesión con la contraseña nueva y conserva sus datos.
+
+| Regla | Valor |
+| :--- | :--- |
+| Código | 32 bytes aleatorios en base64url (43 caracteres), como el token de sesión. Se pega en VS Code, no es un enlace. |
+| Caducidad | **30 minutos** desde la solicitud |
+| Usos | Uno. Después del cambio, el código ya no vale. |
+| Códigos por usuario | Solo vale el último: una solicitud nueva anula los códigos anteriores del usuario que no se hayan usado. |
+| Sesiones | Al restablecer la contraseña se cierran todas las sesiones abiertas del usuario, por si alguien con la contraseña anterior tenía una. |
+| Almacenamiento | Solo el SHA-256 del código. El código en claro solo existe en el correo y en la llamada a la interfaz de envío. |
+
+### `POST /auth/password-reset/request`
+
+Pide un código de recuperación (RF-04). No exige sesión.
+
+```json
+{ "email": "ada@example.com" }
+```
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `202` | El correo tiene formato válido, **esté registrado o no** | `{ "message": "Si el correo está registrado, recibirás un código para restablecer la contraseña." }` |
+| `400` | Falta el correo, no es texto, no tiene formato válido o pasa de 254 caracteres | `{ "message": "Los datos de recuperación no son válidos.", "field": "email" }` |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de recuperación no son válidos." }`, sin `field` |
+
+- El correo se compara sin distinguir mayúsculas, como en el inicio de sesión.
+- La respuesta no revela si el correo está registrado: el `202` es idéntico, y el `400` solo depende del formato.
+- La ruta responde sin esperar a que termine el envío del correo, para que ni el tiempo de respuesta ni un fallo del servidor de correo delaten las cuentas que existen. Si el envío falla, se registra solo el tipo de error, como en el resto de errores internos.
+
+### `POST /auth/password-reset/confirm`
+
+Fija una contraseña nueva con el código recibido (RF-04). No exige sesión: el código hace de prueba de identidad.
+
+```json
+{ "token": "<código de 43 caracteres>", "newPassword": "otra-contraseña-inventada" }
+```
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `204` | Contraseña cambiada | — |
+| `400` | Falta un campo, no es texto, `token` pasa de 256 caracteres o `newPassword` no cumple la [política de contraseñas](#política-de-contraseñas) | `{ "message": "Los datos de recuperación no son válidos.", "field": "<campo>" }` |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de recuperación no son válidos." }`, sin `field` |
+| `400` | El código no existe, ha caducado, ya se usó o fue anulado por uno posterior | `{ "message": "El código no es válido o ha caducado." }` |
+
+- La [política de contraseñas](#política-de-contraseñas) es la misma que al registrarse y al cambiar la contraseña con sesión iniciada (RNF-04): de 12 a 256 caracteres, definida una sola vez en el backend.
+- La política se comprueba antes que el código, sin consultar la base de datos.
+- En cualquier `400` no se cambia nada: ni la contraseña, ni el código, ni las sesiones.
+- El mensaje del código es el mismo en todos los casos, para no revelar si un código existió.
+
+### Datos de recuperación
+
+HU13-T02 crea la tabla `password_reset_tokens` con una migración nueva, numerada por orden de integración:
+
+| Campo | Tipo | Regla |
+| :--- | :--- | :--- |
+| `id` | UUID | Clave primaria generada por la base de datos. |
+| `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: los códigos se borran al borrar el usuario (HU06, RNF-06). |
+| `token_hash` | texto | Obligatorio y único. SHA-256 del código; nunca el código en claro (RNF-02). |
+| `created_at` | fecha y hora con zona | Momento de la solicitud. |
+| `expires_at` | fecha y hora con zona | Obligatorio. `created_at` más 30 minutos. |
+| `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código es válido si es nulo y `expires_at` no ha pasado. |
+
+### Interfaz de envío del correo
+
+Las rutas envían el correo a través de esta interfaz, que se pasa a `buildApp`. HU13-T02 la prueba con un envío simulado y HU13-T03 la implementa por SMTP ([ADR-013](../adr/013-envio-de-correo.md)).
+
+```ts
+export interface PasswordResetMail {
+  /** Dirección del usuario, tal como está guardada. */
+  to: string;
+  /** Nombre del usuario, para el saludo. */
+  firstName: string;
+  /** Código en claro. Solo existe aquí y en el correo. */
+  token: string;
+  /** Fin de validez del código. */
+  expiresAt: Date;
+}
+
+export interface PasswordResetMailer {
+  /** Envía el correo con el código. Rechaza la promesa si no se pudo enviar. */
+  sendPasswordReset(mail: PasswordResetMail): Promise<void>;
+}
+```
+
+- Solo se llama cuando el correo está registrado.
+- La implementación no escribe en logs ni el código ni la dirección de correo (RNF-02).
+- El correo incluye el código, su caducidad y un aviso de que se ignore si el usuario no pidió el cambio. Nunca incluye la contraseña.
+- Una prueba de contrato en HU13-T02 fija estos campos. Si HU13-T03 necesita cambiarlos, se acuerda antes y se actualiza este apartado.
+
+### Riesgos conocidos
+
+Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
+
+- No se limita cuántas solicitudes de recuperación se pueden hacer por correo o por dirección IP. En local no tiene impacto; lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
+- Los dos [riesgos anotados en HU08](#riesgos-anotados-para-hu13) siguen abiertos. El primero afecta a la recuperación: si alguien cambia el correo con una sesión robada, el código de recuperación llega al correo nuevo. Una medida posible es avisar al correo anterior cuando se cambia.
 
 ## Logs
 
@@ -108,7 +303,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)).
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
