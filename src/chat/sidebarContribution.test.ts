@@ -61,3 +61,11 @@ it("prepara dos extensiones independientes con su código y recursos", () => {
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+it("inicia la variante moderna por defecto al depurar AURA", () => {
+  const launch = JSON.parse(readFileSync(".vscode/launch.json", "utf8")) as {
+    configurations: Array<{ args: string[]; preLaunchTask?: string }>;
+  };
+  expect(launch.configurations[0]?.args).toContain("--extensionDevelopmentPath=${workspaceFolder}/dist/extension-variants/modern");
+  expect(launch.configurations[0]?.preLaunchTask).toBe("npm: build:variants");
+});
