@@ -3,10 +3,12 @@ import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
+import { hashToken } from "./tokens";
 import type { PasswordResetMail, PasswordResetMailer } from "../mail/passwordResetMailer";
 
 // Datos inventados: ninguna contraseña ni código corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
+const REQUESTED = { message: "Si el correo está registrado, recibirás un código para restablecer la contraseña." };
 
 let pool: Pool;
 let app: FastifyInstance;
@@ -57,5 +59,39 @@ describe("rutas de recuperación según la configuración del envío (C-10)", ()
 
     expect(request.statusCode).toBe(404);
     expect(confirm.statusCode).toBe(404);
+  });
+});
+
+describe("solicitud de un código (POST /auth/password-reset/request)", () => {
+  const storedCodes = async () =>
+    (await pool.query<{ token_hash: string; expires_at: Date; used_at: Date | null }>(
+      "SELECT token_hash, expires_at, used_at FROM password_reset_tokens",
+    )).rows;
+
+  it("con un correo registrado responde 202 y envía un código del que solo guarda el hash (R-01)", async () => {
+    const response = await requestReset({ email: "ada@example.com" });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual(REQUESTED);
+    expect(mails).toHaveLength(1);
+    const [mail] = mails;
+    expect(mail).toEqual({
+      to: "ada@example.com",
+      firstName: "Ada",
+      token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      expiresAt: new Date("2026-12-11T10:30:00.000Z"),
+    });
+    expect(await storedCodes()).toEqual([
+      { token_hash: hashToken(mail!.token), expires_at: new Date("2026-12-11T10:30:00.000Z"), used_at: null },
+    ]);
+  });
+
+  it("con un correo no registrado responde lo mismo, sin enviar ni guardar nada (R-02)", async () => {
+    const response = await requestReset({ email: "nadie@example.com" });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual(REQUESTED);
+    expect(mails).toEqual([]);
+    expect(await storedCodes()).toEqual([]);
   });
 });
