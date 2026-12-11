@@ -259,6 +259,16 @@ describe("contraseña actual y política de la nueva (HU08-T07)", () => {
     expect((await login(PASSWORD)).statusCode).toBe(200);
   });
 
+  it("con un campo de más responde 400 sin field y no cambia nada (CP-10)", async () => {
+    const token = await sessionToken();
+
+    const response = await changePassword(token, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, email: "otra@example.com" });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID });
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+  });
+
   it("con un cuerpo no válido responde 400 antes de comprobar la contraseña actual (CP-11)", async () => {
     const token = await sessionToken();
 
