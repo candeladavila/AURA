@@ -1,0 +1,191 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ChatHistory } from "../chat/chatHistory";
+import type { SecretMapStore } from "../masking/secretMapStore";
+import { ChatStore } from "../persistence/chatStore";
+import type { RequestHistoryEntry } from "../persistence/requestHistory";
+import type { HistoryItem } from "./historyItem";
+import { registerHistoryView, type HistoryViewDeps, type HistoryViewHost } from "./historyView";
+
+beforeAll(() => {
+  process.env.TZ = "UTC";
+});
+
+// Token inventado con el formato de GitHub: no pertenece a ninguna cuenta real.
+const INVENTED_TOKEN = "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8";
+
+function entry(id: string, chatId: string, sentAt: number, detections: RequestHistoryEntry["detections"] = []): RequestHistoryEntry {
+  return {
+    id, chatId, sentAt,
+    pair: { providerId: "openai", model: "gpt-4.1-mini" },
+    tokens: { input: 20, output: 5, total: 25 },
+    detections,
+  };
+}
+
+const newest = entry("envio-3", "chat-1", 3000, [{ type: "github-token", count: 1 }]);
+const middle = entry("envio-2", "chat-2", 2000);
+const oldest = entry("envio-1", "chat-1", 1000);
+
+interface TreeDataProvider {
+  onDidChangeTreeData(listener: () => void): { dispose(): unknown };
+  getChildren(element?: HistoryItem): Promise<HistoryItem[]> | HistoryItem[];
+  getTreeItem(element: HistoryItem): unknown;
+}
+
+function setup(deps: Partial<HistoryViewDeps> = {}) {
+  let treeDataProvider: TreeDataProvider | undefined;
+  const commands = new Map<string, (...args: unknown[]) => unknown>();
+  const context = new Map<string, boolean>();
+  const host: HistoryViewHost = {
+    createTreeView: vi.fn((_viewId: string, options: { treeDataProvider: unknown }) => {
+      treeDataProvider = options.treeDataProvider as TreeDataProvider;
+      return { dispose: () => undefined };
+    }),
+    registerCommand: (command, callback) => {
+      commands.set(command, callback);
+      return { dispose: () => undefined };
+    },
+    setContext: async (key, value) => { context.set(key, value); },
+    withViewProgress: vi.fn((task) => task()),
+    toTreeItem: (item) => item,
+    ui: {
+      showWarningMessage: vi.fn(async () => undefined),
+      showInformationMessage: vi.fn(async () => undefined),
+      showErrorMessage: vi.fn(async () => undefined),
+    },
+  };
+  const fullDeps: HistoryViewDeps = {
+    readHistory: async () => [newest, middle, oldest],
+    chats: {
+      listChats: () => [
+        { id: "chat-1", title: "Revisar el despliegue" },
+        { id: "chat-2", title: "Nuevo chat" },
+      ],
+      clearMapping: vi.fn(async () => undefined),
+    },
+    catalog: { listCatalog: async () => [{ id: "openai", name: "OpenAI" }] },
+    ...deps,
+  };
+  const disposables = registerHistoryView(host, fullDeps);
+  const items = async () => {
+    expect(treeDataProvider, "la vista no se ha registrado").toBeDefined();
+    return treeDataProvider!.getChildren();
+  };
+  return { host, deps: fullDeps, commands, context, disposables, items, tree: () => treeDataProvider! };
+}
+
+describe("vista del historial (HU11-T03)", () => {
+  it("registra la vista aura.history con su comando Actualizar", () => {
+    const { host, commands } = setup();
+
+    expect(host.createTreeView).toHaveBeenCalledWith("aura.history", expect.anything());
+    expect(commands.has("aura.history.refresh")).toBe(true);
+  });
+
+  it("muestra las peticiones de la más reciente a la más antigua, con el proveedor y el título del chat", async () => {
+    const { items, host } = setup();
+
+    const rows = await items();
+
+    expect(rows.map((row) => row.id)).toEqual(["envio-3", "envio-2", "envio-1"]);
+    expect(rows[0]!.description).toBe("OpenAI · gpt-4.1-mini · 25 tokens · 1 dato sensible");
+    expect(rows[0]!.tooltip.split("\n")[0]).toBe("Chat: Revisar el despliegue");
+    expect(rows[1]!.tooltip.split("\n")[0]).toBe("Chat: Nuevo chat");
+    expect(host.withViewProgress).toHaveBeenCalled();
+  });
+
+  it("muestra el orden que devuelve el almacén, sin reordenar", async () => {
+    const { items } = setup({ readHistory: async () => [oldest, newest] });
+
+    expect((await items()).map((row) => row.id)).toEqual(["envio-1", "envio-3"]);
+  });
+
+  it("sin peticiones, activa el estado vacío", async () => {
+    const { items, context } = setup({ readHistory: async () => [] });
+
+    await expect(items()).resolves.toEqual([]);
+    expect(context.get("aura.history.empty")).toBe(true);
+    expect(context.get("aura.history.loadError")).toBe(false);
+  });
+
+  it("con peticiones, desactiva los estados vacío y de error", async () => {
+    const { items, context } = setup();
+
+    await items();
+    expect(context.get("aura.history.empty")).toBe(false);
+    expect(context.get("aura.history.loadError")).toBe(false);
+  });
+
+  it("si la lectura falla, activa el estado de error sin mostrar ni registrar el error", async () => {
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined));
+    const { items, context, host } = setup({ readHistory: async () => { throw new Error(`fallo con ${INVENTED_TOKEN}`); } });
+
+    await expect(items()).resolves.toEqual([]);
+    expect(context.get("aura.history.loadError")).toBe(true);
+    expect(context.get("aura.history.empty")).toBe(false);
+    expect(host.ui.showErrorMessage).not.toHaveBeenCalled();
+    for (const spy of logs) {
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
+  });
+
+  it("si el proveedor ya no está en el catálogo, muestra su identificador", async () => {
+    const { items } = setup({ catalog: { listCatalog: async () => [] } });
+
+    expect((await items())[0]!.description).toBe("openai · gpt-4.1-mini · 25 tokens · 1 dato sensible");
+  });
+
+  it("si el chat de una petición ya no existe, lo marca como eliminado", async () => {
+    const { items } = setup({
+      chats: { listChats: () => [{ id: "chat-1", title: "Revisar el despliegue" }], clearMapping: vi.fn() },
+    });
+
+    const rows = await items();
+    expect(rows[1]!.contextValue).toBe("historyEntryWithoutChat");
+    expect(rows[0]!.contextValue).toBe("historyEntry");
+  });
+
+  it("Actualizar vuelve a leer el historial", async () => {
+    const readHistory = vi.fn(async () => [newest]);
+    const { commands, tree } = setup({ readHistory });
+    const changed = vi.fn();
+    tree().onDidChangeTreeData(changed);
+
+    await commands.get("aura.history.refresh")!();
+
+    expect(changed).toHaveBeenCalledOnce();
+  });
+});
+
+describe("el título del chat se muestra enmascarado (HU11-T03, RNF-01)", () => {
+  let directory: string | undefined;
+
+  afterEach(async () => {
+    if (directory) await rm(directory, { recursive: true, force: true });
+    directory = undefined;
+  });
+
+  it("un secreto del primer mensaje del chat no aparece en ninguna parte de la fila", async () => {
+    directory = await mkdtemp(join(tmpdir(), "aura-historial-"));
+    const store = await ChatStore.open(join(directory, "aura.sqlite"));
+    const history = new ChatHistory(store, {} as SecretMapStore);
+    const chat = await history.createChat(`Configura el CI con ${INVENTED_TOKEN}`);
+
+    const { items } = setup({
+      readHistory: async () => [{ ...newest, chatId: chat.id }],
+      chats: { listChats: () => history.listChats(), clearMapping: vi.fn() },
+    });
+    const [row] = await items();
+    await history.close();
+
+    expect(row!.tooltip.split("\n")[0]).toMatch(/^Chat: Configura el CI con \S+$/);
+    for (const text of [row!.label, row!.description, row!.tooltip, row!.accessibilityLabel]) {
+      expect(text).not.toContain(INVENTED_TOKEN);
+      expect(text).not.toContain(INVENTED_TOKEN.slice(4));
+    }
+  });
+});
