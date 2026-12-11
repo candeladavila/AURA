@@ -78,6 +78,11 @@ export class AccountClient {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
 
+  /** Datos de la cuenta de la sesión (HU08-T02). */
+  async me(token: string): Promise<Account> {
+    return expected(await this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` }), isFullAccount);
+  }
+
   private async send<T>(
     method: "GET" | "POST",
     path: string,
@@ -120,6 +125,12 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
 function isAccount(body: unknown): body is Account {
   const account = body as Partial<Account> | undefined;
   return isText(account?.id) && isText(account?.email);
+}
+
+/** Cuenta con todos sus datos, como la devuelve /auth/me. */
+function isFullAccount(body: unknown): body is Account {
+  const account = body as Partial<Account> | undefined;
+  return isAccount(body) && typeof account?.firstName === "string" && typeof account.lastName === "string";
 }
 
 /** Texto que representa una fecha válida (Date.parse no devuelve NaN). */
