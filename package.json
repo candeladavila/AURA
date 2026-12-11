@@ -84,6 +84,10 @@
     "views": {
       "aura": [
         {
+          "id": "aura.home",
+          "name": "Inicio"
+        },
+        {
           "id": "aura.providers",
           "name": "Proveedores de IA"
         }
