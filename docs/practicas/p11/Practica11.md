@@ -10,12 +10,16 @@ Se elige `openai/gpt-oss-20b` servido por Groq porque ya figura en el catálogo 
 
 ## 3. API e integración
 
+Groq recibe los prompts sintéticos tras el enmascarado de AURA. El proveedor indica que conserva metadatos de uso sin incluir entradas ni salidas y que, para inferencia, normalmente no retiene el contenido. Puede registrarlo temporalmente para investigar fallos o abusos. Por eso se limita el contexto al fragmento imprescindible. [Tratamiento de datos en GroqCloud](https://console.groq.com/docs/your-data)
+
 | Aspecto | Contrato |
 | --- | --- |
 | Petición | `POST https://api.groq.com/openai/v1/chat/completions`, por HTTPS y con JSON. |
 | Autenticación | `Authorization: Bearer <clave>`. La extensión lee la credencial de SecretStorage al enviar. |
 | Entrada | `model: "openai/gpt-oss-20b"` y `messages: [{ role: "user", content: "<prompt enmascarado>" }]`. |
 | Respuesta | Con éxito HTTP, AURA extrae el texto de `choices[0].message.content`. |
+| Tamaño | El modelo dispone de una ventana de 131.072 tokens compartida por entrada y salida, con un máximo de 65.536 tokens de salida. El espacio disponible para la entrada depende de cuánto se reserve para la respuesta. [Ficha del modelo](https://console.groq.com/docs/model/openai/gpt-oss-20b) |
+| Tiempo de respuesta | La latencia de las cuatro consultas no se midió. AURA no fija un timeout explícito para el envío del chat. El límite de 15 segundos se aplica a la prueba de conexión. |
 | Errores | AURA trata HTTP 401/403 como errores de autenticación; otros HTTP fallidos, incluido 429 por cuota, como errores del proveedor; una desconexión se trata como error de red. |
 
 [Referencia de Chat Completions](https://console.groq.com/docs/api-reference#chat-create) · [Catálogo de proveedores](../../../src/providers/providersService.ts)
@@ -39,6 +43,13 @@ La [vista de conversación](../../../src/chat/conversationView.ts) comprueba la 
 > {caso}
 
 El rol, el objetivo, el formato y las restricciones permanecen iguales en todos los ensayos de la versión mejorada. El código y el síntoma constituyen el contexto variable. Se incluyen solo las líneas necesarias de cada caso sintético. Se dejan fuera el historial, el resto del repositorio, los archivos de configuración y las credenciales. No hace falta recuperar datos de una base de datos.
+
+**Cambios respecto al prompt inicial**
+
+- Asigna al modelo el rol de revisor de TypeScript y le pide el cambio mínimo verificable.
+- Limita el análisis al código y al síntoma aportados, y pide que se indiquen los datos que faltan.
+- Pide tratar los marcadores de secreto como opacos.
+- Fija el idioma y la estructura de tres secciones: Causa, Cambio mínimo y Comprobación.
 
 ## 5. Pruebas y comparación
 
