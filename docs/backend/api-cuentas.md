@@ -123,9 +123,10 @@ Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contr
 | `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` |
 | `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` |
 
-- Primero se valida el cuerpo (`400`), después la contraseña actual (`403`) y, al final, se guarda.
+- Primero se comprueba la sesión (`401`), después se valida el cuerpo (`400`), luego la contraseña actual (`403`) y, al final, se guarda. `requireSession` va en `onRequest`, para que una petición sin sesión responda `401` aunque su cuerpo no sea válido.
 - La contraseña nueva se guarda como hash argon2id. Puede ser igual que la actual: la política no lo comprueba.
-- En la misma operación se cierran todas las demás sesiones del usuario: se rellena su `revoked_at`. La sesión de la petición sigue activa. Si algo falla, no cambia ni la contraseña ni las sesiones.
+- En la misma transacción se cierran las demás sesiones abiertas del usuario (sin `revoked_at` y sin caducar): se rellena su `revoked_at` con la hora del cambio. Las que ya estaban cerradas conservan su fecha de cierre, y la sesión de la petición sigue activa. Si algo falla, no cambia ni la contraseña ni las sesiones.
+- Al guardar se actualiza `users.updated_at`.
 - Después del cambio, `POST /auth/login` acepta la contraseña nueva y responde `401` con la anterior.
 - La contraseña actual incorrecta responde `403`, no `401`: el `401` significa que la sesión no vale, y la extensión no debe cerrar la sesión por un error al escribir la contraseña.
 
@@ -140,7 +141,7 @@ Para que `PATCH /auth/me` y `PUT /auth/me/password` respondan `400` ante cualqui
 
 #### Política de contraseñas
 
-Una contraseña nueva es válida si es texto de **12 a 256 caracteres**. Es la regla que ya aplica el registro, y es como se exigen los requisitos de complejidad de RNF-04: por longitud. Se define una sola vez en el backend y la usan el registro, el cambio de contraseña (HU08-T07) y la recuperación (HU13-T02), para que las tres apliquen la misma política.
+Una contraseña nueva es válida si es texto de **12 a 256 caracteres**. Es la regla que ya aplica el registro, y es como se exigen los requisitos de complejidad de RNF-04: por longitud. Se define una sola vez en el backend, en [`passwordPolicy.ts`](../../backend/src/auth/passwordPolicy.ts), y la usan el registro, el cambio de contraseña (HU08-T07) y la recuperación (HU13-T02), para que las tres apliquen la misma política.
 
 #### Riesgos anotados para HU13
 
