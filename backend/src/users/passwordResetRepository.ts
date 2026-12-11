@@ -18,3 +18,12 @@ export async function createPasswordResetToken(
 export async function cancelPasswordResetTokens(db: Queryable, userId: string, now: Date): Promise<void> {
   await db.query("UPDATE password_reset_tokens SET used_at = $2 WHERE user_id = $1 AND used_at IS NULL", [userId, now]);
 }
+
+/** Usuario al que pertenece el código, o undefined si no existe. */
+export async function findPasswordResetUserId(db: Queryable, tokenHash: string): Promise<string | undefined> {
+  const { rows } = await db.query<{ user_id: string }>(
+    "SELECT user_id FROM password_reset_tokens WHERE token_hash = $1",
+    [tokenHash],
+  );
+  return rows[0]?.user_id;
+}

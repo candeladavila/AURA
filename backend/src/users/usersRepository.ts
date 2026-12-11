@@ -166,3 +166,11 @@ export async function findUserByEmail(db: Queryable, email: string): Promise<Use
   const row = rows[0];
   return row && toUser(row);
 }
+
+/** Cierra en el instante `now` todas las sesiones abiertas del usuario. */
+export async function revokeAllSessions(db: Queryable, userId: string, now: Date): Promise<void> {
+  await db.query(
+    "UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > $2",
+    [userId, now],
+  );
+}

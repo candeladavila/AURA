@@ -1,8 +1,19 @@
 import type { FastifyInstance } from "fastify";
 import type { PasswordResetMailer } from "../mail/passwordResetMailer";
-import { cancelPasswordResetTokens, createPasswordResetToken } from "../users/passwordResetRepository";
-import { findUserByEmail, inTransaction, type Database } from "../users/usersRepository";
+import {
+  cancelPasswordResetTokens,
+  createPasswordResetToken,
+  findPasswordResetUserId,
+} from "../users/passwordResetRepository";
+import {
+  findUserByEmail,
+  inTransaction,
+  revokeAllSessions,
+  updatePasswordHash,
+  type Database,
+} from "../users/usersRepository";
 import { MAX_EMAIL_LENGTH } from "./authRoutes";
+import { hashPassword } from "./passwords";
 import { generateToken, hashToken } from "./tokens";
 
 /** Validez del código de recuperación (contrato de HU13-T01). */
@@ -14,6 +25,19 @@ const INVALID_DATA = "Los datos de recuperación no son válidos.";
 interface ResetRequestBody {
   email: string;
 }
+
+interface ResetConfirmBody {
+  token: string;
+  newPassword: string;
+}
+
+const resetConfirmSchema = {
+  body: {
+    type: "object",
+    required: ["token", "newPassword"],
+    properties: { token: { type: "string" }, newPassword: { type: "string" } },
+  },
+} as const;
 
 const resetRequestSchema = {
   body: {
@@ -53,5 +77,20 @@ export function registerPasswordResetRoutes(
     },
   );
 
-  app.post("/auth/password-reset/confirm", async (_request, reply) => reply.code(400).send({ message: INVALID_CODE }));
+  app.post<{ Body: ResetConfirmBody }>(
+    "/auth/password-reset/confirm",
+    { schema: resetConfirmSchema, config: { invalidMessage: INVALID_DATA } },
+    async (request, reply) => {
+      const userId = await findPasswordResetUserId(pool, hashToken(request.body.token));
+      if (!userId) return reply.code(400).send({ message: INVALID_CODE });
+      const changedAt = now();
+      const passwordHash = await hashPassword(request.body.newPassword);
+      // La contraseña y las sesiones cambian juntas o no cambia ninguna.
+      await inTransaction(pool, async (client) => {
+        await updatePasswordHash(client, userId, passwordHash, changedAt);
+        await revokeAllSessions(client, userId, changedAt);
+      });
+      return reply.code(204).send();
+    },
+  );
 }
