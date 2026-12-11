@@ -255,4 +255,39 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
     expect((await login(PASSWORD)).statusCode).toBe(200);
     expect((await me(session)).statusCode).toBe(200);
   });
+
+  const INVALID_DATA = "Los datos de recuperación no son válidos.";
+
+  it.each([
+    ["de 11 caracteres", "a".repeat(11)],
+    ["de 257 caracteres", "a".repeat(257)],
+  ])("rechaza una contraseña nueva %s sin gastar el código (C-04)", async (_case, newPassword) => {
+    const token = await requestCode();
+
+    const response = await confirmReset({ token, newPassword });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID_DATA, field: "newPassword" });
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+    expect((await confirmReset({ token, newPassword: NEW_PASSWORD })).statusCode).toBe(204);
+  });
+
+  it("comprueba la política antes que el código (C-05)", async () => {
+    const response = await confirmReset({ token: "codigo-inventado", newPassword: "corta" });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID_DATA, field: "newPassword" });
+  });
+
+  it.each([
+    ["sin código", { newPassword: NEW_PASSWORD }, { field: "token" }],
+    ["sin contraseña nueva", { token: "codigo" }, { field: "newPassword" }],
+    ["con un código de más de 256 caracteres", { token: "a".repeat(257), newPassword: NEW_PASSWORD }, { field: "token" }],
+    ["con un campo de más", { token: "codigo", newPassword: NEW_PASSWORD, email: "ada@example.com" }, {}],
+  ])("responde 400 %s (C-09)", async (_case, payload, field) => {
+    const response = await confirmReset(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: INVALID_DATA, ...field });
+  });
 });
