@@ -1,6 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const requireVariant = createRequire(__filename);
 
@@ -29,4 +31,27 @@ describe("chat lateral de AURA", () => {
     );
     expect(modern?.contributes.views.aura).not.toContainEqual(expect.objectContaining({ id: "aura.chat" }));
   });
+});
+
+it("prepara dos extensiones independientes con su código y recursos", () => {
+  const variants = requireVariant("../../scripts/extensionVariants.cjs") as {
+    prepare: (source: string, destination: string) => void;
+  };
+  expect(variants.prepare).toBeTypeOf("function");
+  if (!variants.prepare) return;
+  const root = mkdtempSync(join(tmpdir(), "aura-variants-"));
+  try {
+    writeFileSync(join(root, "package.json"), readFileSync("package.json"));
+    for (const dir of ["out", "resources", "node_modules"]) {
+      mkdirSync(join(root, dir));
+      writeFileSync(join(root, dir, "example"), "contenido");
+    }
+    const destination = join(root, "dist");
+    variants.prepare(root, destination);
+    for (const variant of ["legacy", "modern"]) {
+      expect(existsSync(join(destination, variant, "package.json"))).toBe(true);
+      expect(readFileSync(join(destination, variant, "out", "example"), "utf8")).toBe("contenido");
+      expect(readFileSync(join(destination, variant, "node_modules", "example"), "utf8")).toBe("contenido");
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
