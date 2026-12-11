@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { PasswordResetMailer } from "../mail/passwordResetMailer";
-import { createPasswordResetToken } from "../users/passwordResetRepository";
-import { findUserByEmail, type Database } from "../users/usersRepository";
+import { cancelPasswordResetTokens, createPasswordResetToken } from "../users/passwordResetRepository";
+import { findUserByEmail, inTransaction, type Database } from "../users/usersRepository";
 import { MAX_EMAIL_LENGTH } from "./authRoutes";
 import { generateToken, hashToken } from "./tokens";
 
@@ -37,8 +37,12 @@ export function registerPasswordResetRoutes(
       const user = await findUserByEmail(pool, request.body.email);
       if (user) {
         const token = generateToken();
-        const expiresAt = new Date(now().getTime() + CODE_MINUTES * 60_000);
-        await createPasswordResetToken(pool, user.id, hashToken(token), expiresAt);
+        const requestedAt = now();
+        const expiresAt = new Date(requestedAt.getTime() + CODE_MINUTES * 60_000);
+        await inTransaction(pool, async (client) => {
+          await cancelPasswordResetTokens(client, user.id, requestedAt);
+          await createPasswordResetToken(client, user.id, hashToken(token), expiresAt);
+        });
         await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
       }
       return reply.code(202).send({ message: REQUESTED });
