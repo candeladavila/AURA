@@ -25,6 +25,7 @@ type ActivationContext = {
   secrets: Pick<vscode.SecretStorage, "get" | "store" | "delete">;
   subscriptions?: vscode.Disposable[];
   globalState?: Pick<vscode.Memento, "get" | "update">;
+  extension?: { readonly packageJSON: unknown };
 };
 
 export async function activate(context: ActivationContext): Promise<ChatHistory> {
@@ -86,7 +87,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         // Nivel 1 (#122): su modelo se descarga la primera vez que el modo Auto lo consulta.
         level1: createMiniLmLevel({ directory: join(context.globalStorageUri.fsPath, "models", "minilm") }),
       });
-      const chatViewId = chatViewForVersion(vscode.version);
+      const chatViewId = chatViewForManifest(context.extension?.packageJSON);
       await vscode.commands.executeCommand("setContext", "aura.secondarySidebar", chatViewId === "aura.chatRight");
       context.subscriptions.push(registerChatSidebar(
           vscode.window,
@@ -134,6 +135,13 @@ type Subscribe = (listener: () => unknown) => { dispose(): unknown };
 export function chatViewForVersion(version: string): "aura.chat" | "aura.chatRight" {
   const [major = 0, minor = 0] = version.split(".").map(Number);
   return major > 1 || (major === 1 && minor >= 106) ? "aura.chatRight" : "aura.chat";
+}
+
+/** Cada variante registra solamente la vista incluida en su manifiesto. */
+export function chatViewForManifest(manifest: unknown): "aura.chat" | "aura.chatRight" {
+  const containers = (manifest as { contributes?: { viewsContainers?: { secondarySidebar?: Array<{ id?: string }> } } } | undefined)
+    ?.contributes?.viewsContainers?.secondarySidebar;
+  return containers?.some((container) => container.id === "auraChatContainer") ? "aura.chatRight" : "aura.chat";
 }
 
 /** Registra una conversación en la vista lateral y conserva su contexto mientras está oculta. */

@@ -79,13 +79,6 @@
           "title": "AURA",
           "icon": "resources/aura.svg"
         }
-      ],
-      "secondarySidebar": [
-        {
-          "id": "auraChatContainer",
-          "title": "AURA",
-          "icon": "resources/aura.svg"
-        }
       ]
     },
     "views": {
@@ -93,20 +86,11 @@
         {
           "type": "webview",
           "id": "aura.chat",
-          "name": "Chat",
-          "when": "!aura.secondarySidebar"
+          "name": "Chat"
         },
         {
           "id": "aura.providers",
           "name": "Proveedores de IA"
-        }
-      ],
-      "auraChatContainer": [
-        {
-          "type": "webview",
-          "id": "aura.chatRight",
-          "name": "Chat",
-          "when": "aura.secondarySidebar"
         }
       ]
     },
@@ -206,6 +190,7 @@
   },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
+    "build:variants": "npm run compile && node scripts/extensionVariants.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
