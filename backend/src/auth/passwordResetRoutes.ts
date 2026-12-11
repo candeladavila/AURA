@@ -2,33 +2,48 @@ import type { FastifyInstance } from "fastify";
 import type { PasswordResetMailer } from "../mail/passwordResetMailer";
 import { createPasswordResetToken } from "../users/passwordResetRepository";
 import { findUserByEmail, type Database } from "../users/usersRepository";
+import { MAX_EMAIL_LENGTH } from "./authRoutes";
 import { generateToken, hashToken } from "./tokens";
 
 /** Validez del código de recuperación (contrato de HU13-T01). */
 const CODE_MINUTES = 30;
 const REQUESTED = "Si el correo está registrado, recibirás un código para restablecer la contraseña.";
 const INVALID_CODE = "El código no es válido o ha caducado.";
+const INVALID_DATA = "Los datos de recuperación no son válidos.";
 
 interface ResetRequestBody {
   email: string;
 }
+
+const resetRequestSchema = {
+  body: {
+    type: "object",
+    required: ["email"],
+    additionalProperties: false,
+    properties: { email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH } },
+  },
+} as const;
 
 /** Recuperación de contraseña con un código enviado por correo (RF-04, HU13-T02). */
 export function registerPasswordResetRoutes(
   app: FastifyInstance,
   { pool, now, mailer }: { pool: Database; now: () => Date; mailer: PasswordResetMailer },
 ): void {
-  app.post<{ Body: ResetRequestBody }>("/auth/password-reset/request", async (request, reply) => {
-    // La respuesta es la misma esté o no registrado el correo: no revela qué cuentas existen.
-    const user = await findUserByEmail(pool, request.body.email);
-    if (user) {
-      const token = generateToken();
-      const expiresAt = new Date(now().getTime() + CODE_MINUTES * 60_000);
-      await createPasswordResetToken(pool, user.id, hashToken(token), expiresAt);
-      await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
-    }
-    return reply.code(202).send({ message: REQUESTED });
-  });
+  app.post<{ Body: ResetRequestBody }>(
+    "/auth/password-reset/request",
+    { schema: resetRequestSchema, config: { invalidMessage: INVALID_DATA } },
+    async (request, reply) => {
+      // La respuesta es la misma esté o no registrado el correo: no revela qué cuentas existen.
+      const user = await findUserByEmail(pool, request.body.email);
+      if (user) {
+        const token = generateToken();
+        const expiresAt = new Date(now().getTime() + CODE_MINUTES * 60_000);
+        await createPasswordResetToken(pool, user.id, hashToken(token), expiresAt);
+        await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
+      }
+      return reply.code(202).send({ message: REQUESTED });
+    },
+  );
 
   app.post("/auth/password-reset/confirm", async (_request, reply) => reply.code(400).send({ message: INVALID_CODE }));
 }

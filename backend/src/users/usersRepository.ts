@@ -160,9 +160,9 @@ export async function findPasswordHashById(db: Queryable, userId: string): Promi
   return rows[0]?.password_hash;
 }
 
-/** Busca al usuario por su correo. */
+/** Busca al usuario por su correo, sin distinguir mayúsculas. */
 export async function findUserByEmail(db: Queryable, email: string): Promise<User | undefined> {
-  const { rows } = await db.query<UserRow>("SELECT id, first_name, last_name, email FROM users WHERE email = $1", [email]);
+  const { rows } = await db.query<UserRow>("SELECT id, first_name, last_name, email FROM users WHERE lower(email) = lower($1)", [email]);
   const row = rows[0];
   return row && toUser(row);
 }
