@@ -69,3 +69,13 @@ it("inicia la variante moderna por defecto al depurar AURA", () => {
   expect(launch.configurations[0]?.args).toContain("--extensionDevelopmentPath=${workspaceFolder}/dist/extension-variants/modern");
   expect(launch.configurations[0]?.preLaunchTask).toBe("npm: build:variants");
 });
+
+it("obtiene las dependencias en Windows mediante el intérprete de comandos", () => {
+  const variants = requireVariant("../../scripts/extensionVariants.cjs") as {
+    npmInvocation?: (platform: string, comspec?: string) => { file: string; args: string[] };
+  };
+  expect(variants.npmInvocation).toBeTypeOf("function");
+  expect(variants.npmInvocation?.("win32", "cmd.exe")).toEqual({
+    file: "cmd.exe", args: ["/d", "/s", "/c", "npm.cmd ls --omit=dev --all --parseable"],
+  });
+});
