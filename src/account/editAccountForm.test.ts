@@ -392,3 +392,132 @@ describe("errores al guardar los cambios (HU08-T09)", () => {
     expect(ui.showWarningMessage).not.toHaveBeenCalled();
   });
 });
+
+describe("pasos para cambiar la contraseña (HU08-T09)", () => {
+  async function openPasswordSteps(options: Options = {}) {
+    const context = setup(options);
+    const flow = runEditAccount(context.flowDeps);
+    const list = await context.next();
+    list.choose("Cambiar contraseña…");
+    return { ...context, flow, list };
+  }
+
+  it("la lista ofrece Cambiar contraseña… separada de los datos", async () => {
+    const { flowDeps, next, finished } = setup();
+    const flow = runEditAccount(flowDeps);
+
+    const list = await next();
+    expect(list.items.map((item) => [item.label, item.kind])).toEqual([
+      ["Nombre", undefined],
+      ["Apellidos", undefined],
+      ["Correo electrónico", undefined],
+      ["", -1],
+      ["Cambiar contraseña…", undefined],
+    ]);
+    list.hide();
+    await finished(flow);
+  });
+
+  it("pide la contraseña actual, la nueva y su repetición en campos ocultos y vacíos", async () => {
+    const { next, finished, flow } = await openPasswordSteps();
+
+    const current = await next();
+    expect(current).toMatchObject({
+      kind: "inputBox", title: "Cambiar contraseña", step: 1, totalSteps: 3,
+      prompt: "Contraseña actual", password: true, value: "", ignoreFocusOut: true, buttons: [],
+    });
+    current.type(CURRENT_PASSWORD);
+    const fresh = await next();
+    expect(fresh).toMatchObject({
+      kind: "inputBox", title: "Cambiar contraseña", step: 2, totalSteps: 3,
+      prompt: "Contraseña nueva (entre 12 y 256 caracteres)", password: true, value: "", buttons: [backButton],
+    });
+    fresh.type(NEW_PASSWORD);
+    const repeated = await next();
+    expect(repeated).toMatchObject({
+      kind: "inputBox", title: "Cambiar contraseña", step: 3, totalSteps: 3,
+      prompt: "Repite la contraseña nueva", password: true, value: "", buttons: [backButton],
+    });
+    repeated.hide();
+
+    (await next()).hide();
+    await finished(flow);
+  });
+
+  it.each([
+    [1, "", "Escribe tu contraseña actual."],
+    [1, "c".repeat(257), "La contraseña actual no puede tener más de 256 caracteres."],
+    [2, "corta-11ch!", "La contraseña nueva debe tener entre 12 y 256 caracteres."],
+    [2, "n".repeat(257), "La contraseña nueva debe tener entre 12 y 256 caracteres."],
+    [3, "otra-contraseña-distinta", "Las contraseñas no coinciden."],
+  ])("en el paso %i, «%s» muestra su error y no avanza", async (step, value, message) => {
+    const { deps, next, finished, flow } = await openPasswordSteps();
+
+    let input = await next();
+    if (step > 1) { input.type(CURRENT_PASSWORD); input = await next(); }
+    if (step > 2) { input.type(NEW_PASSWORD); input = await next(); }
+    input.write(value);
+    expect(input.validationMessage).toBe(message);
+    input.type(value);
+    expect(input.visible).toBe(true);
+
+    input.hide();
+    (await next()).hide();
+    await finished(flow);
+    expect(deps.changePassword).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [1, "😀".repeat(256)],
+    [2, "😀".repeat(12)],
+    [2, "😀".repeat(256)],
+  ])("en el paso %i admite el límite exacto contando caracteres", async (step, value) => {
+    const { next, finished, flow } = await openPasswordSteps();
+
+    let input = await next();
+    if (step > 1) { input.type(CURRENT_PASSWORD); input = await next(); }
+    input.write(value);
+    expect(input.validationMessage).toBeUndefined();
+    input.type(value);
+    const following = await next();
+    expect(following.step).toBe(step + 1);
+
+    following.hide();
+    (await next()).hide();
+    await finished(flow);
+  });
+
+  it("Atrás vuelve al paso anterior con el campo vacío", async () => {
+    const { next, finished, flow } = await openPasswordSteps();
+
+    (await next()).type(CURRENT_PASSWORD);
+    (await next()).type(NEW_PASSWORD);
+    (await next()).back();
+    const fresh = await next();
+    expect(fresh).toMatchObject({ step: 2, value: "" });
+    fresh.back();
+    const current = await next();
+    expect(current).toMatchObject({ step: 1, value: "" });
+    current.hide();
+
+    (await next()).hide();
+    await finished(flow);
+  });
+
+  it("Esc en un paso vuelve a la lista con los cambios pendientes", async () => {
+    const { deps, flowDeps, next, finished } = setup({ warningChoice: "Descartar" });
+    const flow = runEditAccount(flowDeps);
+
+    (await next()).choose("Nombre");
+    (await next()).type("Augusta");
+    (await next()).choose("Cambiar contraseña…");
+    (await next()).type(CURRENT_PASSWORD);
+    (await next()).hide();
+
+    const list = await next();
+    expect(list.rows()).toContainEqual(["Nombre", "Augusta (modificado)"]);
+    list.hide();
+    await finished(flow);
+    expect(deps.changePassword).not.toHaveBeenCalled();
+  });
+});
