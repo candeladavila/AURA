@@ -1,3 +1,5 @@
+import { apiBillingNotices } from "../providers/apiBillingNotices";
+
 /** Página de la conversación (ADR-009): sin recursos externos y con el script y los estilos firmados con el nonce. */
 export function conversationHtml(nonce: string): string {
   return `<!doctype html>
@@ -10,6 +12,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
+#api-billing p{margin:8px 0 0;overflow-wrap:anywhere}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
 .comparison{white-space:normal;border-left:2px solid var(--vscode-descriptionForeground);padding:4px 8px;margin:0 0 1em}.comparison summary{cursor:pointer}.comparison figure{margin:8px 0}.comparison figcaption{font-weight:600}.comparison pre{font-family:var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.comparison p{color:var(--vscode-descriptionForeground)}
@@ -19,6 +22,7 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 <div class="composer-row"><div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
 <label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select>
 <button id="send" type="submit" disabled>Enviar</button></div>
+<div id="api-billing" role="status" aria-atomic="true"></div>
 <div class="composer-row"><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
@@ -30,6 +34,8 @@ const prompt = byId('prompt');
 const model = byId('model');
 const send = byId('send');
 const notice = byId('notice');
+const billing = byId('api-billing');
+const billingNotes = new Map(${JSON.stringify([...apiBillingNotices])});
 const configure = byId('configure');
 const autoReason = byId('auto-reason');
 const autoMode = document.querySelector('input[name="mode"][value="auto"]');
@@ -78,6 +84,13 @@ function updateMode() {
   if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
   else autoReason.textContent = isAuto() ? 'Lo elige AURA. Si no decide, usa el modelo elegido.' : '';
 }
+function updateBilling() {
+  const providerIds = !selected ? [] : isAuto()
+    ? pairs.filter((pair) => pair.available).map((pair) => pair.providerId)
+    : [selected.providerId];
+  const notes = [...new Set(providerIds)].map((id) => billingNotes.get(id)).filter(Boolean);
+  billing.replaceChildren(...notes.map((text) => element('p', text)));
+}
 function withMode(message) { return isAuto() ? Object.assign(message, { mode: 'auto' }) : message; }
 function routingText(routed) {
   const target = 'Enviado a ' + routed.providerName + ' · ' + routed.model;
@@ -110,6 +123,7 @@ function render(data) {
   model.replaceChildren(option('Elige un modelo', '', true), ...groups.values());
   model.value = selected ? keyOf(selected) : '';
   updateNotice();
+  updateBilling();
   refresh();
 }
 function start() { busy = true; error.hidden = true; retry.hidden = true; refresh(); }
@@ -129,10 +143,11 @@ model.addEventListener('change', () => {
   if (!pair || !pair.available) return;
   selected = { providerId: pair.providerId, model: pair.model };
   updateNotice();
+  updateBilling();
   refresh();
   vscode.postMessage({ type: 'select', providerId: pair.providerId, model: pair.model });
 });
-for (const radio of [autoMode, manualMode]) radio.addEventListener('change', () => { updateMode(); refresh(); });
+for (const radio of [autoMode, manualMode]) radio.addEventListener('change', () => { updateMode(); updateBilling(); refresh(); });
 configure.addEventListener('click', () => vscode.postMessage({ type: 'openProviders' }));
 retry.addEventListener('click', () => {
   if (!canSend()) return;
