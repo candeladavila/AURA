@@ -115,4 +115,19 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(response.json()).toEqual({ message: "Los datos de recuperación no son válidos.", ...field });
     expect(mails).toEqual([]);
   });
+
+  it("una solicitud nueva anula los códigos anteriores sin usar (R-05)", async () => {
+    await requestReset({ email: "ada@example.com" });
+    clock = new Date("2026-12-11T10:05:00.000Z");
+
+    await requestReset({ email: "ada@example.com" });
+
+    const [first, second] = mails;
+    const usedAt = async (token: string) =>
+      (await pool.query<{ used_at: Date | null }>("SELECT used_at FROM password_reset_tokens WHERE token_hash = $1", [
+        hashToken(token),
+      ])).rows[0]!.used_at;
+    expect(await usedAt(first!.token)).toEqual(clock);
+    expect(await usedAt(second!.token)).toBeNull();
+  });
 });
