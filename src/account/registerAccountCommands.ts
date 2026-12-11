@@ -48,6 +48,7 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
         createQuickPick: () => vscodeApi.window.createQuickPick(),
         createInputBox: () => vscodeApi.window.createInputBox(),
         backButton: vscodeApi.QuickInputButtons.Back,
+        showWarningMessage: (message, options, ...items) => vscodeApi.window.showWarningMessage(message, options, ...items),
         showErrorMessage: (message, ...actions) => vscodeApi.window.showErrorMessage(message, ...actions),
         withProgress: (title, task) => vscodeApi.window.withProgress({ location: vscodeApi.ProgressLocation.Notification, title }, task),
       },

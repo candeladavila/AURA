@@ -7,6 +7,7 @@ export interface EditAccountUi {
   createQuickPick<T extends QuickPickItem>(): QuickPickLike<T>;
   createInputBox(): InputBoxLike;
   backButton: QuickInputButton;
+  showWarningMessage(message: string, options: { modal: true }, ...items: string[]): PromiseLike<string | undefined>;
   showErrorMessage(message: string, ...actions: string[]): PromiseLike<string | undefined>;
   withProgress<T>(title: string, task: () => Promise<T>): PromiseLike<T>;
 }
@@ -69,6 +70,15 @@ const fields: { key: Field; label: string; validate: (value: string) => string |
 ];
 
 const saveAction = "Guardar cambios";
+const discardAction = "Descartar";
+
+/** CU-C01: pregunta si se descartan los cambios pendientes. El «Cancelar» del diálogo sigue editando. */
+async function confirmDiscard(ui: EditAccountUi, changes: AccountChanges): Promise<boolean> {
+  if (Object.keys(changes).length === 0) return true;
+  const choice = await ui.showWarningMessage(
+    "Tienes cambios sin guardar. ¿Quieres descartarlos?", { modal: true }, discardAction, "Seguir editando");
+  return choice === discardAction;
+}
 
 /** Datos de la lista, con su valor como descripción y «(modificado)» si tiene un cambio pendiente. */
 function accountItems(account: Account, changes: AccountChanges): QuickPickItem[] {
@@ -106,7 +116,10 @@ async function editAccount(ui: EditAccountUi, account: Account): Promise<void> {
   const changes: AccountChanges = {};
   for (;;) {
     const chosen = await chooseFromList(ui, account, changes);
-    if (chosen === cancelled || chosen === back) return;
+    if (chosen === cancelled || chosen === back) {
+      if (await confirmDiscard(ui, changes)) return;
+      continue;
+    }
     const field = fields.find(({ label }) => label === chosen);
     if (!field) continue;
     const value = await askField(ui, field, changes[field.key] ?? account[field.key]);
