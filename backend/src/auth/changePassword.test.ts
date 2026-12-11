@@ -68,4 +68,20 @@ describe("cambio de contraseña (HU08-T06)", () => {
     expect(after).toMatch(/^\$argon2id\$/);
     expect(after).not.toContain(NEW_PASSWORD);
   });
+
+  it.each([
+    ["sin cabecera", undefined],
+    ["con un token que no existe", "Bearer token-inventado"],
+  ])("responde 401 %s antes de validar el cuerpo y no cambia nada (CP-05)", async (_case, authorization) => {
+    const response = await app.inject({
+      method: "PUT",
+      url: "/auth/me/password",
+      headers: authorization ? { authorization } : {},
+      payload: { newPassword: 123 },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ message: "La sesión no es válida." });
+    expect((await login(PASSWORD)).statusCode).toBe(200);
+  });
 });
