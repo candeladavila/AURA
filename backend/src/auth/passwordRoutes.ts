@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { updatePasswordHash, type Queryable } from "../users/usersRepository";
+import { revokeOtherSessions, updatePasswordHash, type Queryable } from "../users/usersRepository";
 import { hashPassword } from "./passwords";
 import { requireSession } from "./requireSession";
 
@@ -30,7 +30,9 @@ export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { po
       config: { invalidMessage: "Los datos del cambio de contraseña no son válidos." },
     },
     async (request, reply) => {
-      await updatePasswordHash(pool, request.session!.userId, await hashPassword(request.body.newPassword));
+      const { id: sessionId, userId } = request.session!;
+      await updatePasswordHash(pool, userId, await hashPassword(request.body.newPassword));
+      await revokeOtherSessions(pool, userId, sessionId, now());
       return reply.code(204).send();
     },
   );

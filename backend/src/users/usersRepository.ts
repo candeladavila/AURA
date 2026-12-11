@@ -94,3 +94,11 @@ export async function findUserById(db: Queryable, id: string): Promise<User | un
 export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string): Promise<void> {
   await db.query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, passwordHash]);
 }
+
+/** Cierra las sesiones abiertas del usuario en el instante `now`, salvo `keepSessionId`. */
+export async function revokeOtherSessions(db: Queryable, userId: string, keepSessionId: string, now: Date): Promise<void> {
+  await db.query(
+    "UPDATE sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL AND expires_at > $3",
+    [userId, keepSessionId, now],
+  );
+}
