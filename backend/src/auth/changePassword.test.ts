@@ -1,3 +1,4 @@
+import { Writable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -155,6 +156,30 @@ describe("cambio de contraseña (HU08-T06)", () => {
       expect(statements).not.toContain("COMMIT");
       expect(released).toBe(1);
     });
+  });
+
+  it("no incluye la contraseña ni el hash en las respuestas ni en los logs (CP-06)", async () => {
+    let logs = "";
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      logStream: new Writable({ write(chunk, _encoding, done) { logs += chunk.toString(); done(); } }),
+    });
+    const token = await sessionToken();
+
+    const responses = [
+      await changePassword(token, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }),
+      await changePassword(token, { currentPassword: NEW_PASSWORD, newPassword: 12345 }),
+    ];
+
+    const { rows } = await pool.query<{ password_hash: string }>("SELECT password_hash FROM users");
+    const sensitive = [PASSWORD, NEW_PASSWORD, rows[0]!.password_hash];
+    expect(logs).toContain("/auth/me/password");
+    for (const value of sensitive) {
+      expect(logs).not.toContain(value);
+      for (const response of responses) expect(response.body).not.toContain(value);
+    }
   });
 
   it.each([
