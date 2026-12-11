@@ -106,6 +106,57 @@ describe("cambio de contraseña (HU08-T06)", () => {
     expect(rows[0]!.updated_at).toEqual(clock);
   });
 
+  describe("en una sola transacción (CP-07)", () => {
+    /** Pool que registra las sentencias y, si se pide, simula un fallo al cerrar las demás sesiones. */
+    function recordingPool(real: Pool, statements: string[], failOnRevoke: boolean): Pool {
+      let released = 0;
+      const run = (target: Pick<Pool, "query">) => async (text: string, values?: unknown[]) => {
+        statements.push(text.split(" ")[0] === "UPDATE" ? text.split(" ").slice(0, 2).join(" ") : text);
+        if (failOnRevoke && text.startsWith("UPDATE sessions") && text.includes("id <>")) throw new Error("fallo simulado");
+        return target.query(text, values);
+      };
+      return {
+        query: run(real),
+        connect: async () => {
+          const client = await real.connect();
+          return { query: run(client), release: () => { released += 1; client.release(); } };
+        },
+        get released() { return released; },
+      } as unknown as Pool;
+    }
+
+    async function changeWith(failOnRevoke: boolean) {
+      const statements: string[] = [];
+      const recording = recordingPool(pool, statements, failOnRevoke);
+      await app.close();
+      app = buildApp({ pool: recording, now: () => clock });
+      const token = await sessionToken();
+      statements.length = 0;
+      const response = await changePassword(token, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+      return { response, statements, released: (recording as unknown as { released: number }).released };
+    }
+
+    it("guarda la contraseña y cierra las sesiones entre BEGIN y COMMIT", async () => {
+      const { response, statements, released } = await changeWith(false);
+
+      expect(response.statusCode).toBe(204);
+      expect(statements.filter((text) => !text.startsWith("SELECT"))).toEqual([
+        "BEGIN", "UPDATE users", "UPDATE sessions", "COMMIT",
+      ]);
+      expect(released).toBe(1);
+    });
+
+    it("si falla un paso, deshace con ROLLBACK, nunca confirma y responde 500", async () => {
+      const { response, statements, released } = await changeWith(true);
+
+      expect(response.statusCode).toBe(500);
+      expect(response.json()).toEqual({ message: "Se ha producido un error interno." });
+      expect(statements).toContain("ROLLBACK");
+      expect(statements).not.toContain("COMMIT");
+      expect(released).toBe(1);
+    });
+  });
+
   it.each([
     ["sin cabecera", undefined],
     ["con un token que no existe", "Bearer token-inventado"],
