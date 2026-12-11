@@ -15,4 +15,20 @@ function manifests(source) {
   return [legacy, modern];
 }
 
-module.exports = { manifests };
+/** Construye carpetas autocontenidas sin tocar la instalación de desarrollo. */
+function prepare(source, destination) {
+  const sourceManifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"));
+  const variants = manifests(sourceManifest);
+  for (const [index, name] of ["legacy", "modern"].entries()) {
+    const target = join(destination, name);
+    rmSync(target, { recursive: true, force: true });
+    mkdirSync(target, { recursive: true });
+    for (const directory of ["out", "resources", "node_modules"]) {
+      cpSync(join(source, directory), join(target, directory), { recursive: true, dereference: true });
+    }
+    writeFileSync(join(target, "package.json"), `${JSON.stringify(variants[index], null, 2)}\n`);
+  }
+}
+
+if (require.main === module) prepare(process.cwd(), join(process.cwd(), "dist", "extension-variants"));
+module.exports = { manifests, prepare };
