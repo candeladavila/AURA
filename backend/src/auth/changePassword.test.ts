@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
+import { hashToken } from "./tokens";
 
 // Datos inventados: ninguna contraseña corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
@@ -67,6 +68,32 @@ describe("cambio de contraseña (HU08-T06)", () => {
     expect(after).not.toBe(before);
     expect(after).toMatch(/^\$argon2id\$/);
     expect(after).not.toContain(NEW_PASSWORD);
+  });
+
+  it("cierra las demás sesiones abiertas, mantiene la de la petición y no toca las cerradas ni las caducadas (CP-03)", async () => {
+    clock = new Date("2026-12-11T08:00:00.000Z");
+    const expired = await sessionToken();
+    clock = new Date("2026-12-11T09:30:00.000Z");
+    const closed = await sessionToken();
+    await app.inject({ method: "POST", url: "/auth/logout", headers: { authorization: `Bearer ${closed}` } });
+    const other = await sessionToken();
+    const current = await sessionToken();
+    clock = new Date("2026-12-11T10:00:00.000Z");
+
+    await changePassword(current, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+
+    const revokedAt = async (token: string) =>
+      (await pool.query<{ revoked_at: Date | null }>("SELECT revoked_at FROM sessions WHERE token_hash = $1", [
+        hashToken(token),
+      ])).rows[0]!.revoked_at;
+    expect(await revokedAt(current)).toBeNull();
+    expect(await revokedAt(other)).toEqual(clock);
+    expect(await revokedAt(closed)).toEqual(new Date("2026-12-11T09:30:00.000Z"));
+    expect(await revokedAt(expired)).toBeNull();
+    const me = (token: string) =>
+      app.inject({ method: "GET", url: "/auth/me", headers: { authorization: `Bearer ${token}` } });
+    expect((await me(current)).statusCode).toBe(200);
+    expect((await me(other)).statusCode).toBe(401);
   });
 
   it.each([
