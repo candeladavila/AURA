@@ -45,7 +45,9 @@ El backend de cuentas es un paquete aparte: se verifica con los mismos comandos 
 
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
 
-Para iniciar una conversación, configura un proveedor compatible en la vista **Proveedores de IA** y selecciona **Abrir chat** en **Inicio**, o ejecuta **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo en el selector que hay debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. La vista para recuperar conversaciones anteriores aún no está disponible.
+La depuración genera dos variantes con `npm run build:variants`: `dist/extension-variants/legacy` para VS Code 1.95–1.105 y `dist/extension-variants/modern` para VS Code 1.106 o superior. La configuración de depuración moderna es la predeterminada; la de compatibilidad se elige desde **Ejecutar y depurar**. La variante antigua también es compatible con versiones posteriores si se selecciona expresamente. Estas carpetas contienen la extensión y sus dependencias de ejecución; no son paquetes VSIX publicados.
+
+Para iniciar una conversación, configura un proveedor en **AURA → Proveedores de IA** y selecciona **Abrir chat** en **Inicio**. En VS Code 1.106 o posterior el chat se abre en la barra lateral derecha; en versiones anteriores aparece en el contenedor AURA de la barra lateral principal y puede moverse a la secundaria. También puedes ejecutar **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Al ocultarla conserva la conversación y el borrador. La vista para recuperar conversaciones anteriores aún no está disponible.
 
 ## Documentación
 
