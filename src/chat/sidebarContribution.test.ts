@@ -2,13 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
+const requireVariant = createRequire(__filename);
 
 describe("chat lateral de AURA", () => {
   it("genera manifiestos separados para VS Code antiguo y moderno", () => {
     expect(existsSync("scripts/extensionVariants.cjs")).toBe(true);
     if (!existsSync("scripts/extensionVariants.cjs")) return;
-    const make = require("../../scripts/extensionVariants.cjs") as {
+    const make = requireVariant("../../scripts/extensionVariants.cjs") as {
       manifests: (value: unknown) => Array<{
       contributes: {
         viewsContainers: { secondarySidebar?: Array<{ id: string }> };
