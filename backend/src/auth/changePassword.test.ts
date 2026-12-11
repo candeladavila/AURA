@@ -96,6 +96,16 @@ describe("cambio de contraseña (HU08-T06)", () => {
     expect((await me(other)).statusCode).toBe(401);
   });
 
+  it("actualiza la fecha de modificación del usuario con la hora del cambio (CP-04)", async () => {
+    const token = await sessionToken();
+    clock = new Date("2026-12-11T11:15:00.000Z");
+
+    await changePassword(token, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+
+    const { rows } = await pool.query<{ updated_at: Date }>("SELECT updated_at FROM users");
+    expect(rows[0]!.updated_at).toEqual(clock);
+  });
+
   it.each([
     ["sin cabecera", undefined],
     ["con un token que no existe", "Bearer token-inventado"],
