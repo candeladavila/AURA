@@ -290,4 +290,48 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ message: INVALID_DATA, ...field });
   });
+
+  describe("en una sola transacción (C-07)", () => {
+    /** Pool que registra las sentencias del restablecimiento y, si se pide, simula un fallo al cerrar sesiones. */
+    function recordingPool(real: Pool, statements: string[], failOnRevoke: boolean): Pool {
+      const run = (target: Pick<Pool, "query">) => async (text: string, values?: unknown[]) => {
+        statements.push(text.startsWith("UPDATE") ? text.split(/\s+/).slice(0, 2).join(" ") : text);
+        if (failOnRevoke && text.startsWith("UPDATE sessions")) throw new Error("fallo simulado");
+        return target.query(text, values);
+      };
+      return {
+        query: run(real),
+        connect: async () => {
+          const client = await real.connect();
+          return { query: run(client), release: () => client.release() };
+        },
+      } as unknown as Pool;
+    }
+
+    async function resetWith(failOnRevoke: boolean) {
+      const token = await requestCode();
+      const statements: string[] = [];
+      await app.close();
+      app = buildApp({ pool: recordingPool(pool, statements, failOnRevoke), now: () => clock, mailer: recordingMailer });
+      const response = await confirmReset({ token, newPassword: NEW_PASSWORD });
+      return { response, statements };
+    }
+
+    it("gasta el código, guarda la contraseña y cierra las sesiones entre BEGIN y COMMIT", async () => {
+      const { response, statements } = await resetWith(false);
+
+      expect(response.statusCode).toBe(204);
+      expect(statements).toEqual([
+        "BEGIN", "UPDATE password_reset_tokens", "UPDATE users", "UPDATE sessions", "COMMIT",
+      ]);
+    });
+
+    it("si falla un paso, deshace con ROLLBACK, nunca confirma y responde 500", async () => {
+      const { response, statements } = await resetWith(true);
+
+      expect(response.statusCode).toBe(500);
+      expect(statements).toContain("ROLLBACK");
+      expect(statements).not.toContain("COMMIT");
+    });
+  });
 });
