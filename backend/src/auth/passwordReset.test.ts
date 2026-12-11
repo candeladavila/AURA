@@ -334,4 +334,32 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
       expect(statements).not.toContain("COMMIT");
     });
   });
+
+  it("no incluye el código ni las contraseñas en respuestas ni logs, y solo guarda el hash del código (C-08)", async () => {
+    let logs = "";
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      mailer: recordingMailer,
+      logStream: new Writable({ write(chunk, _encoding, done) { logs += chunk.toString(); done(); } }),
+    });
+    const token = await requestCode();
+
+    const responses = [
+      await confirmReset({ token, newPassword: "corta" }),
+      await confirmReset({ token, newPassword: NEW_PASSWORD }),
+      await confirmReset({ token, newPassword: NEW_PASSWORD }),
+    ];
+
+    const { rows } = await pool.query("SELECT * FROM password_reset_tokens");
+    const stored = JSON.stringify(rows);
+    expect(logs).toContain("/auth/password-reset/confirm");
+    for (const value of [token, PASSWORD, NEW_PASSWORD, "ada@example.com"]) {
+      expect(logs).not.toContain(value);
+      for (const response of responses) expect(response.body).not.toContain(value);
+    }
+    expect(stored).not.toContain(token);
+    expect(stored).toContain(hashToken(token));
+  });
 });
