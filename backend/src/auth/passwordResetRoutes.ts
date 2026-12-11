@@ -2,8 +2,8 @@ import type { FastifyInstance } from "fastify";
 import type { PasswordResetMailer } from "../mail/passwordResetMailer";
 import {
   cancelPasswordResetTokens,
+  claimPasswordResetToken,
   createPasswordResetToken,
-  findPasswordResetUserId,
 } from "../users/passwordResetRepository";
 import {
   findUserByEmail,
@@ -81,15 +81,18 @@ export function registerPasswordResetRoutes(
     "/auth/password-reset/confirm",
     { schema: resetConfirmSchema, config: { invalidMessage: INVALID_DATA } },
     async (request, reply) => {
-      const userId = await findPasswordResetUserId(pool, hashToken(request.body.token));
-      if (!userId) return reply.code(400).send({ message: INVALID_CODE });
       const changedAt = now();
       const passwordHash = await hashPassword(request.body.newPassword);
-      // La contraseña y las sesiones cambian juntas o no cambia ninguna.
-      await inTransaction(pool, async (client) => {
+      // El código, la contraseña y las sesiones cambian juntos o no cambia ninguno.
+      const changed = await inTransaction(pool, async (client) => {
+        const userId = await claimPasswordResetToken(client, hashToken(request.body.token), changedAt);
+        if (!userId) return false;
         await updatePasswordHash(client, userId, passwordHash, changedAt);
         await revokeAllSessions(client, userId, changedAt);
+        return true;
       });
+      // El mismo mensaje para un código inventado, usado, anulado o caducado: no revela si existió.
+      if (!changed) return reply.code(400).send({ message: INVALID_CODE });
       return reply.code(204).send();
     },
   );

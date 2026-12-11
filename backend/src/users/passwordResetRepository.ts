@@ -19,11 +19,16 @@ export async function cancelPasswordResetTokens(db: Queryable, userId: string, n
   await db.query("UPDATE password_reset_tokens SET used_at = $2 WHERE user_id = $1 AND used_at IS NULL", [userId, now]);
 }
 
-/** Usuario al que pertenece el código, o undefined si no existe. */
-export async function findPasswordResetUserId(db: Queryable, tokenHash: string): Promise<string | undefined> {
+/**
+ * Marca como usado el código si existe, no se ha usado ni anulado y no ha caducado en `now`, y devuelve
+ * su usuario. Lo hace en una sola sentencia: dos peticiones con el mismo código no pueden usarlo dos veces.
+ */
+export async function claimPasswordResetToken(db: Queryable, tokenHash: string, now: Date): Promise<string | undefined> {
   const { rows } = await db.query<{ user_id: string }>(
-    "SELECT user_id FROM password_reset_tokens WHERE token_hash = $1",
-    [tokenHash],
+    `UPDATE password_reset_tokens SET used_at = $2
+     WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2
+     RETURNING user_id`,
+    [tokenHash, now],
   );
   return rows[0]?.user_id;
 }
