@@ -20,6 +20,7 @@ describe("chat lateral de AURA", () => {
       }>;
     };
     const [legacy, modern] = make.manifests(JSON.parse(readFileSync("package.json", "utf8")));
+    expect(legacy?.engines.vscode).toBe(">=1.95.0 <1.106.0");
     expect(legacy?.contributes.viewsContainers.secondarySidebar).toBeUndefined();
     expect(legacy?.contributes.views.aura).toContainEqual(expect.objectContaining({ id: "aura.chat" }));
     expect(modern?.engines.vscode).toBe("^1.106.0");
