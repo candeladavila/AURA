@@ -33,6 +33,8 @@ beforeEach(() => {
     register: vi.fn(),
     login: vi.fn(async () => ({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" })),
     logout: vi.fn(async () => undefined),
+    requestPasswordReset: vi.fn(async () => undefined),
+    confirmPasswordReset: vi.fn(async () => undefined),
   };
   session = new AccountSession({ api: api as unknown as AccountApi, secrets, origin: ORIGIN, now: () => clock });
 });
@@ -214,5 +216,33 @@ describe("sesión ligada al servidor que la emitió (revisión de la #100)", () 
 
     await expect(session.currentToken()).resolves.toBeUndefined();
     expect(secrets.entries.size).toBe(0);
+  });
+});
+
+describe("recuperar la contraseña (HU13-T02)", () => {
+  const CODE = "codigo-inventado-de-prueba-000000000000000000";
+  const NEW_PASSWORD = "otra-contraseña-inventada";
+
+  it("pide el código al backend", async () => {
+    await session.requestPasswordReset("ada@example.com");
+
+    expect(api.requestPasswordReset).toHaveBeenCalledWith("ada@example.com");
+  });
+
+  it("al restablecer la contraseña borra la sesión local, que el backend ya ha cerrado", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await session.resetPassword(CODE, NEW_PASSWORD);
+
+    expect(api.confirmPasswordReset).toHaveBeenCalledWith(CODE, NEW_PASSWORD);
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it("si el backend rechaza el código, conserva la sesión local", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.confirmPasswordReset.mockRejectedValueOnce(new AccountApiError(400, "El código no es válido o ha caducado."));
+
+    await expect(session.resetPassword(CODE, NEW_PASSWORD)).rejects.toThrow("El código no es válido o ha caducado.");
+    await expect(session.currentToken()).resolves.toBe(TOKEN);
   });
 });
