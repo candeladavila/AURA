@@ -95,3 +95,18 @@ describe("límite de longitud en el registro", () => {
     expect(rows[0].total).toBe(0);
   });
 });
+
+describe("campo de más en el registro", () => {
+  it("responde 400 sin indicar un campo y no crea el usuario", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { ...validUser, role: "admin" },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de registro no son válidos." });
+    const retry = await app.inject({ method: "POST", url: "/auth/register", payload: validUser });
+    expect(retry.statusCode).toBe(201);
+  });
+});
