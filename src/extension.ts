@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { registerHomeView } from "./home/homeView";
-export { registerHomeView } from "./home/homeView";
+export { registerHomeView, renderHome } from "./home/homeView";
 import type * as vscode from "vscode";
 import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
@@ -42,7 +42,6 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
     const vscode: typeof import("vscode") = require("vscode");
     context.subscriptions.push(...registerAccountCommands(vscode, context.secrets));
-    context.subscriptions.push(registerHomeView(vscode));
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({
         secrets: context.secrets,
@@ -81,6 +80,9 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), {
         service, checkableProviders,
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
+      }));
+      context.subscriptions.push(...registerHomeView(vscode, {
+        listProviders: () => service.listProviders(), listChats: () => history.listChats(), onChanged: onProvidersChanged,
       }));
       const selections = new ChatSelections(context.globalState);
       // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.

@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Aceptado. El [ADR-014](014-inicio-visual.md) añade una excepción para el resumen de Inicio; la gestión de proveedores sigue siendo nativa.
 
 ## Requisitos relacionados
 

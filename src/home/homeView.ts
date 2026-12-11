@@ -1,23 +1,50 @@
+import { randomUUID } from "node:crypto";
 import type * as vscode from "vscode";
+import type { ProviderView } from "../providers/providersService";
+import type { Chat } from "../persistence/chatStore";
 
-/** Accesos a funciones existentes; las vistas de gestión permanecen nativas. */
-export function registerHomeView(api: typeof vscode): vscode.Disposable {
-  const actions = [
-    { label: "Abrir chat", command: "aura.chat.open", icon: "comment-discussion" },
-    { label: "Gestionar proveedores", command: "aura.providers.focus", icon: "server" },
-    { label: "Crear cuenta", command: "aura.account.create", icon: "account" },
-    { label: "Iniciar sesión", command: "aura.account.login", icon: "sign-in" },
-    { label: "Cerrar sesión", command: "aura.account.logout", icon: "sign-out" },
-  ];
-  return api.window.createTreeView("aura.home", {
-    treeDataProvider: {
-      getChildren: () => actions.map((action) => {
-        const item = new api.TreeItem(action.label, api.TreeItemCollapsibleState.None);
-        item.iconPath = new api.ThemeIcon(action.icon);
-        item.command = { command: action.command, title: action.label };
-        return item;
-      }),
-      getTreeItem: (item) => item,
+type Summary = { name: string; status: "valid" | "invalid" | "unchecked" | "missing" };
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+
+/** El HTML solo recibe nombres, estados y títulos enmascarados, nunca claves ni mensajes. */
+export function renderHome(providers: readonly Summary[], chats: readonly Pick<Chat, "title" | "lastActivityAt">[] = [], nonce = randomUUID()): string {
+  const labels = { valid: "Conectado", invalid: "Error de conexión", unchecked: "Sin comprobar", missing: "Sin clave" };
+  const rows = providers.map((p) => `<li><span>${escapeHtml(p.name)}</span><span class="status ${p.status}"><span aria-hidden="true">●</span> ${labels[p.status]}</span></li>`).join("");
+  const recent = chats.slice(0, 5).map((chat) => `<li><span class="chat-icon" aria-hidden="true">▢</span><span><span class="chat-title">${escapeHtml(chat.title)}</span><small>${escapeHtml(new Date(chat.lastActivityAt).toLocaleDateString("es-ES"))}</small></span></li>`).join("");
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'"><style nonce="${nonce}">
+  *{box-sizing:border-box} body{margin:0;color:var(--vscode-foreground);background:var(--vscode-sideBar-background);font-family:var(--vscode-font-family);font-size:var(--vscode-font-size)} button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:2px} .nav{display:flex;gap:24px;padding:0 16px;border-bottom:1px solid var(--vscode-panel-border);overflow-x:auto}.nav button{white-space:nowrap;background:none;border:0;padding:16px 0;color:var(--vscode-descriptionForeground)} .nav .selected{color:var(--vscode-textLink-foreground);border-bottom:2px solid var(--vscode-textLink-foreground);font-weight:600}.nav button:disabled{opacity:.6;cursor:default}main{padding:24px 16px 32px}.brand{display:flex;align-items:center;gap:14px;margin:0 0 34px;font-size:24px;font-weight:700;letter-spacing:.03em}.logo{width:26px;height:26px;color:var(--vscode-textLink-foreground)}.shield{margin-left:auto;color:var(--vscode-textLink-foreground)} section{margin-bottom:28px}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}h2{font-size:1em;margin:0;font-weight:600}.icon-button{border:0;background:none;color:var(--vscode-textLink-foreground);font-size:24px;line-height:1;padding:2px 6px}.providers{border:1px solid var(--vscode-panel-border);border-radius:5px;list-style:none;padding:0;margin:0;overflow:hidden}.providers li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:15px 12px;border-bottom:1px solid var(--vscode-panel-border);min-width:0}.providers li:last-child{border-bottom:0}.providers li>span:first-child{min-width:0;overflow-wrap:anywhere;font-weight:600}.status{text-align:right;font-size:.9em;color:var(--vscode-descriptionForeground)}.status.valid{color:var(--vscode-testing-iconPassed)}.status.invalid{color:var(--vscode-errorForeground)}.status.unchecked,.status.missing{color:var(--vscode-editorWarning-foreground)}.recent{list-style:none;margin:0;padding:0}.recent li{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid var(--vscode-panel-border);overflow-wrap:anywhere}.chat-icon{font-size:1.2em}.chat-title{display:block}small{display:block;color:var(--vscode-descriptionForeground);margin-top:5px}.empty{color:var(--vscode-descriptionForeground);line-height:1.5}.link{border:0;background:none;color:var(--vscode-textLink-foreground);padding:4px 0;text-align:left}.account{display:flex;flex-wrap:wrap;gap:8px 16px}.account button{border:0;background:none;color:var(--vscode-textLink-foreground);padding:4px 0}@media(max-width:300px){.nav{gap:14px}.providers li{align-items:flex-start;flex-wrap:wrap}.status{text-align:left}}
+  </style></head><body><nav class="nav" aria-label="Navegación de AURA"><button class="selected" aria-current="page">Inicio</button><button data-command="aura.providers.focus">Proveedores</button><button disabled title="La vista de historial aún no está disponible">Historial</button></nav><main><div class="brand"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><defs><path id="p" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#p"/><use href="#p" transform="rotate(72 128 128)"/><use href="#p" transform="rotate(144 128 128)"/><use href="#p" transform="rotate(216 128 128)"/><use href="#p" transform="rotate(288 128 128)"/></g></svg><span>AURA</span><span class="shield" title="El enmascaramiento se realiza en local" aria-label="El enmascaramiento se realiza en local">♧</span></div><section><div class="heading"><h2>Proveedores</h2><button class="icon-button" data-command="aura.providers.add" aria-label="Añadir proveedor">+</button></div>${rows ? `<ul class="providers">${rows}</ul>` : '<p class="empty">Todavía no has configurado ningún proveedor.</p><button class="link" data-command="aura.providers.add">Añadir proveedor</button>'}</section><section><div class="heading"><h2>Conversaciones recientes</h2><button class="icon-button" data-command="aura.chat.open" aria-label="Abrir chat">+</button></div>${recent ? `<ul class="recent">${recent}</ul><p class="empty">La vista para recuperar conversaciones anteriores aún no está disponible.</p>` : '<p class="empty">Aún no hay conversaciones. Abre el chat para empezar.</p>'}<button class="link" data-command="aura.chat.open">Abrir chat</button></section><section><div class="heading"><h2>Cuenta</h2></div><div class="account"><button data-command="aura.account.create">Crear cuenta</button><button data-command="aura.account.login">Iniciar sesión</button><button data-command="aura.account.logout">Cerrar sesión</button></div></section></main><script nonce="${nonce}">const vscode=acquireVsCodeApi();document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(button)vscode.postMessage({command:button.dataset.command});});</script></body></html>`;
+}
+
+const allowed = new Set(["aura.providers.focus", "aura.providers.add", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.logout"]);
+
+export function registerHomeView(api: typeof vscode, deps: { listProviders(): Promise<readonly ProviderView[]>; listChats(): Chat[]; onChanged(listener: () => void): vscode.Disposable }): vscode.Disposable[] {
+  let refresh: (() => void) | undefined;
+  const registration = api.window.registerWebviewViewProvider("aura.home", {
+    resolveWebviewView(view) {
+      view.webview.options = { enableScripts: true };
+      let generation = 0;
+      const update = async () => {
+        const revision = ++generation;
+        try {
+          const providers = await deps.listProviders();
+          if (revision !== generation) return;
+          const summaries: Summary[] = providers.map((p) => ({ name: p.name, status: p.maskedApiKey === undefined ? "missing" : p.status }));
+          view.webview.html = renderHome(summaries, deps.listChats());
+        } catch {
+          if (revision === generation) view.webview.html = renderHome([], deps.listChats());
+        }
+      };
+      refresh = () => { void update(); };
+      view.webview.onDidReceiveMessage((message: unknown) => {
+        if (typeof message !== "object" || message === null) return;
+        const command = Reflect.get(message, "command");
+        if (typeof command === "string" && allowed.has(command)) void api.commands.executeCommand(command);
+      });
+      view.onDidChangeVisibility(() => { if (view.visible) refresh?.(); });
+      view.onDidDispose(() => { refresh = undefined; generation++; });
+      refresh();
     },
   });
+  return [registration, deps.onChanged(() => refresh?.())];
 }

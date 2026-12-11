@@ -1,0 +1,23 @@
+# ADR-014: Resumen visual de Inicio
+
+## Estado
+
+Aceptado
+
+## Requisitos relacionados
+
+RNF-09, RNF-10, RNF-11, RF-06, RNF-01 y RNF-02; issue #177.
+
+## Contexto
+
+Las referencias de Inicio describen una composición de navegación, marca, estados de proveedores y conversaciones recientes que no puede reproducirse con las listas nativas de VS Code. El ADR-008 exige componentes nativos para las vistas de gestión y permite una webview cuando los componentes nativos no representan el contenido, previa decisión específica.
+
+## Decisión
+
+El resumen de Inicio se representa mediante una webview en el contenedor AURA, con la estructura de las referencias y colores y tipografía del tema activo. Solo recibe el nombre y estado de cada proveedor y los títulos ya enmascarados de hasta cinco conversaciones recientes. La gestión de proveedores y las acciones de cuenta siguen usando los flujos nativos del ADR-008; ninguna credencial se introduce ni se muestra en el HTML.
+
+La vista usa política de seguridad de contenido, escapa los datos y únicamente puede solicitar una lista cerrada de comandos existentes. Las vistas de historial e incidencias se enlazarán cuando estén disponibles; Inicio no implementa esas tareas.
+
+## Consecuencias
+
+Se modifica parcialmente el alcance del ADR-008 para permitir esta vista de resumen; sus decisiones sobre gestión de proveedores, credenciales y formularios siguen vigentes. La webview debe verificarse en diferentes anchos, temas y con teclado, y mantener sus estados sincronizados con los datos reales.

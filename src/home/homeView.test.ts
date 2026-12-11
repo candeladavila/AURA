@@ -3,33 +3,35 @@ import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 import * as extension from "../extension";
 
-it("declara Inicio junto a la vista nativa de proveedores", () => {
+it("declara Inicio visual junto a la vista nativa de proveedores", () => {
   const manifest = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8"));
-  expect(manifest.contributes.views.aura.map((view: { id: string }) => view.id)).toEqual(
-    expect.arrayContaining(["aura.home", "aura.providers"]),
-  );
+  expect(manifest.contributes.views.aura).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: "aura.home", type: "webview" }),
+    expect.objectContaining({ id: "aura.providers" }),
+  ]));
 });
 
-it("ofrece acciones nativas de chat, proveedores y cuenta sin incluir credenciales", () => {
+it("conecta solo las acciones permitidas y actualiza los datos sin enviar credenciales", async () => {
   const register = Reflect.get(extension, "registerHomeView");
   expect(register).toBeTypeOf("function");
   if (typeof register !== "function") return;
-  let provider: { getChildren(): Array<{ label: string; command: { command: string }; iconPath: unknown }> } | undefined;
-  const api = {
-    window: { createTreeView: vi.fn((_id: string, options: { treeDataProvider: typeof provider }) => {
-      provider = options.treeDataProvider;
-      return { dispose() {} };
-    }) },
-    TreeItem: class { constructor(public label: string) {} },
-    TreeItemCollapsibleState: { None: 0 },
-    ThemeIcon: class { constructor(public id: string) {} },
-  };
-  register(api);
-  expect(api.window.createTreeView).toHaveBeenCalledWith("aura.home", expect.anything());
-  const items = provider?.getChildren() ?? [];
-  expect(items.map((item) => item.command.command)).toEqual([
-    "aura.chat.open", "aura.providers.focus", "aura.account.create", "aura.account.login", "aura.account.logout",
-  ]);
-  expect(items.every((item) => item.label && item.iconPath)).toBe(true);
-  expect(JSON.stringify(items)).not.toMatch(/token|contraseña|API Key/i);
+  let provider: { resolveWebviewView(view: unknown): void } | undefined;
+  let onMessage: ((message: unknown) => void) | undefined;
+  let changed: (() => void) | undefined;
+  const executeCommand = vi.fn();
+  const api = { window: { registerWebviewViewProvider: vi.fn((_id: string, value: typeof provider) => {
+    provider = value; return { dispose() {} };
+  }) }, commands: { executeCommand } };
+  const listProviders = vi.fn(async () => [{ name: "Proveedor", status: "valid", maskedApiKey: "••••••••abcd" }]);
+  register(api, { listProviders, listChats: () => [], onChanged: (fn: () => void) => { changed = fn; return { dispose() {} }; } });
+  const webview = { options: {}, html: "", onDidReceiveMessage: (fn: typeof onMessage) => { onMessage = fn; } };
+  provider?.resolveWebviewView({ webview, visible: true, onDidChangeVisibility() {}, onDidDispose() {} });
+  await vi.waitFor(() => expect(webview.html).toContain("Proveedor"));
+  expect(webview.html).not.toContain("abcd");
+  onMessage?.({ command: "aura.chat.open" });
+  onMessage?.({ command: "workbench.action.closeWindow" });
+  expect(executeCommand).toHaveBeenCalledOnce();
+  expect(executeCommand).toHaveBeenCalledWith("aura.chat.open");
+  changed?.();
+  await vi.waitFor(() => expect(listProviders).toHaveBeenCalledTimes(2));
 });
