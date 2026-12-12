@@ -51,7 +51,8 @@ Closes #XX
 
 - [ ] El cambio se limita al problema descrito
 - [ ] No contradice los requisitos ni los ADRs existentes
-- [ ] Documentación actualizada (DGR, ADR, arquitectura, README, CHANGELOG) si procede
+- [ ] Documentación actualizada (DGR, ADR, arquitectura, README) si procede
+- [ ] Entrada de changelog en un fragmento de `changelog.d/`, sin editar `CHANGELOG.md`, si procede
 - [ ] No incluye credenciales, API Keys, datos personales ni información sensible (en pruebas, solo secretos inventados)
 - [ ] Los commits siguen Conventional Commits
 
