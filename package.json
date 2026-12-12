@@ -70,6 +70,11 @@
         "command": "aura.account.logout",
         "title": "Cerrar sesión",
         "category": "AURA"
+      },
+      {
+        "command": "aura.account.delete",
+        "title": "Eliminar cuenta",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {
