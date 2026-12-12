@@ -151,6 +151,21 @@ describe("alta de proveedor", () => {
     expect(step1.items.map((item) => item.label)).toEqual(["OpenAI"]);
   });
 
+  it("informa de la cuenta y la facturación antes de pedir la clave y comprobar la conexión", async () => {
+    const { deps, service, next } = setup({ checkableProviders });
+    const done = runAddProvider(deps);
+    const picker = await next();
+
+    expect(picker.items).toEqual([
+      expect.objectContaining({ label: "OpenAI", detail: expect.stringContaining("OpenAI Platform") }),
+      expect.objectContaining({ label: "Anthropic", detail: expect.stringContaining("Claude Console") }),
+      expect.objectContaining({ label: "Gemini", detail: expect.stringContaining("proyecto de Google Cloud") }),
+    ]);
+    expect(service.addProvider).not.toHaveBeenCalled();
+    picker.hide();
+    await done;
+  });
+
   it("avisa y no muestra ningún paso si no quedan proveedores por configurar", async () => {
     const configured: ProviderView = { id: "openai", name: "OpenAI", models: ["gpt-4.1"], status: "valid" };
     const { deps, ui, shown } = setup({ configured: [configured] });

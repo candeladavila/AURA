@@ -110,6 +110,55 @@ describe("página de la conversación", () => {
     expect(view.configure.hidden).toBe(false);
   });
 
+  it("explica la facturación de la pareja elegida antes del primer envío", async () => {
+    const view = await load();
+    const claude = { ...anthropic, available: true };
+    const gemini = { providerId: "gemini", providerName: "Gemini", model: "gemini-flash", available: true };
+    const groq = { providerId: "groq", providerName: "Groq", model: "groq-model", available: true };
+    view.receive({ type: "selection", pairs: [openai, claude, gemini, groq], selected: openai, auto });
+
+    const billing = view.document.getElementById("api-billing");
+    expect(view.send.disabled).toBe(false);
+    expect(billing?.textContent).toContain("OpenAI Platform");
+    expect(billing?.textContent).toContain("ChatGPT");
+    expect(billing?.textContent).not.toContain("Claude Console");
+
+    view.choose(JSON.stringify([claude.providerId, claude.model]));
+    expect(billing?.textContent).toContain("Claude Console");
+    expect(billing?.textContent).toContain("Max, Ultra o Team");
+    expect(billing?.textContent).not.toContain("OpenAI Platform");
+
+    view.choose(JSON.stringify([gemini.providerId, gemini.model]));
+    expect(billing?.textContent).toContain("proyecto de Google Cloud");
+    expect(billing?.textContent).toContain("cuota gratuita");
+    expect(billing?.textContent).not.toContain("Claude Console");
+    expect(view.posted).not.toContainEqual(expect.objectContaining({ type: "send" }));
+
+    view.choose(JSON.stringify([groq.providerId, groq.model]));
+    expect(billing?.textContent).toBe("");
+  });
+
+  it("en modo Auto avisa de cada proveedor disponible una sola vez, incluida la pareja manual de respaldo", async () => {
+    const view = await load();
+    const groq = { providerId: "groq", providerName: "Groq", model: "groq-model", available: true };
+    const gemini = { providerId: "gemini", providerName: "Gemini", model: "gemini-flash", available: true };
+    const availableAuto = { enabled: true };
+    view.receive({ type: "selection", pairs: [groq, openai, openaiMini, anthropic, gemini], selected: groq, auto: availableAuto });
+
+    const billing = view.document.getElementById("api-billing");
+    const automatic = view.document.querySelector<HTMLInputElement>("input[name='mode'][value='auto']");
+    automatic?.click();
+    expect(billing?.querySelectorAll("p")).toHaveLength(2);
+    expect(billing?.textContent).toContain("OpenAI Platform");
+    expect(billing?.textContent).toContain("proyecto de Google Cloud");
+    expect(billing?.textContent).not.toContain("Claude Console");
+    expect(view.send.disabled).toBe(false);
+
+    view.receive({ type: "selection", pairs: [groq], selected: groq, auto: availableAuto });
+    expect(billing?.textContent).toBe("");
+    expect(view.posted).not.toContainEqual(expect.objectContaining({ type: "send" }));
+  });
+
   it("sin proveedores desactiva la lista y el envío y ofrece configurar proveedores", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [], auto });
