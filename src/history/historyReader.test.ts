@@ -11,12 +11,12 @@ const newer: RequestHistoryEntry = {
 const older: RequestHistoryEntry = { ...newer, id: "envio-1", sentAt: 1000 };
 
 describe("punto único de lectura del historial (HU11-T03)", () => {
-  it("pide al almacén todo el historial de la cuenta, sin filtros, y lo devuelve en su orden", async () => {
+  it("pide al almacén todo el historial, sin filtros, y lo devuelve en su orden", async () => {
     const store = { list: vi.fn(async () => [newer, older]) };
 
-    const read = readerFor(store, "cuenta-a");
+    const read = readerFor(store);
 
     await expect(read()).resolves.toEqual([newer, older]);
-    expect(store.list).toHaveBeenCalledExactlyOnceWith("cuenta-a");
+    expect(store.list).toHaveBeenCalledExactlyOnceWith();
   });
 });
