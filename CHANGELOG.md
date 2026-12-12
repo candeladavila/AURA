@@ -4,7 +4,7 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
-<!-- Agrupa los cambios en Added, Changed, Deprecated, Removed, Fixed y Security, y deja solo los grupos con entradas. Al publicar una versión, renombra "Unreleased" con la versión y la fecha, añade encima una sección "Unreleased" vacía y actualiza los enlaces del final. -->
+<!-- No edites este archivo en las pull requests: deja tu entrada en un fragmento de changelog.d/ (ver CONTRIBUTING.md, sección "Changelog"). Al publicar una versión, pasa los fragmentos a su grupo de "Unreleased" (Added, Changed, Deprecated, Removed, Fixed y Security, dejando solo los grupos con entradas), bórralos, renombra "Unreleased" con la versión y la fecha, añade encima una sección "Unreleased" vacía y actualiza los enlaces del final. -->
 
 ## [Unreleased]
 
