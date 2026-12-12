@@ -149,9 +149,37 @@ No se resuelven en HU08; se revisan en HU13, porque el correo es el canal de rec
 - `PATCH /auth/me` no pide la contraseña para cambiar el correo. Con una sesión robada se podría cambiar el correo y recuperar después la contraseña con él.
 - `PUT /auth/me/password` no limita los intentos con la contraseña actual. Lo frena el coste de argon2id, pero no lo impide.
 
+### Baja de la cuenta (HU06)
+
+Contrato de la baja de la cuenta (RF-05, RNF-05, RNF-06). Lo fija HU06-T01 ([#138](https://github.com/candeladavila/AURA/issues/138)) y lo completan HU06-T02 a T05. La columna **Tarea** indica qué parte implementa cada una.
+
+#### `DELETE /auth/me`
+
+Da de baja la cuenta del usuario de la sesión. Lleva la cabecera `Authorization: Bearer <token>` y, para confirmar la identidad, la contraseña actual:
+
+```json
+{ "currentPassword": "contraseña-inventada-segura" }
+```
+
+| Respuesta | Cuándo | Cuerpo | Tarea |
+| :--- | :--- | :--- | :--- |
+| `204` | Cuenta eliminada | — | T01 |
+| `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` | T01 |
+| `400` | Falta `currentPassword`, no es texto o pasa de 256 caracteres | `{ "message": "Los datos de la baja no son válidos.", "field": "currentPassword" }` | T02 |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de la baja no son válidos." }`, sin `field` | T02 |
+| `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` | T02 |
+
+- Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 y las incidencias de HU04, se borran o anonimizan según la política de T03, que se documentará en el [modelo de datos](modelo-er.md).
+- La baja es atómica: si algo falla, no se borra nada (T03). Hasta entonces se borran primero las sesiones y después el usuario, en dos sentencias.
+- Después de la baja, `POST /auth/login` con esas credenciales responde `401` igual que con un correo que no existe, y cualquier token anterior recibe `401` (T04).
+- En `400`, `401` y `403` no se borra nada. Como en el cambio de contraseña, el `403` no es `401`: la sesión sigue valiendo y la extensión no la cierra por un error al escribir la contraseña.
+- Con cuerpo, `requireSession` pasa de `preHandler` a `onRequest` (T02), por el motivo que se explica en [Operaciones que exigen sesión activa](#operaciones-que-exigen-sesión-activa).
+
+En la extensión, el comando **AURA: Eliminar cuenta** pide confirmación en un diálogo modal antes de llamar a la API. Si se cancela, no hace nada. Si la baja termina, lo comunica, y si falla, muestra el mensaje del backend o uno genérico (T01). T02 añade la petición de la contraseña actual, T04 borra la sesión guardada en el equipo y T05 borra los chats, los mapeos de secretos y el historial locales.
+
 ### Operaciones que exigen sesión activa
 
-`/auth/logout`, `/auth/me` (`GET` y `PATCH`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06) deben usarlo también.
+`/auth/logout`, `/auth/me` (`GET`, `PATCH` y `DELETE`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. La baja de la cuenta (HU06) también lo usa.
 
 En las operaciones con cuerpo (`PATCH /auth/me`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
@@ -303,7 +331,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión** y **AURA: Eliminar cuenta** ([`src/account/`](../../src/account/)), que se explica en [Baja de la cuenta](#baja-de-la-cuenta-hu06). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
