@@ -107,6 +107,22 @@ describe("modificación del correo electrónico (HU08-T04)", () => {
   });
 });
 
+describe("validación del formato y la unicidad del correo (HU08-T05)", () => {
+  it.each([
+    ["un correo vacío", { email: "" }],
+    ["un correo sin arroba", { email: "ada.example.com" }],
+    ["un correo de más de 254 caracteres", { email: `${"a".repeat(243)}@example.com` }],
+    ["un correo que no es texto", { email: 42 }],
+    ["un nombre válido con un correo no válido", { firstName: "Augusta", email: "ada@" }],
+  ])("rechaza %s sin cambiar nada", async (_case, payload) => {
+    const response = await patchMe(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos.", field: "email" });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+});
+
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
   it.each([
     ["un cuerpo sin ningún campo", {}],
