@@ -6,8 +6,21 @@ export interface FilterOptions { readonly providers: readonly ProviderOption[]; 
 
 /** Proveedores y modelos que aparecen en el historial, para elegirlos en los filtros (HU11-T04). */
 export function filterOptions(
-  _entries: readonly RequestHistoryEntry[],
-  _catalog: readonly { id: string; name: string }[],
+  entries: readonly RequestHistoryEntry[],
+  catalog: readonly { id: string; name: string }[],
 ): FilterOptions {
-  return { providers: [], models: [] };
+  const names = new Map(catalog.map(({ id, name }) => [id, name]));
+  const providers = new Map<string, ProviderOption>();
+  const models = new Map<string, ModelOption>();
+  for (const { pair: { providerId, model } } of entries) {
+    const providerName = names.get(providerId) ?? providerId;
+    providers.set(providerId, { id: providerId, name: providerName });
+    models.set(JSON.stringify([providerId, model]), { providerId, providerName, model });
+  }
+  return {
+    providers: [...providers.values()].sort((a, b) => compare(a.name, b.name)),
+    models: [...models.values()].sort((a, b) => compare(a.model, b.model) || compare(a.providerName, b.providerName)),
+  };
 }
+
+const compare = (a: string, b: string) => a.localeCompare(b, "es");
