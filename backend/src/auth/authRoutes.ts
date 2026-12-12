@@ -12,16 +12,15 @@ import {
   type Queryable,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
+import { MAX_PASSWORD_LENGTH, newPasswordSchema } from "./passwordPolicy";
 import { requireSession } from "./requireSession";
 import { generateToken, hashToken } from "./tokens";
 
 /** Duración de una sesión: token de corta duración, sin renovación (ADR-002). */
 const SESSION_MINUTES = 60;
-const MIN_PASSWORD_LENGTH = 12;
-/** Límites de longitud: evitan, por ejemplo, que argon2 procese una contraseña de casi 1 MB. */
+/** Límites de longitud de los datos de la cuenta. Los de la contraseña están en la política. */
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
-const MAX_PASSWORD_LENGTH = 256;
 const NON_BLANK = "\\S";
 /** Nombre o apellidos: las mismas reglas en el registro y en la modificación de la cuenta. */
 const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH } as const;
@@ -47,7 +46,7 @@ const registerSchema = {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
       email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH },
-      password: { type: "string", minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_LENGTH },
+      password: newPasswordSchema,
     },
   },
 } as const;
