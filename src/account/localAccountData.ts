@@ -1,0 +1,25 @@
+import type { ChatHistory } from "../chat/chatHistory";
+import type { RequestHistoryStore } from "../persistence/requestHistory";
+
+/** Datos de la cuenta guardados en el equipo que se borran con la baja (HU06-T05). */
+export interface LocalAccountData {
+  /** Chats de SQLite. Borrar un chat borra antes su mapeo de secretos de SecretStorage (RNF-13). */
+  chats: Pick<ChatHistory, "listChats" | "deleteChat">;
+  /** Historial de peticiones de HU11, con el borrado de su contrato (HU11-T01). */
+  history: Pick<RequestHistoryStore, "deleteAll">;
+}
+
+const FAILED = "No se pudieron borrar los datos guardados en este equipo.";
+
+/**
+ * Borra todos los chats, con sus mapeos de secretos, y todo el historial de peticiones. Si algo falla, lanza un
+ * error fijo: el original podría incluir datos sensibles (RNF-01). Repetirlo es seguro.
+ */
+export async function deleteLocalAccountData({ chats, history }: LocalAccountData): Promise<void> {
+  try {
+    for (const { id } of chats.listChats()) await chats.deleteChat(id);
+    await history.deleteAll();
+  } catch {
+    throw new Error(FAILED);
+  }
+}
