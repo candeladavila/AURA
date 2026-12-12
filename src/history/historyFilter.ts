@@ -1,4 +1,4 @@
-import type { RequestHistoryEntry } from "../persistence/requestHistory";
+import type { RequestHistoryEntry, RequestHistoryFilter } from "../persistence/requestHistory";
 
 export interface ProviderOption { readonly id: string; readonly name: string }
 export interface ModelOption { readonly providerId: string; readonly providerName: string; readonly model: string }
@@ -24,3 +24,11 @@ export function filterOptions(
 }
 
 const compare = (a: string, b: string) => a.localeCompare(b, "es");
+
+/** Texto de los filtros activos, encima de las filas. Sin filtros activos, no hay texto. */
+export function describeFilter(
+  _filter: RequestHistoryFilter,
+  _catalog: readonly { id: string; name: string }[],
+): string | undefined {
+  return undefined;
+}
