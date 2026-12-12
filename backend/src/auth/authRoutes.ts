@@ -27,6 +27,9 @@ const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LE
 /** Correo: las mismas reglas en el registro y en la modificación de la cuenta. */
 const EMAIL_SCHEMA = { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH } as const;
 
+/** Respuesta 409 del registro y de la modificación de la cuenta: un mismo mensaje fijo. */
+const EMAIL_TAKEN_MESSAGE = "Ya existe una cuenta con ese correo.";
+
 interface RegisterBody {
   firstName: string;
   lastName: string;
@@ -91,7 +94,7 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
         return reply.code(201).send(user);
       } catch (error) {
         if (error instanceof EmailAlreadyRegisteredError) {
-          return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
+          return reply.code(409).send({ message: EMAIL_TAKEN_MESSAGE });
         }
         throw error;
       }
@@ -146,7 +149,7 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
         return reply.code(200).send(user);
       } catch (error) {
         if (error instanceof EmailAlreadyRegisteredError) {
-          return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
+          return reply.code(409).send({ message: EMAIL_TAKEN_MESSAGE });
         }
         throw error;
       }

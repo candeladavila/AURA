@@ -32,6 +32,10 @@ export class EmailAlreadyRegisteredError extends Error {
 
 const UNIQUE_VIOLATION = "23505";
 
+/** El único índice único de users es el del correo (users_email_unique): su violación es un correo ya registrado. */
+const toEmailConflict = (error: unknown): unknown =>
+  (error as { code?: unknown }).code === UNIQUE_VIOLATION ? new EmailAlreadyRegisteredError() : error;
+
 export async function createUser(db: Queryable, user: NewUser): Promise<User> {
   let rows: { id: string }[];
   try {
@@ -42,9 +46,7 @@ export async function createUser(db: Queryable, user: NewUser): Promise<User> {
       [user.firstName, user.lastName, user.email, user.passwordHash],
     ));
   } catch (error) {
-    // El único índice único de users es el del correo (users_email_unique).
-    if ((error as { code?: unknown }).code === UNIQUE_VIOLATION) throw new EmailAlreadyRegisteredError();
-    throw error;
+    throw toEmailConflict(error);
   }
   return { id: rows[0]!.id, firstName: user.firstName, lastName: user.lastName, email: user.email };
 }
@@ -126,9 +128,7 @@ export async function updateUserProfile(
       [id, changes.firstName ?? null, changes.lastName ?? null, changes.email ?? null, now],
     ));
   } catch (error) {
-    // El único índice único de users es el del correo (users_email_unique).
-    if ((error as { code?: unknown }).code === UNIQUE_VIOLATION) throw new EmailAlreadyRegisteredError();
-    throw error;
+    throw toEmailConflict(error);
   }
   const row = rows[0];
   return row && toUser(row);
