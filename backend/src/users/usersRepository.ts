@@ -5,19 +5,29 @@ export type Queryable = Pick<Pool, "query">;
 /** Conexión que además permite abrir transacciones con un cliente propio. */
 export type Database = Queryable & Pick<Pool, "connect">;
 
-/** Ejecuta `work` en una transacción: confirma si termina y deshace si falla. */
+/**
+ * Ejecuta `work` en una transacción: confirma si termina y deshace si falla, relanzando siempre el error
+ * original. Si tampoco se puede deshacer, la conexión está rota y se descarta en lugar de volver al pool.
+ */
 export async function inTransaction<T>(db: Database, work: (client: Queryable) => Promise<T>): Promise<T> {
   const client = await db.connect();
+  let brokenConnection: Error | undefined;
   try {
     await client.query("BEGIN");
     const result = await work(client);
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch (rollbackError) {
+      brokenConnection = rollbackError as Error;
+    }
     throw error;
   } finally {
-    client.release();
+    // Con un error, pg cierra la conexión en lugar de reutilizarla.
+    if (brokenConnection) client.release(brokenConnection);
+    else client.release();
   }
 }
 
