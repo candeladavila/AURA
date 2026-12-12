@@ -34,25 +34,25 @@ AURA
   HISTORIAL                                                                  [Actualizar]
     (escudo)  11/12/2026, 14:05   OpenAI · gpt-4.1-mini · 25 tokens · 2 datos sensibles   [Borrar]
     (círculo) 11/12/2026, 13:40   Groq · openai/gpt-oss-20b · tokens sin datos · sin datos sensibles
-    (círculo) 10/12/2026, 18:02   OpenAI · gpt-4.1 · 310 tokens · sin datos sensibles · chat eliminado
+    (círculo) 10/12/2026, 18:02   OpenAI · gpt-4.1 · 310 tokens · sin datos sensibles
 ```
 
 | Zona | Contenido |
 | :--- | :--- |
 | Barra de título | **Actualizar historial** (`$(refresh)`). |
 | Etiqueta | Fecha y hora del envío, en la hora local del equipo (`dd/mm/aaaa, hh:mm`). |
-| Descripción | Proveedor · modelo · tokens · datos sensibles, y «chat eliminado» si el chat ya no existe. |
+| Descripción | Proveedor · modelo · tokens · datos sensibles. |
 | Icono | `$(shield)` si AURA ocultó algún dato sensible y `$(circle-outline)` si no. |
 | Tooltip | El chat, los tokens, los datos sensibles por tipo y, si la pareja la eligió el modo Auto, su nivel (tabla siguiente). |
 | Etiqueta accesible | Lo mismo que la etiqueta y la descripción, separado por comas; por ejemplo: «11/12/2026, 14:05, OpenAI, gpt-4.1-mini, 25 tokens, 2 datos sensibles». |
-| Acción de la fila | **Borrar datos sensibles guardados** (`$(trash)`), al pasar el ratón y en el menú contextual. No aparece en las filas de un chat eliminado ni en la paleta de comandos. |
+| Acción de la fila | **Borrar datos sensibles guardados** (`$(trash)`), al pasar el ratón y en el menú contextual. No aparece en la paleta de comandos. |
 
 | Dato | Texto |
 | :--- | :--- |
 | Proveedor | Nombre del catálogo de proveedores. Si ya no está en el catálogo, su identificador. |
 | Tokens en la descripción | «N tokens», «1 token» o «tokens sin datos» si el proveedor no comunicó el total. Cero es un dato conocido: «0 tokens». |
 | Datos sensibles en la descripción | «N datos sensibles», «1 dato sensible» o «sin datos sensibles». N es la suma de todos los tipos. |
-| Primera línea del tooltip | «Chat: {título}», o «Este chat se eliminó junto con sus datos sensibles guardados.». |
+| Primera línea del tooltip | «Chat: {título}». |
 | Tokens en el tooltip | «Tokens: {entrada} de entrada, {salida} de salida, {total} en total». Cada dato que falta dice «sin datos»; si faltan los tres, «Tokens: sin datos». |
 | Datos sensibles en el tooltip | «Datos sensibles:» y una línea por tipo, por ejemplo «Token de GitHub: 2», con el nombre de la alerta de HU10. Sin detecciones, «Sin datos sensibles». |
 | Modo Auto | «Elegido por el modo Auto (nivel {N})», solo si el enrutador eligió la pareja. |
@@ -69,7 +69,7 @@ Al abrir la vista se lee el historial. Mientras tanto, la vista muestra su barra
 
 **Actualizar historial** vuelve a leer el historial.
 
-La vista lee el historial desde un único punto (`src/history/historyReader.ts`), que es lo único que conoce el contrato del almacén. Mientras HU11-T02 no conecte el almacén en SQLite, la extensión registra la vista con una lectura vacía (`readRequestHistory` en `src/extension.ts`) y la vista muestra su estado vacío.
+La vista lee el historial desde un único punto (`src/history/historyReader.ts`), que es lo único que conoce el contrato del almacén: pide `list()` sin filtros, porque el historial es local y no depende de la sesión. Mientras HU11-T02 no conecte el almacén en SQLite, la extensión registra la vista con una lectura vacía (`readRequestHistory` en `src/extension.ts`) y la vista muestra su estado vacío.
 
 ### Borrar los datos sensibles guardados de un chat
 
@@ -85,9 +85,9 @@ La acción borra el mapeo del chat entero, no solo el de esa petición: el mapeo
 
 ### Casos límite
 
-- **El chat ya no existe.** Al eliminar un chat se borra también su mapeo, así que no queda nada que borrar. La fila lo indica con «chat eliminado» y no ofrece la acción.
+- **Se elimina un chat.** El contrato de HU11-T01 borra sus entradas del historial en cascada, y eliminar el chat ya borra su mapeo. Al volver a leer el historial, sus filas desaparecen. Si el chat se elimina justo entre la lectura del historial y la de los chats, sus entradas tampoco se muestran.
 - **El mapeo ya no existe**, porque caducó a los 30 días o porque ya se borró. El almacén seguro no permite saberlo sin leer el mapeo, y borrarlo dos veces no falla. La acción sigue disponible y el mensaje de éxito es cierto: el chat ya no tiene datos sensibles guardados.
-- **El chat se elimina con la vista abierta.** Si el usuario pulsa la acción en una fila de ese chat antes de actualizar, no se pregunta ni se borra nada.
+- **El chat se elimina con la vista abierta.** Hasta que se actualiza la vista, su fila sigue en pantalla. Si el usuario pulsa la acción en esa fila, no se pregunta ni se borra nada.
 
 ## Matriz de estados
 
