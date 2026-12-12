@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import {
   createSession,
   createUser,
+  deleteUser,
   EmailAlreadyRegisteredError,
   findCredentialsByEmail,
   findUserById,
@@ -127,6 +128,12 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       return reply.code(401).send({ message: "La sesión no es válida." });
     }
     return reply.code(200).send(user);
+  });
+
+  // Baja de la cuenta (RF-05, HU06): borra el usuario de la sesión y sus sesiones.
+  app.delete("/auth/me", { preHandler: requireSession({ pool, now }) }, async (request, reply) => {
+    await deleteUser(pool, request.session!.userId);
+    return reply.code(204).send();
   });
 
   app.patch<{ Body: ProfileChanges }>(
