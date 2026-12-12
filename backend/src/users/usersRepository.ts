@@ -105,21 +105,31 @@ export interface ProfileChanges {
   email?: string;
 }
 
-/** Cambia en una sola sentencia los campos indicados; los que no van se conservan. */
+/**
+ * Cambia en una sola sentencia los campos indicados; los que no van se conservan.
+ * Lanza EmailAlreadyRegisteredError si el correo es de otra cuenta, sin distinguir mayúsculas.
+ */
 export async function updateUserProfile(
   db: Queryable,
   id: string,
   changes: ProfileChanges,
   now: Date,
 ): Promise<User | undefined> {
-  const { rows } = await db.query<UserRow>(
-    `UPDATE users
-     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
-         email = COALESCE($4, email), updated_at = $5
-     WHERE id = $1
-     RETURNING id, first_name, last_name, email`,
-    [id, changes.firstName ?? null, changes.lastName ?? null, changes.email ?? null, now],
-  );
+  let rows: UserRow[];
+  try {
+    ({ rows } = await db.query<UserRow>(
+      `UPDATE users
+       SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
+           email = COALESCE($4, email), updated_at = $5
+       WHERE id = $1
+       RETURNING id, first_name, last_name, email`,
+      [id, changes.firstName ?? null, changes.lastName ?? null, changes.email ?? null, now],
+    ));
+  } catch (error) {
+    // El único índice único de users es el del correo (users_email_unique).
+    if ((error as { code?: unknown }).code === UNIQUE_VIOLATION) throw new EmailAlreadyRegisteredError();
+    throw error;
+  }
   const row = rows[0];
   return row && toUser(row);
 }

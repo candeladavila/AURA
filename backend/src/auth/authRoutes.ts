@@ -141,8 +141,15 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       config: { invalidMessage: "Los datos de la cuenta no son válidos." },
     },
     async (request, reply) => {
-      const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
-      return reply.code(200).send(user);
+      try {
+        const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
+        return reply.code(200).send(user);
+      } catch (error) {
+        if (error instanceof EmailAlreadyRegisteredError) {
+          return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
+        }
+        throw error;
+      }
     },
   );
 }
