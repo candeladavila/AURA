@@ -172,7 +172,7 @@ Da de baja la cuenta del usuario de la sesión. Lleva la cabecera `Authorization
 | `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` | T02 |
 
 - Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 y las incidencias de HU04, se borran en cascada según la [política de borrado](modelo-er.md#baja-de-un-usuario-hu06) (T03): nada se anonimiza.
-- La baja debe ser atómica: si algo falla, no se borra nada (T03). Hasta que se integre la #193, se borran primero las sesiones y después el usuario, en dos sentencias ([Atomicidad](modelo-er.md#baja-de-un-usuario-hu06)).
+- La baja es atómica: se hace en una transacción y, si algo falla, responde `500` sin borrar nada (T03).
 - Después de la baja, `POST /auth/login` con esas credenciales responde `401` igual que con un correo que no existe, y cualquier token anterior recibe `401` (T04).
 - En `400`, `401` y `403` no se borra nada. Como en el cambio de contraseña, el `403` no es `401`: la sesión sigue valiendo y la extensión no la cierra por un error al escribir la contraseña.
 - Primero se comprueba la sesión (`401`), después se valida el cuerpo (`400`) y, al final, la contraseña actual (`403`). `requireSession` se registra en `onRequest` por el motivo que se explica en [Operaciones que exigen sesión activa](#operaciones-que-exigen-sesión-activa) (T02).

@@ -68,12 +68,11 @@ Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/i
 - **Tablas nuevas.** Toda tabla que guarde datos de un usuario debe referenciar `users (id)` con `ON DELETE CASCADE`. Si no puede, la baja debe borrar sus filas de forma explícita y esta tabla debe recogerlo. Así, cada historia que añade una tabla resuelve en su propia migración qué ocurre con ella en la baja.
 - **Sesiones.** Su clave ajena se mantiene sin `ON DELETE CASCADE`: la aplicación las borra antes que al usuario, en la misma transacción.
 - **Logs.** Los logs del backend no guardan datos del usuario, solo el método, la ruta y el código de respuesta ([Logs](api-cuentas.md#logs)). No hay nada que borrar en ellos.
-- **Atomicidad.** La baja debe hacerse en una transacción: si un paso falla, no se borra nada (criterio de HU06-T03). Hoy se borran las sesiones y después el usuario en dos sentencias. Si falla la segunda, el usuario queda sin sesiones pero con su cuenta intacta, y puede volver a iniciar sesión y repetir la baja. La transacción se añadirá cuando se integre la [#193](https://github.com/candeladavila/AURA/pull/193), que aporta `inTransaction` al repositorio de usuarios.
+- **Atomicidad.** La baja se hace en una transacción con `inTransaction`: se borran las sesiones y después el usuario, y con él, en cascada, el resto de sus datos. Si un paso falla, se deshace todo y no se borra nada (HU06-T03).
 - **Datos en el equipo.** Los chats, los mapeos de secretos, el historial y la sesión guardados en la extensión no están en el backend. Los borran HU06-T04 y HU06-T05.
 
 ## Pendiente en otras historias
 
-- La baja todavía no es atómica: ver [Baja de un usuario](#baja-de-un-usuario-hu06).
 - Los datos para la recuperación de contraseña (RF-04) se añaden en HU13-T02 con una migración nueva. La tabla prevista, `password_reset_tokens`, está en el [contrato de la recuperación](api-cuentas.md#datos-de-recuperación).
 
 ## Crear la base de datos en local
