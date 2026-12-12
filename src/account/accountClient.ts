@@ -110,6 +110,16 @@ export class AccountClient {
     headers: Record<string, string>,
     body?: unknown,
   ): Promise<T> {
+    return (await this.request(method, path, headers, body)).body as T;
+  }
+
+  /** Envía la petición y devuelve el código y el cuerpo de una respuesta 2xx; los demás casos los convierte en AccountApiError. */
+  private async request(
+    method: "GET" | "POST" | "PATCH" | "PUT",
+    path: string,
+    headers: Record<string, string>,
+    body?: unknown,
+  ): Promise<HttpResponse> {
     const request = {
       method,
       url: new URL(path, this.baseUrl),
@@ -126,7 +136,7 @@ export class AccountClient {
     if (response.status < 200 || response.status >= 300) {
       throw new AccountApiError(response.status, backendMessage(response.status, response.body), invalidField(response.status, response.body));
     }
-    return response.body as T;
+    return response;
   }
 }
 
