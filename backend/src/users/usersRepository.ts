@@ -130,3 +130,9 @@ export async function updateUserProfile(
   const row = rows[0];
   return row && toUser(row);
 }
+
+/** Hash de la contraseña del usuario, o undefined si no existe. */
+export async function findPasswordHashById(db: Queryable, userId: string): Promise<string | undefined> {
+  const { rows } = await db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [userId]);
+  return rows[0]?.password_hash;
+}
