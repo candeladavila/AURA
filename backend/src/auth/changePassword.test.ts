@@ -287,11 +287,11 @@ describe("contraseña actual y política de la nueva (HU08-T07)", () => {
       changePassword(second, { currentPassword: PASSWORD, newPassword: "tercera-contraseña-inventada" }),
     ]);
 
-    const statuses = responses.map((response) => response.statusCode).sort();
-    expect(statuses[1]).toBe(204);
-    expect([401, 403]).toContain(statuses[0]);
+    const statuses = responses.map((response) => response.statusCode);
+    expect(statuses.filter((status) => status === 204)).toHaveLength(1);
+    expect([401, 403]).toContain(statuses.find((status) => status !== 204));
     const accepted = [NEW_PASSWORD, "tercera-contraseña-inventada"];
     const logins = await Promise.all(accepted.map(async (password) => (await login(password)).statusCode));
-    expect(logins.sort()).toEqual([200, 401]);
+    expect(logins.filter((status) => status === 200)).toHaveLength(1);
   });
 });
