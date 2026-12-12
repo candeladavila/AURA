@@ -139,12 +139,22 @@ describe("vista del historial (HU11-T03)", () => {
     expect((await items())[0]!.description).toBe("openai · gpt-4.1-mini · 25 tokens · 1 dato sensible");
   });
 
-  it("omite una petición cuyo chat se borró entre la lectura del historial y la de los chats", async () => {
-    const { items } = setup({
+  it("omite una petición cuyo chat se borró entre la lectura del historial y la de los chats y, si las omite todas, activa el estado vacío", async () => {
+    const someDeleted = setup({
       chats: { listChats: () => [{ id: "chat-1", title: "Revisar el despliegue" }], clearMapping: vi.fn() },
     });
 
-    expect((await items()).map((row) => row.id)).toEqual(["envio-3", "envio-1"]);
+    expect((await someDeleted.items()).map((row) => row.id)).toEqual(["envio-3", "envio-1"]);
+    expect(someDeleted.context.get("aura.history.empty")).toBe(false);
+
+    const allDeleted = setup({
+      readHistory: async () => [middle],
+      chats: { listChats: () => [{ id: "chat-1", title: "Revisar el despliegue" }], clearMapping: vi.fn() },
+    });
+
+    await expect(allDeleted.items()).resolves.toEqual([]);
+    expect(allDeleted.context.get("aura.history.empty")).toBe(true);
+    expect(allDeleted.context.get("aura.history.loadError")).toBe(false);
   });
 
   it("Actualizar vuelve a leer el historial", async () => {
