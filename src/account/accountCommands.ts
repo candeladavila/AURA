@@ -4,11 +4,13 @@ import type { AccountSession } from "./accountSession";
 /** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
 export interface AccountUi {
   input(options: { title: string; prompt: string; password?: boolean }): PromiseLike<string | undefined>;
+  /** Pide confirmación con un diálogo modal; true solo si el usuario pulsa `action`. */
+  confirm(message: string, action: string): PromiseLike<boolean>;
   info(message: string): void;
   error(message: string): void;
 }
 
-type Session = Pick<AccountSession, "register" | "login" | "logout">;
+type Session = Pick<AccountSession, "register" | "login" | "logout" | "deleteAccount">;
 
 /** Pide los datos en orden; si el usuario cancela alguno, devuelve undefined. */
 async function ask(ui: AccountUi, title: string, fields: { prompt: string; password?: boolean }[]) {
@@ -62,5 +64,18 @@ export async function logOut(session: Session, ui: AccountUi): Promise<void> {
   await run(ui, async () => {
     const closed = await session.logout();
     ui.info(closed === false ? "No hay ninguna sesión abierta." : "Has cerrado sesión.");
+  });
+}
+
+/** Solicita la baja de la cuenta tras pedir confirmación (RF-05, HU06). */
+export async function deleteAccount(session: Session, ui: AccountUi): Promise<void> {
+  const confirmed = await ui.confirm(
+    "¿Eliminar tu cuenta de AURA? Se borrarán tu cuenta y tus datos, y no se puede deshacer.",
+    "Eliminar cuenta",
+  );
+  if (!confirmed) return;
+  await run(ui, async () => {
+    const deleted = await session.deleteAccount();
+    ui.info(deleted ? "Tu cuenta de AURA se ha eliminado." : "No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
   });
 }

@@ -13,6 +13,8 @@ const DEFAULT_URL = "https://localhost:8443";
 export function registerAccountCommands(vscodeApi: typeof vscode, secrets: SecretStorageLike): vscode.Disposable[] {
   const ui: AccountUi = {
     input: (options) => vscodeApi.window.showInputBox({ ...options, ignoreFocusOut: true }),
+    confirm: async (message, action) =>
+      (await vscodeApi.window.showWarningMessage(message, { modal: true }, action)) === action,
     info: (message) => void vscodeApi.window.showInformationMessage(message),
     error: (message) => void vscodeApi.window.showErrorMessage(message),
   };
