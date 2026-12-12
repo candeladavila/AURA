@@ -94,9 +94,12 @@ export class AccountClient {
     return expected(await this.send<Account>("PATCH", "/auth/me", { authorization: `Bearer ${token}` }, changes), isFullAccount);
   }
 
-  /** Cambia la contraseña: el backend comprueba la actual (HU08-T09). */
+  /** Cambia la contraseña: el backend comprueba la actual (HU08-T09). Solo un 204 indica que se ha cambiado. */
   async changePassword(token: string, currentPassword: string, newPassword: string): Promise<void> {
-    await this.send<undefined>("PUT", "/auth/me/password", { authorization: `Bearer ${token}` }, { currentPassword, newPassword });
+    const { status } = await this.request("PUT", "/auth/me/password", { authorization: `Bearer ${token}` }, { currentPassword, newPassword });
+    if (status !== 204) {
+      throw new AccountApiError(status, "El servidor de cuentas ha devuelto una respuesta no válida.");
+    }
   }
 
   /** Datos de la cuenta de la sesión (HU08-T02). */
