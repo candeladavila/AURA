@@ -183,7 +183,7 @@ HU11-T01 fija el contrato. La adaptación de SQLite y el registro en el flujo de
 
 ### Interfaz de la extensión
 
-Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11). Las vistas de gestión usan componentes nativos dentro de un contenedor AURA en la barra de actividad ([ADR-008](adr/008-componentes-nativos-para-vistas.md)). El diseño de la vista de proveedores está en [`ui/hu09-gestion-proveedores.md`](ui/hu09-gestion-proveedores.md). La vista **Historial** muestra las peticiones de la más reciente a la más antigua y permite borrar al momento los datos sensibles guardados de un chat ([diseño](ui/hu11-historial.md)).
+Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11). Las vistas de gestión usan componentes nativos dentro de un contenedor AURA en la barra de actividad ([ADR-008](adr/008-componentes-nativos-para-vistas.md)). El diseño de la vista de proveedores está en [`ui/hu09-gestion-proveedores.md`](ui/hu09-gestion-proveedores.md). La vista **Historial** muestra las peticiones de la más reciente a la más antigua, permite filtrarlas por proveedor, modelo y datos sensibles, y borrar al momento los datos sensibles guardados de un chat ([diseño](ui/hu11-historial.md)).
 
 ## Flujos de datos
 
