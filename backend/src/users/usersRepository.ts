@@ -121,7 +121,7 @@ export async function revokeSession(db: Queryable, sessionId: string, now: Date)
 
 /**
  * Borra el usuario y sus sesiones (HU06). Primero las sesiones, porque su clave ajena impide borrar antes el usuario.
- * Hacerlo en una transacción es parte de HU06-T03.
+ * Las demás tablas con datos del usuario se borran en cascada. Debe ejecutarse dentro de `inTransaction`.
  */
 export async function deleteUser(db: Queryable, userId: string): Promise<void> {
   await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
