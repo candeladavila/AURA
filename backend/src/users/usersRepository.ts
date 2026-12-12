@@ -151,10 +151,6 @@ export async function updateUserProfile(
   return row && toUser(row);
 }
 
-/** Sustituye el hash de la contraseña del usuario y anota la fecha de modificación. */
-export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string, now: Date): Promise<void> {
-  await db.query("UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1", [userId, passwordHash, now]);
-}
 
 /** Cierra las sesiones abiertas del usuario en el instante `now`, salvo `keepSessionId`. */
 export async function revokeOtherSessions(db: Queryable, userId: string, keepSessionId: string, now: Date): Promise<void> {
