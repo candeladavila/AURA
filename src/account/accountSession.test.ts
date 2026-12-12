@@ -87,17 +87,17 @@ describe("cerrar sesión (CP-07)", () => {
   });
 });
 
-describe("solicitar la baja de la cuenta (HU06-T01)", () => {
-  it("la solicita al backend con el token de la sesión y devuelve true", async () => {
+describe("solicitar la baja de la cuenta (HU06-T01, T02)", () => {
+  it("la solicita al backend con el token de la sesión y la contraseña actual, y devuelve true", async () => {
     await session.login("ada@example.com", PASSWORD);
 
-    await expect(session.deleteAccount()).resolves.toBe(true);
+    await expect(session.deleteAccount(PASSWORD)).resolves.toBe(true);
 
-    expect(api.deleteAccount).toHaveBeenCalledWith(TOKEN);
+    expect(api.deleteAccount).toHaveBeenCalledWith(TOKEN, PASSWORD);
   });
 
   it("sin sesión vigente no llama al backend y devuelve false", async () => {
-    await expect(session.deleteAccount()).resolves.toBe(false);
+    await expect(session.deleteAccount(PASSWORD)).resolves.toBe(false);
 
     expect(api.deleteAccount).not.toHaveBeenCalled();
   });
@@ -106,7 +106,7 @@ describe("solicitar la baja de la cuenta (HU06-T01)", () => {
     await session.login("ada@example.com", PASSWORD);
     api.deleteAccount.mockRejectedValueOnce(new AccountApiError(500, "El servidor de cuentas ha devuelto un error inesperado."));
 
-    await expect(session.deleteAccount()).rejects.toMatchObject({ status: 500 });
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ status: 500 });
   });
 });
 
