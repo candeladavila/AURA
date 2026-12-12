@@ -45,7 +45,7 @@ AURA/
 │   ├── src/                # API: registro, inicio y cierre de sesión, solo por HTTPS
 │   └── test/               # Base de datos en memoria para las pruebas
 └── src/
-    ├── account/            # Cuenta en la extensión: cliente HTTPS del backend, sesión en SecretStorage y comandos (HU01)
+    ├── account/            # Cuenta en la extensión: cliente HTTPS del backend, sesión en SecretStorage y comandos (HU01, HU08)
     ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
     ├── credentials/        # Almacén cifrado de API Keys sobre SecretStorage y su enmascarado (ADR-007)

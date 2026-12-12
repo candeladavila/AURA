@@ -82,6 +82,11 @@
         "title": "Borrar datos sensibles guardados",
         "category": "AURA",
         "icon": "$(trash)"
+      },
+      {
+        "command": "aura.account.edit",
+        "title": "Modificar cuenta",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {
