@@ -110,3 +110,16 @@ describe("límite de longitud en el inicio de sesión", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 });
+
+describe("campo de más en el inicio de sesión", () => {
+  it("responde 400 sin indicar un campo y no abre sesión", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { email: "ada@example.com", password: PASSWORD, remember: true },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de inicio de sesión no son válidos." });
+  });
+});

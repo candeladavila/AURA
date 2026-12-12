@@ -46,7 +46,8 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
   // Con `https`, Fastify crea un servidor https.Server; la API de rutas es la misma.
   const app = Fastify({
     // Sin conversión de tipos: un número no se acepta como correo ni como contraseña.
-    ajv: { customOptions: { coerceTypes: false } },
+    // Sin borrar campos de más: los esquemas con additionalProperties: false los rechazan con 400.
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
     logger: logStream ? safeLogger(logStream) : false,
     ...(https ? { https } : {}),
   }) as unknown as FastifyInstance;
