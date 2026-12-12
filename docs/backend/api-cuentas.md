@@ -56,7 +56,7 @@ Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
 ### `GET /auth/me`
 
-Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia. La extensión la usará para rellenar el formulario de modificación de la cuenta (HU08-T02).
+Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia. La extensión la usa para rellenar el formulario de modificación de la cuenta (HU08-T02).
 
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
@@ -304,7 +304,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión** y **AURA: Cerrar sesión** ([`src/account/`](../../src/account/)). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión** y **AURA: Modificar cuenta** ([`src/account/`](../../src/account/)). **AURA: Modificar cuenta** sigue el [diseño del formulario](../ui/hu08-modificacion-cuenta.md). Por ahora muestra los datos actuales de la cuenta con `GET /auth/me` (HU08-T02); editarlos y guardarlos llega con HU08-T09. Sin sesión, o con la sesión caducada, lo indica con **Iniciar sesión** y no abre el formulario. Un `401` al cargar no borra la sesión local.
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.
