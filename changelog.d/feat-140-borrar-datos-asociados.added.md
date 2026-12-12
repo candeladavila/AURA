@@ -1,0 +1,1 @@
+- HU06-T03 (#140). Política de borrado de la baja de la cuenta en `docs/backend/modelo-er.md`: se borran el usuario, sus sesiones, sus códigos de recuperación y sus incidencias, y nada se anonimiza. Las tablas nuevas con datos de un usuario deben borrarse en cascada con él (RF-05, RNF-06).
