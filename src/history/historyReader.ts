@@ -7,6 +7,6 @@ export type ReadHistory = () => Promise<readonly RequestHistoryEntry[]>;
  * Único punto que conoce el contrato del almacén (HU11-T01). Si cambia la firma de `list`,
  * solo cambia esta función; la vista depende de `ReadHistory`.
  */
-export function readerFor(store: Pick<RequestHistoryStore, "list">, accountId: string): ReadHistory {
-  return () => store.list(accountId);
+export function readerFor(store: Pick<RequestHistoryStore, "list">): ReadHistory {
+  return () => store.list();
 }

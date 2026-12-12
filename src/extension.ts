@@ -21,7 +21,7 @@ import { createHistoryViewHost } from "./history/vscodeHost";
 /**
  * Lectura del historial de peticiones que usa su vista (HU11-T03). Hasta que HU11-T02 conecte el
  * almacén en SQLite no hay nada que leer, así que la vista muestra su estado vacío. HU11-T02 solo
- * tiene que sustituir esta función por `readerFor(almacén, …)` de `history/historyReader.ts`.
+ * tiene que sustituir esta función por `readerFor(almacén)` de `history/historyReader.ts`.
  */
 const readRequestHistory: ReadHistory = async () => [];
 
