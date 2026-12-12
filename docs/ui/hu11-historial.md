@@ -85,7 +85,7 @@ La acción borra el mapeo del chat entero, no solo el de esa petición: el mapeo
 
 ### Casos límite
 
-- **Se elimina un chat.** El contrato de HU11-T01 borra sus entradas del historial en cascada, y eliminar el chat ya borra su mapeo. Al volver a leer el historial, sus filas desaparecen. Si el chat se elimina justo entre la lectura del historial y la de los chats, sus entradas tampoco se muestran.
+- **Se elimina un chat.** El contrato de HU11-T01 borra sus entradas del historial en cascada, y eliminar el chat ya borra su mapeo. Al volver a leer el historial, sus filas desaparecen. Si el chat se elimina justo entre la lectura del historial y la de los chats, sus entradas tampoco se muestran. Si así se omiten todas las filas, la vista muestra el estado vacío.
 - **El mapeo ya no existe**, porque caducó a los 30 días o porque ya se borró. El almacén seguro no permite saberlo sin leer el mapeo, y borrarlo dos veces no falla. La acción sigue disponible y el mensaje de éxito es cierto: el chat ya no tiene datos sensibles guardados.
 - **El chat se elimina con la vista abierta.** Hasta que se actualiza la vista, su fila sigue en pantalla. Si el usuario pulsa la acción en esa fila, no se pregunta ni se borra nada.
 
