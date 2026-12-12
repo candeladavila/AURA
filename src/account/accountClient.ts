@@ -98,7 +98,7 @@ export class AccountClient {
   async changePassword(token: string, currentPassword: string, newPassword: string): Promise<void> {
     const { status } = await this.request("PUT", "/auth/me/password", { authorization: `Bearer ${token}` }, { currentPassword, newPassword });
     if (status !== 204) {
-      throw new AccountApiError(status, "El servidor de cuentas ha devuelto una respuesta no válida.");
+      throw new AccountApiError(status, INVALID_RESPONSE);
     }
   }
 
@@ -144,6 +144,7 @@ export class AccountClient {
 }
 
 const UNEXPECTED = "El servidor de cuentas ha devuelto un error inesperado.";
+const INVALID_RESPONSE = "El servidor de cuentas ha devuelto una respuesta no válida.";
 
 /**
  * Mensaje que se puede mostrar al usuario: el del backend solo en los errores del cliente (4xx),
@@ -184,7 +185,7 @@ function isSessionToken(body: unknown): body is SessionToken {
 /** Una respuesta 2xx sin los datos esperados no se da por buena: así no se guarda una sesión vacía. */
 function expected<T>(body: unknown, isValid: (body: unknown) => body is T): T {
   if (!isValid(body)) {
-    throw new AccountApiError(0, "El servidor de cuentas ha devuelto una respuesta no válida.");
+    throw new AccountApiError(0, INVALID_RESPONSE);
   }
   return body;
 }
