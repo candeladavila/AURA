@@ -31,14 +31,15 @@ async function loadItems(host: HistoryViewHost, deps: HistoryViewDeps): Promise<
     const [entries, catalog] = await host.withViewProgress(() => Promise.all([deps.readHistory(), deps.catalog.listCatalog()]));
     const providerNames = new Map(catalog.map(({ id, name }) => [id, name]));
     const chatTitles = new Map(deps.chats.listChats().map(({ id, title }) => [id, title]));
-    await host.setContext("aura.history.loadError", false);
-    await host.setContext("aura.history.empty", entries.length === 0);
     // Al borrar un chat, sus entradas se borran en cascada (HU11-T01). Si se borra entre las dos lecturas, se omiten.
-    return entries.flatMap((entry) => {
+    const items = entries.flatMap((entry) => {
       const chatTitle = chatTitles.get(entry.chatId);
       if (chatTitle === undefined) return [];
       return [toHistoryItem(entry, { providerName: providerNames.get(entry.pair.providerId) ?? entry.pair.providerId, chatTitle })];
     });
+    await host.setContext("aura.history.loadError", false);
+    await host.setContext("aura.history.empty", items.length === 0);
+    return items;
   } catch {
     // El error no se muestra ni se registra: podría contener datos sensibles (RNF-01).
     await host.setContext("aura.history.empty", false);
