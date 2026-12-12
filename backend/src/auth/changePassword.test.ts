@@ -277,4 +277,21 @@ describe("contraseña actual y política de la nueva (HU08-T07)", () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ message: INVALID, field: "newPassword" });
   });
+
+  it("con dos cambios simultáneos desde dos sesiones solo se aplica uno (revisión de la #193)", async () => {
+    const first = await sessionToken();
+    const second = await sessionToken();
+
+    const responses = await Promise.all([
+      changePassword(first, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }),
+      changePassword(second, { currentPassword: PASSWORD, newPassword: "tercera-contraseña-inventada" }),
+    ]);
+
+    const statuses = responses.map((response) => response.statusCode);
+    expect(statuses.filter((status) => status === 204)).toHaveLength(1);
+    expect([401, 403]).toContain(statuses.find((status) => status !== 204));
+    const accepted = [NEW_PASSWORD, "tercera-contraseña-inventada"];
+    const logins = await Promise.all(accepted.map(async (password) => (await login(password)).statusCode));
+    expect(logins.filter((status) => status === 200)).toHaveLength(1);
+  });
 });

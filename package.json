@@ -75,6 +75,23 @@
         "command": "aura.account.recoverPassword",
         "title": "Recuperar contraseña",
         "category": "AURA"
+      },
+      {
+        "command": "aura.history.refresh",
+        "title": "Actualizar historial",
+        "category": "AURA",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aura.history.clearSensitiveData",
+        "title": "Borrar datos sensibles guardados",
+        "category": "AURA",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "aura.account.edit",
+        "title": "Modificar cuenta",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {
@@ -89,8 +106,17 @@
     "views": {
       "aura": [
         {
+          "type": "webview",
+          "id": "aura.chat",
+          "name": "Chat"
+        },
+        {
           "id": "aura.providers",
           "name": "Proveedores de IA"
+        },
+        {
+          "id": "aura.history",
+          "name": "Historial"
         }
       ]
     },
@@ -104,6 +130,16 @@
         "view": "aura.providers",
         "contents": "No se pudieron cargar los proveedores.\n[Reintentar](command:aura.providers.refresh)",
         "when": "aura.providers.loadError"
+      },
+      {
+        "view": "aura.history",
+        "contents": "Todavía no hay peticiones en el historial. Cada petición que envíes desde el chat aparecerá aquí.",
+        "when": "aura.history.empty"
+      },
+      {
+        "view": "aura.history",
+        "contents": "No se pudo cargar el historial.\n[Reintentar](command:aura.history.refresh)",
+        "when": "aura.history.loadError"
       }
     ],
     "menus": {
@@ -117,6 +153,11 @@
           "command": "aura.providers.refresh",
           "when": "view == aura.providers",
           "group": "navigation@2"
+        },
+        {
+          "command": "aura.history.refresh",
+          "when": "view == aura.history",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -149,6 +190,16 @@
           "command": "aura.providers.delete",
           "when": "view == aura.providers && viewItem == provider",
           "group": "provider@3"
+        },
+        {
+          "command": "aura.history.clearSensitiveData",
+          "when": "view == aura.history && viewItem == historyEntry",
+          "group": "inline@1"
+        },
+        {
+          "command": "aura.history.clearSensitiveData",
+          "when": "view == aura.history && viewItem == historyEntry",
+          "group": "history@1"
         }
       ],
       "commandPalette": [
@@ -162,6 +213,10 @@
         },
         {
           "command": "aura.providers.delete",
+          "when": "false"
+        },
+        {
+          "command": "aura.history.clearSensitiveData",
           "when": "false"
         }
       ]
@@ -190,6 +245,7 @@
   },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
+    "build:variants": "npm run compile && node scripts/extensionVariants.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

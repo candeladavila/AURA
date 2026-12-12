@@ -5,19 +5,29 @@ export type Queryable = Pick<Pool, "query">;
 /** Conexión que además permite abrir transacciones con un cliente propio. */
 export type Database = Queryable & Pick<Pool, "connect">;
 
-/** Ejecuta `work` en una transacción: confirma si termina y deshace si falla. */
+/**
+ * Ejecuta `work` en una transacción: confirma si termina y deshace si falla, relanzando siempre el error
+ * original. Si tampoco se puede deshacer, la conexión está rota y se descarta en lugar de volver al pool.
+ */
 export async function inTransaction<T>(db: Database, work: (client: Queryable) => Promise<T>): Promise<T> {
   const client = await db.connect();
+  let brokenConnection: Error | undefined;
   try {
     await client.query("BEGIN");
     const result = await work(client);
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch (rollbackError) {
+      brokenConnection = rollbackError as Error;
+    }
     throw error;
   } finally {
-    client.release();
+    // Con un error, pg cierra la conexión en lugar de reutilizarla.
+    if (brokenConnection) client.release(brokenConnection);
+    else client.release();
   }
 }
 
@@ -141,10 +151,6 @@ export async function updateUserProfile(
   return row && toUser(row);
 }
 
-/** Sustituye el hash de la contraseña del usuario y anota la fecha de modificación. */
-export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string, now: Date): Promise<void> {
-  await db.query("UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1", [userId, passwordHash, now]);
-}
 
 /** Cierra las sesiones abiertas del usuario en el instante `now`, salvo `keepSessionId`. */
 export async function revokeOtherSessions(db: Queryable, userId: string, keepSessionId: string, now: Date): Promise<void> {
@@ -173,4 +179,37 @@ export async function revokeAllSessions(db: Queryable, userId: string, now: Date
     "UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > $2",
     [userId, now],
   );
+}
+
+/**
+ * Sustituye el hash solo si sigue siendo `expectedHash`, el que se verificó. PostgreSQL bloquea la fila al
+ * actualizarla y vuelve a evaluar la condición, así que de dos cambios simultáneos solo prospera uno.
+ * Devuelve false si el hash ya había cambiado.
+ */
+export async function replacePasswordHash(
+  db: Queryable,
+  userId: string,
+  expectedHash: string,
+  passwordHash: string,
+  now: Date,
+): Promise<boolean> {
+  const { rows } = await db.query<{ id: string }>(
+    "UPDATE users SET password_hash = $3, updated_at = $4 WHERE id = $1 AND password_hash = $2 RETURNING id",
+    [userId, expectedHash, passwordHash, now],
+  );
+  return rows.length > 0;
+}
+
+/** Si la sesión sigue abierta (sin cerrar y sin caducar) en el instante `now`. */
+export async function isSessionActive(db: Queryable, sessionId: string, now: Date): Promise<boolean> {
+  const { rows } = await db.query<{ id: string }>(
+    "SELECT id FROM sessions WHERE id = $1 AND revoked_at IS NULL AND expires_at > $2",
+    [sessionId, now],
+  );
+  return rows.length > 0;
+}
+
+/** Sustituye el hash de la contraseña del usuario y anota la fecha de modificación (recuperación, HU13-T02). */
+export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string, now: Date): Promise<void> {
+  await db.query("UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1", [userId, passwordHash, now]);
 }

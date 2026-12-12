@@ -4,14 +4,13 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
-<!-- Agrupa los cambios en Added, Changed, Deprecated, Removed, Fixed y Security, y deja solo los grupos con entradas. Al publicar una versión, renombra "Unreleased" con la versión y la fecha, añade encima una sección "Unreleased" vacía y actualiza los enlaces del final. -->
+<!-- No edites este archivo en las pull requests: deja tu entrada en un fragmento de changelog.d/ (ver CONTRIBUTING.md, sección "Changelog"). Al publicar una versión, pasa los fragmentos a su grupo de "Unreleased" (Added, Changed, Deprecated, Removed, Fixed y Security, dejando solo los grupos con entradas), bórralos, renombra "Unreleased" con la versión y la fecha, añade encima una sección "Unreleased" vacía y actualiza los enlaces del final. -->
 
 ## [Unreleased]
 
 ### Added
 
-- HU13-T02 (#164). Recuperación de contraseña: `POST /auth/password-reset/request` envía un código de un solo uso que caduca a los 30 minutos y responde igual esté o no registrado el correo, sin esperar al envío; `POST /auth/password-reset/confirm` fija la contraseña nueva con la política compartida y cierra todas las sesiones en una transacción. La migración `002` guarda solo el hash del código y lo borra con el usuario. Comando **AURA: Recuperar contraseña** en la extensión. Las rutas solo se registran con un envío de correo configurado, que llega con HU13-T03 (RF-04, RNF-02 y RNF-04).
-- HU08-T06 (#150) y HU08-T07 (#151). `PUT /auth/me/password` cambia la contraseña del usuario de la sesión: exige la actual (`403` si no es correcta), aplica la política de 12 a 256 caracteres de `passwordPolicy.ts`, compartida con el registro y la recuperación, rechaza los campos de más, guarda el hash argon2id, actualiza `updated_at` y cierra las demás sesiones abiertas en la misma transacción. Ni la contraseña ni el hash aparecen en respuestas ni en logs (RF-03, RNF-02, RNF-04 y RNF-05).
+- Informe de cierre del Sprint 2 (TG04, #82), con entregas al corte y posteriores, KPI 1 y 3 con su estado de validación, y resultados auditados de calidad y seguridad. [Informe](docs/sprints/TG04-cierre-sprint2.md).
 - HU13-T01 (#163). Diseño de la recuperación de contraseña: flujo con un código de un solo uso que caduca a los 30 minutos, contrato de `POST /auth/password-reset/request` y `/confirm`, tabla prevista e interfaz de envío del correo en `docs/backend/api-cuentas.md`. ADR-013 (aceptado): el backend envía el correo por SMTP, con Mailpit en local (RF-04, RNF-02).
 - HU08-T01 (#145): diseño del formulario de modificación de la cuenta con componentes nativos y contrato de `PATCH /auth/me` (nombre, apellidos y correo) y `PUT /auth/me/password` (contraseña actual, política de 12 a 256 caracteres compartida con el registro y HU13, y cierre de las demás sesiones), en `docs/ui/hu08-modificacion-cuenta.md` y `docs/backend/api-cuentas.md`. La API pasará a rechazar con `400` los campos de más en todas las rutas, también en el registro y el inicio de sesión. El DGR aclara que RNF-04 exige la complejidad de la contraseña por longitud (RF-03, RNF-04, RNF-05, RNF-10 y RNF-11).
 - Planificación del Sprint 3 en `docs/sprints/P6 - Tercer Sprint.md`: historias HU04, HU06, HU08, HU11 y HU13, tareas pendientes de HU09 (T12 y T13) y #130 de HU12, con capacidad, esfuerzo, carga, revisores, dependencias y riesgos. El reparto agrupa las tareas dependientes en un mismo responsable y separa capas mediante contratos para reducir los bloqueos. Las tareas están en las issues #133 a #172 y #130.
@@ -55,7 +54,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - HU09-T03 (#14). Catálogo y CRUD de proveedores con validación de campos, configuración no sensible en `globalState` y lectura de claves enmascaradas mediante el contrato del almacén (RF-06, RNF-02).
 
 - HU09-T05 (#16): comprobación de conectividad de proveedores compatibles con Bearer, con claves guardadas o temporales y resultados seguros; comando provisional de VS Code para OpenAI (RF-06, RNF-01 y RNF-03).
-- P9 (#41): plan de preparación Open Source con estrategia, revisión técnica, colaboración, gobernanza y lanzamiento en `docs/open-source/`.
+- P9 (#41): plan de preparación Open Source con estrategia, revisión técnica, colaboración, gobernanza y lanzamiento en `docs/practicas/p09/`.
 
 - HU03-T03 (#9). Mapeo de secretos cifrado por chat y aislado por petición. Al consultar el historial local se recupera el texto original durante 30 días desde la última actividad del chat (RF-12, RNF-01 y RNF-13).
 - ADR-007: modelo de almacenamiento de proveedores y contrato del almacén de API Keys (HU09-T01).

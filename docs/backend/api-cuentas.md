@@ -56,7 +56,7 @@ Después de cerrar la sesión, cualquier petición con ese token recibe `401`.
 
 ### `GET /auth/me`
 
-Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia. La extensión la usará para rellenar el formulario de modificación de la cuenta (HU08-T02).
+Devuelve el usuario de la sesión activa (RF-02, RNF-05). Lleva la cabecera `Authorization: Bearer <token>`. Es la operación protegida de referencia. La extensión la usa para rellenar el formulario de modificación de la cuenta (HU08-T02).
 
 | Respuesta | Cuándo | Cuerpo |
 | :--- | :--- | :--- |
@@ -127,6 +127,7 @@ Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contr
 - La contraseña nueva se guarda como hash argon2id. Puede ser igual que la actual: la política no lo comprueba.
 - En la misma transacción se cierran las demás sesiones abiertas del usuario (sin `revoked_at` y sin caducar): se rellena su `revoked_at` con la hora del cambio. Las que ya estaban cerradas conservan su fecha de cierre, y la sesión de la petición sigue activa. Si algo falla, no cambia ni la contraseña ni las sesiones.
 - Al guardar se actualiza `users.updated_at`.
+- La contraseña solo se sustituye si su hash sigue siendo el que se verificó. Si llegan a la vez dos cambios del mismo usuario, solo se aplica el primero. El segundo responde `401` si el primero cerró su sesión, o `403` si su sesión sigue abierta, porque su contraseña actual ya no lo es.
 - Después del cambio, `POST /auth/login` acepta la contraseña nueva y responde `401` con la anterior.
 - La contraseña actual incorrecta responde `403`, no `401`: el `401` significa que la sesión no vale, y la extensión no debe cerrar la sesión por un error al escribir la contraseña.
 
@@ -306,7 +307,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión** y **AURA: Recuperar contraseña** ([`src/account/`](../../src/account/)). HU08 añadirá **AURA: Modificar cuenta**, con el [diseño del formulario](../ui/hu08-modificacion-cuenta.md).
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión**, **AURA: Modificar cuenta** y **AURA: Recuperar contraseña** ([`src/account/`](../../src/account/)). **AURA: Modificar cuenta** sigue el [diseño del formulario](../ui/hu08-modificacion-cuenta.md). Por ahora muestra los datos actuales de la cuenta con `GET /auth/me` (HU08-T02); editarlos y guardarlos llega con HU08-T09. Sin sesión, o con la sesión caducada, lo indica con **Iniciar sesión** y no abre el formulario. Un `401` al cargar no borra la sesión local.
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.

@@ -2,13 +2,14 @@ import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
 import { createAccount, logIn, logOut, recoverPassword, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
+import { runEditAccount } from "./editAccountFlow";
 import { selectTransport } from "./selectTransport";
 
 const DEFAULT_URL = "https://localhost:8443";
 
 /**
- * Registra AURA: Crear cuenta, Iniciar sesión, Cerrar sesión y Recuperar contraseña. La dirección del backend se lee de la
- * configuración en cada comando, para aplicar los cambios sin recargar.
+ * Registra AURA: Crear cuenta, Iniciar sesión, Cerrar sesión, Modificar cuenta y Recuperar contraseña. La dirección
+ * del backend se lee de la configuración en cada comando, para aplicar los cambios sin recargar.
  */
 export function registerAccountCommands(vscodeApi: typeof vscode, secrets: SecretStorageLike): vscode.Disposable[] {
   const ui: AccountUi = {
@@ -17,12 +18,12 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
     error: (message) => void vscodeApi.window.showErrorMessage(message),
   };
 
-  /** Sesión con la configuración actual, o undefined si la configuración no es válida (ya avisado). */
-  function currentSession(): AccountSession | undefined {
+  /** Cliente y sesión con la configuración actual, o undefined si la configuración no es válida (ya avisado). */
+  function currentAccount(): { client: AccountClient; session: AccountSession } | undefined {
     const config = vscodeApi.workspace.getConfiguration("aura.accounts");
     try {
       const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
-      return new AccountSession({ api: client, secrets, origin: client.origin });
+      return { client, session: new AccountSession({ api: client, secrets, origin: client.origin }) };
     } catch (error) {
       // Mensaje fijo del cliente: la dirección debe usar HTTPS.
       ui.error((error as Error).message);
@@ -31,14 +32,31 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
   }
 
   const withSession = (command: (session: AccountSession, ui: AccountUi) => Promise<void>) => async () => {
-    const session = currentSession();
+    const session = currentAccount()?.session;
     if (session) await command(session, ui);
+  };
+
+  /** AURA: Modificar cuenta (HU08), con los componentes nativos de VS Code (ADR-008). */
+  const editAccount = async () => {
+    const account = currentAccount();
+    if (!account) return;
+    await runEditAccount({
+      currentToken: () => account.session.currentToken(),
+      me: (token) => account.client.me(token),
+      logIn: () => vscodeApi.commands.executeCommand("aura.account.login"),
+      ui: {
+        createQuickPick: () => vscodeApi.window.createQuickPick(),
+        showErrorMessage: (message, ...actions) => vscodeApi.window.showErrorMessage(message, ...actions),
+        withProgress: (title, task) => vscodeApi.window.withProgress({ location: vscodeApi.ProgressLocation.Notification, title }, task),
+      },
+    });
   };
 
   return [
     vscodeApi.commands.registerCommand("aura.account.create", withSession(createAccount)),
     vscodeApi.commands.registerCommand("aura.account.login", withSession(logIn)),
     vscodeApi.commands.registerCommand("aura.account.logout", withSession(logOut)),
+    vscodeApi.commands.registerCommand("aura.account.edit", editAccount),
     vscodeApi.commands.registerCommand("aura.account.recoverPassword", withSession(recoverPassword)),
   ];
 }
