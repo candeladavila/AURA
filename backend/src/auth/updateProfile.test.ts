@@ -139,6 +139,15 @@ describe("validación del formato y la unicidad del correo (HU08-T05)", () => {
     expect(response.json()).toEqual({ message: "Ya existe una cuenta con ese correo." });
     expect((await me()).json()).toEqual(ORIGINAL);
   });
+
+  it("guarda el propio correo cambiando solo mayúsculas y minúsculas", async () => {
+    const response = await patchMe({ email: "Ada@Example.com" });
+
+    const expected = { ...ORIGINAL, email: "Ada@Example.com" };
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(expected);
+    expect((await me()).json()).toEqual(expected);
+  });
 });
 
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
