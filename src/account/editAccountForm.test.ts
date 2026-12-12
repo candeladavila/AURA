@@ -1,6 +1,6 @@
 import type { QuickInputButton, QuickPickItem } from "vscode";
 import { describe, expect, it, vi } from "vitest";
-import { AccountApiError, type Account, type AccountChanges } from "./accountClient";
+import { AccountApiError, AccountClient, type Account, type AccountChanges } from "./accountClient";
 import { runEditAccount, type EditAccountDeps } from "./editAccountFlow";
 
 // Datos inventados: ni el token ni las contraseñas corresponden a una cuenta real.
@@ -592,6 +592,24 @@ describe("cambiar la contraseña (HU08-T09)", () => {
 
     const list = await next();
     expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(ui.showInformationMessage).not.toHaveBeenCalled();
+    expect(list.rows()).toContainEqual(["Nombre", "Augusta (modificado)"]);
+    list.hide();
+    await finished(flow);
+  });
+
+  it.each([
+    ["un 200 vacío", undefined],
+    ["un 200 con {}", {}],
+  ])("si el backend responde %s en lugar de 204, muestra el error inesperado y vuelve a la lista con los cambios pendientes", async (_case, body) => {
+    const client = new AccountClient("https://localhost:8443", async () => ({ status: 200, body }));
+    const { ui, next, finished, flow } = await changePassword({
+      warningChoice: "Descartar",
+      changePassword: (token, current, next) => client.changePassword(token, current, next),
+    });
+
+    const list = await next();
+    expect(ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith(unexpected);
     expect(ui.showInformationMessage).not.toHaveBeenCalled();
     expect(list.rows()).toContainEqual(["Nombre", "Augusta (modificado)"]);
     list.hide();
