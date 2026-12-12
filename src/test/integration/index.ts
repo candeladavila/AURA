@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import * as vscode from "vscode";
 import { toProviderItem } from "../../providers/ui/providerItem";
 import { createProvidersViewHost } from "../../providers/ui/vscodeHost";
+import { toHistoryItem } from "../../history/historyItem";
+import { createHistoryViewHost } from "../../history/vscodeHost";
 import { openConversation } from "../../chat/conversationView";
 import type { ChatHistory } from "../../chat/chatHistory";
 import { transportKind } from "../../account/selectTransport";
@@ -354,6 +356,41 @@ const checks: Check[] = [
     assert.equal(treeItem.description, "Sin API Key");
     assert.ok(treeItem.iconPath instanceof vscode.ThemeIcon, "el icono no es un icono del tema");
     assert.equal(treeItem.iconPath.id, "warning");
+  }],
+
+  ["HU11-T03: la vista del historial se abre en el contenedor AURA con sus comandos", async () => {
+    await vscode.commands.executeCommand("workbench.view.extension.aura");
+    await vscode.commands.executeCommand("aura.history.focus");
+    const commands = await vscode.commands.getCommands(true);
+    for (const command of ["aura.history.refresh", "aura.history.clearSensitiveData"]) {
+      assert.ok(commands.includes(command), `falta el comando ${command}`);
+    }
+    await withTimeout(vscode.commands.executeCommand("aura.history.refresh"), "Actualizar no termina");
+    await withTimeout(vscode.commands.executeCommand("aura.history.clearSensitiveData"), "Borrar sin fila no termina");
+  }],
+
+  ["HU11-T03: cada petición del historial se muestra como un TreeItem real", () => {
+    const item = toHistoryItem({
+      id: "envio-1",
+      chatId: "chat-1",
+      sentAt: Date.UTC(2026, 11, 11, 14, 5),
+      pair: { providerId: "openai", model: "gpt-4.1-mini" },
+      tokens: { input: 20, output: 5, total: 25 },
+      detections: [{ type: "github-token", count: 2 }],
+    }, { providerName: "OpenAI", chatTitle: "Nuevo chat" });
+
+    const treeItem = createHistoryViewHost(vscode).toTreeItem(item);
+
+    assert.ok(treeItem instanceof vscode.TreeItem, "no es un TreeItem de VS Code");
+    assert.equal(treeItem.id, "envio-1");
+    assert.equal(treeItem.label, item.label);
+    assert.equal(treeItem.description, "OpenAI · gpt-4.1-mini · 25 tokens · 2 datos sensibles");
+    assert.equal(treeItem.tooltip, item.tooltip);
+    assert.equal(treeItem.contextValue, "historyEntry");
+    assert.equal(treeItem.collapsibleState, vscode.TreeItemCollapsibleState.None);
+    assert.ok(treeItem.iconPath instanceof vscode.ThemeIcon, "el icono no es un icono del tema");
+    assert.equal(treeItem.iconPath.id, "shield");
+    assert.equal(treeItem.accessibilityInformation?.label, item.accessibilityLabel);
   }],
 ];
 

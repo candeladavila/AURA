@@ -49,6 +49,7 @@ AURA/
     ├── chat/               # Historial y comunicación HTTPS con el proveedor de IA
     ├── extension.ts        # Activación de la extensión
     ├── credentials/        # Almacén cifrado de API Keys sobre SecretStorage y su enmascarado (ADR-007)
+    ├── history/            # Vista del historial de peticiones (HU11)
     ├── persistence/        # Acceso a la base de datos local (único módulo que la toca)
     └── masking/            # Enmascarado local y almacenamiento seguro de mapeos
 ```
@@ -184,7 +185,7 @@ El flujo de envío usa dos puntos. `onPrepared` recibe la petición preparada tr
 
 ### Interfaz de la extensión
 
-Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11). Las vistas de gestión usan componentes nativos dentro de un contenedor AURA en la barra de actividad ([ADR-008](adr/008-componentes-nativos-para-vistas.md)). El diseño de la vista de proveedores está en [`ui/hu09-gestion-proveedores.md`](ui/hu09-gestion-proveedores.md).
+Vistas de VS Code para el selector de modelos, el panel de proveedores y el historial (RNF-10), con notificaciones de éxito y error y alertas legibles junto a la respuesta (RNF-11). Las vistas de gestión usan componentes nativos dentro de un contenedor AURA en la barra de actividad ([ADR-008](adr/008-componentes-nativos-para-vistas.md)). El diseño de la vista de proveedores está en [`ui/hu09-gestion-proveedores.md`](ui/hu09-gestion-proveedores.md). La vista **Historial** muestra las peticiones de la más reciente a la más antigua y permite borrar al momento los datos sensibles guardados de un chat ([diseño](ui/hu11-historial.md)).
 
 ## Flujos de datos
 
