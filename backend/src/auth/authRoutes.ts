@@ -81,6 +81,17 @@ const updateProfileSchema = {
   },
 } as const;
 
+const deleteAccountSchema = {
+  body: {
+    type: "object",
+    required: ["currentPassword"],
+    additionalProperties: false,
+    properties: {
+      currentPassword: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
+    },
+  },
+} as const;
+
 /** Registro, inicio y cierre de sesión (RF-01, RF-02). Mensajes de error fijos, sin datos del usuario. */
 export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: Queryable; now: () => Date }): void {
   app.post<{ Body: RegisterBody }>(
@@ -136,7 +147,15 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
   });
 
   // Baja de la cuenta (RF-05, HU06): con la contraseña actual, borra el usuario de la sesión y sus sesiones.
-  app.delete<{ Body: DeleteAccountBody }>("/auth/me", { preHandler: requireSession({ pool, now }) }, async (request, reply) => {
+  app.delete<{ Body: DeleteAccountBody }>(
+    "/auth/me",
+    {
+      // En onRequest, antes de validar el cuerpo: sin sesión responde 401, no 400.
+      onRequest: requireSession({ pool, now }),
+      schema: deleteAccountSchema,
+      config: { invalidMessage: "Los datos de la baja no son válidos." },
+    },
+    async (request, reply) => {
     const { userId } = request.session!;
     const passwordHash = await findPasswordHashById(pool, userId);
     // 403 y no 401: la sesión sigue valiendo aunque la contraseña actual no sea correcta.
@@ -145,7 +164,8 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     }
     await deleteUser(pool, userId);
     return reply.code(204).send();
-  });
+    },
+  );
 
   app.patch<{ Body: ProfileChanges }>(
     "/auth/me",
