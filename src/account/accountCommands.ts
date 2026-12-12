@@ -67,6 +67,9 @@ export async function logOut(session: Session, ui: AccountUi): Promise<void> {
   });
 }
 
+const UNCONFIRMED_DELETION =
+  "Se ha cerrado la sesión en este equipo, pero puede que la cuenta no se haya eliminado: inicia sesión y vuelve a intentarlo.";
+
 /** Solicita la baja de la cuenta tras pedir confirmación y la contraseña actual (RF-05, HU06). */
 export async function deleteAccount(session: Session, ui: AccountUi): Promise<void> {
   const confirmed = await ui.confirm(
@@ -78,7 +81,16 @@ export async function deleteAccount(session: Session, ui: AccountUi): Promise<vo
   if (!values) return;
   const [currentPassword = ""] = values;
   await run(ui, async () => {
-    const deleted = await session.deleteAccount(currentPassword);
+    let deleted: boolean;
+    try {
+      deleted = await session.deleteAccount(currentPassword);
+    } catch (error) {
+      // Sin respuesta del backend, la sesión local ya se ha cerrado, pero la baja no está confirmada (HU06-T04).
+      if (error instanceof AccountApiError && error.status === 0) {
+        throw new AccountApiError(0, `${error.message} ${UNCONFIRMED_DELETION}`);
+      }
+      throw error;
+    }
     ui.info(deleted ? "Tu cuenta de AURA se ha eliminado." : "No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
   });
 }
