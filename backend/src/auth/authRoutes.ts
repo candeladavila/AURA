@@ -24,6 +24,8 @@ const MAX_PASSWORD_LENGTH = 256;
 const NON_BLANK = "\\S";
 /** Nombre o apellidos: las mismas reglas en el registro y en la modificación de la cuenta. */
 const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH } as const;
+/** Correo: las mismas reglas en el registro y en la modificación de la cuenta. */
+const EMAIL_SCHEMA = { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH } as const;
 
 interface RegisterBody {
   firstName: string;
@@ -45,7 +47,7 @@ const registerSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
-      email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH },
+      email: EMAIL_SCHEMA,
       password: { type: "string", minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_LENGTH },
     },
   },
@@ -71,7 +73,7 @@ const updateProfileSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
-      email: { type: "string" },
+      email: EMAIL_SCHEMA,
     },
   },
 } as const;
