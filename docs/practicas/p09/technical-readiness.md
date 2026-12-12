@@ -5,8 +5,8 @@
 - Código separado en `chat`, `masking` y `persistence`, con tests y contratos documentados.
 - `.gitignore` excluye claves, `.env` y bases locales. No encontramos archivos con esos nombres en el repositorio ni en su historial, pero aún debemos revisar el contenido para buscar secretos.
 - Las dependencias se instalan correctamente, aunque aparecen **2 vulnerabilidades críticas y 1 moderada**. Debemos comprobar cómo afectan al proyecto y resolverlas.
-- Las dependencias directas usan MIT, salvo TypeScript (Apache-2.0), según el [lockfile](../../package-lock.json). Falta revisar las licencias y atribuciones de las dependencias indirectas, WASM, imágenes y `skills/`.
-- La [CI](../../.github/workflows/verify.yml) comprueba tipos, tests y compilación en Node 20/24 para PRs a `develop`; no publica versiones.
+- Las dependencias directas usan MIT, salvo TypeScript (Apache-2.0), según el [lockfile](../../../package-lock.json). Falta revisar las licencias y atribuciones de las dependencias indirectas, WASM, imágenes y `skills/`.
+- La [CI](../../../.github/workflows/verify.yml) comprueba tipos, tests y compilación en Node 20/24 para PRs a `develop`; no publica versiones.
 
 ## Configuración y automatización
 

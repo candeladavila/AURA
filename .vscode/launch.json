@@ -2,10 +2,19 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Ejecutar AURA",
+      "name": "Ejecutar AURA (VS Code 1.106+)",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/dist/extension-variants/modern"],
+      "preLaunchTask": "npm: build:variants",
+      "outFiles": ["${workspaceFolder}/out/**/*.js"]
+    },
+    {
+      "name": "Ejecutar AURA (compatibilidad 1.95-1.105)",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/dist/extension-variants/legacy"],
+      "preLaunchTask": "npm: build:variants",
       "outFiles": ["${workspaceFolder}/out/**/*.js"]
     }
   ]

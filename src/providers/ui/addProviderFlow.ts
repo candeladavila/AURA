@@ -1,4 +1,5 @@
 import type { QuickPickItem } from "vscode";
+import { apiBillingNotices } from "../apiBillingNotices";
 import type { CatalogEntry, ProvidersService } from "../providersService";
 import { askApiKey, back, cancelled, checkAndSave, pickModels, prompt, reportingErrors, type ProviderFlowUi } from "./providerSteps";
 
@@ -82,7 +83,10 @@ function pickProvider(ui: ProviderFlowUi, available: CatalogEntry[], previous: C
   pick.step = 1;
   pick.totalSteps = totalSteps;
   pick.placeholder = "Elige un proveedor";
-  pick.items = available.map((provider) => ({ label: provider.name, provider }));
+  pick.items = available.map((provider) => {
+    const detail = apiBillingNotices.get(provider.id);
+    return { label: provider.name, provider, ...(detail === undefined ? {} : { detail }) };
+  });
   pick.activeItems = pick.items.filter((item) => item.provider.id === previous?.id);
   return prompt(pick, ui.backButton, () => (pick.selectedItems[0] ?? pick.activeItems[0])?.provider);
 }
