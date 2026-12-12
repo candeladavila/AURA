@@ -10,13 +10,13 @@ export interface HistoryItem {
   icon: string;
   tooltip: string;
   accessibilityLabel: string;
-  contextValue: "historyEntry" | "historyEntryWithoutChat";
+  contextValue: "historyEntry";
 }
 
-/** Lo que la fila necesita fuera de la entrada: el nombre del proveedor y el título enmascarado del chat, si existe. */
+/** Lo que la fila necesita fuera de la entrada: el nombre del proveedor y el título enmascarado del chat. */
 export interface HistoryItemContext {
   providerName: string;
-  chatTitle: string | undefined;
+  chatTitle: string;
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -49,10 +49,9 @@ export function toHistoryItem(entry: RequestHistoryEntry, { providerName, chatTi
   const when = sentAtText(entry.sentAt);
   const sensitive = entry.detections.reduce((sum, { count }) => sum + count, 0);
   const summary = [providerName, entry.pair.model, tokensText(entry.tokens.total), sensitiveText(sensitive)];
-  if (chatTitle === undefined) summary.push("chat eliminado");
 
   const tooltip = [
-    chatTitle === undefined ? "Este chat se eliminó junto con sus datos sensibles guardados." : `Chat: ${chatTitle}`,
+    `Chat: ${chatTitle}`,
     tokensDetail(entry.tokens),
     ...(sensitive === 0
       ? ["Sin datos sensibles"]
@@ -68,6 +67,6 @@ export function toHistoryItem(entry: RequestHistoryEntry, { providerName, chatTi
     icon: sensitive === 0 ? "circle-outline" : "shield",
     tooltip: tooltip.join("\n"),
     accessibilityLabel: [when, ...summary].join(", "),
-    contextValue: chatTitle === undefined ? "historyEntryWithoutChat" : "historyEntry",
+    contextValue: "historyEntry",
   };
 }

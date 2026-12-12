@@ -139,14 +139,12 @@ describe("vista del historial (HU11-T03)", () => {
     expect((await items())[0]!.description).toBe("openai · gpt-4.1-mini · 25 tokens · 1 dato sensible");
   });
 
-  it("si el chat de una petición ya no existe, lo marca como eliminado", async () => {
+  it("omite una petición cuyo chat se borró entre la lectura del historial y la de los chats", async () => {
     const { items } = setup({
       chats: { listChats: () => [{ id: "chat-1", title: "Revisar el despliegue" }], clearMapping: vi.fn() },
     });
 
-    const rows = await items();
-    expect(rows[1]!.contextValue).toBe("historyEntryWithoutChat");
-    expect(rows[0]!.contextValue).toBe("historyEntry");
+    expect((await items()).map((row) => row.id)).toEqual(["envio-3", "envio-1"]);
   });
 
   it("Actualizar vuelve a leer el historial", async () => {
@@ -202,11 +200,10 @@ describe("acción de borrar los datos sensibles guardados desde la vista (HU11-T
     expect(host.ui.showInformationMessage).toHaveBeenCalledWith("Se han borrado los datos sensibles guardados de este chat.");
   });
 
-  it("sin una fila, o con la de un chat eliminado, no hace nada", async () => {
+  it("sin una fila, no hace nada", async () => {
     const { commands, host, deps } = setup();
 
     await commands.get("aura.history.clearSensitiveData")!();
-    await commands.get("aura.history.clearSensitiveData")!({ id: "envio-9", chatId: "chat-9", contextValue: "historyEntryWithoutChat" });
 
     expect(host.ui.showWarningMessage).not.toHaveBeenCalled();
     expect(deps.chats.clearMapping).not.toHaveBeenCalled();

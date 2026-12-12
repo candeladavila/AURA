@@ -72,13 +72,4 @@ describe("fila del historial (HU11-T03)", () => {
     expect(item.description).toBe("Groq · openai/gpt-oss-20b · 25 tokens · 2 datos sensibles");
     expect(item.tooltip.split("\n")).toContain("Elegido por el modo Auto (nivel 1)");
   });
-
-  it("si el chat ya no existe, lo indica y no ofrece borrar sus datos sensibles guardados", () => {
-    const item = toHistoryItem(entry, { providerName: "OpenAI", chatTitle: undefined });
-
-    expect(item.contextValue).toBe("historyEntryWithoutChat");
-    expect(item.description).toBe("OpenAI · gpt-4.1-mini · 25 tokens · 2 datos sensibles · chat eliminado");
-    expect(item.tooltip.split("\n")[0]).toBe("Este chat se eliminó junto con sus datos sensibles guardados.");
-    expect(item.accessibilityLabel).toMatch(/, chat eliminado$/);
-  });
 });
