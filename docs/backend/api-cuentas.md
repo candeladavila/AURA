@@ -127,6 +127,7 @@ Cambia la contraseña del usuario de la sesión (HU08-T06 y T07). Exige la contr
 - La contraseña nueva se guarda como hash argon2id. Puede ser igual que la actual: la política no lo comprueba.
 - En la misma transacción se cierran las demás sesiones abiertas del usuario (sin `revoked_at` y sin caducar): se rellena su `revoked_at` con la hora del cambio. Las que ya estaban cerradas conservan su fecha de cierre, y la sesión de la petición sigue activa. Si algo falla, no cambia ni la contraseña ni las sesiones.
 - Al guardar se actualiza `users.updated_at`.
+- La contraseña solo se sustituye si su hash sigue siendo el que se verificó. Si llegan a la vez dos cambios del mismo usuario, solo se aplica el primero. El segundo responde `401` si el primero cerró su sesión, o `403` si su sesión sigue abierta, porque su contraseña actual ya no lo es.
 - Después del cambio, `POST /auth/login` acepta la contraseña nueva y responde `401` con la anterior.
 - La contraseña actual incorrecta responde `403`, no `401`: el `401` significa que la sesión no vale, y la extensión no debe cerrar la sesión por un error al escribir la contraseña.
 
