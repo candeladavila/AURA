@@ -171,11 +171,13 @@ RF-15 se modela como un registro local de metadatos en SQLite (RNF-07, [ADR-003]
 | `tokens` | Tokens de entrada, salida y total comunicados por el proveedor. Cada campo admite `null` si falta el dato. Cero representa un valor confirmado. |
 | `detections` | Tipos y recuentos positivos, agrupados a partir de las detecciones del enmascarador. Una lista vacía indica que no hubo detecciones. |
 
-El registro contiene únicamente los campos anteriores y los identificadores de envío y chat. La cuenta se usa como ámbito del almacén y no se devuelve a la vista. El contrato carece de campos para prompts, respuestas, marcadores, mapeos o valores originales de secretos (RNF-01). Los identificadores y tipos proceden de los componentes internos y del catálogo.
+El registro contiene únicamente los campos anteriores y los identificadores de envío y chat. Comparte el ámbito local de los chats de la extensión y se puede usar con o sin sesión. El contrato carece de campos para prompts, respuestas, marcadores, mapeos o valores originales de secretos (RNF-01). Los identificadores y tipos proceden de los componentes internos y del catálogo.
 
-- `save(accountId, entry)` escribe en el ámbito de la cuenta activa. El llamador obtiene ese ámbito de la sesión, antes del envío. HU11-T02 conecta esta escritura al flujo y conserva la entrega de la respuesta si el registro falla.
-- `list(accountId, filter?)` devuelve las entradas de la cuenta de más reciente a más antigua, con el identificador ascendente como desempate estable. Proveedor y modelo se comparan por identificador exacto. Los filtros se combinan con AND y los omitidos no restringen la lectura. `hasDetections: false` selecciona solo entradas sin detecciones. Esta es la lectura que consumen HU11-T03 y HU11-T04.
-- `deleteAll(accountId)` borra todas las entradas de esa cuenta. Es idempotente y rechaza la operación si falla el borrado persistente. HU06-T05 coordina esta llamada con el borrado de chats y mapeos y gestiona las escrituras en curso durante la baja. El borrado inmediato del mapeo por chat sigue bajo el contrato de HU03 y el ADR-005.
+- `save(entry)` guarda la entrada en el almacén local. HU11-T02 conecta esta escritura al flujo y conserva la entrega de la respuesta si el registro falla.
+- `list(filter?)` devuelve las entradas de más reciente a más antigua, con el identificador ascendente como desempate estable. Proveedor y modelo se comparan por identificador exacto. Los filtros se combinan con AND y los omitidos no restringen la lectura. `hasDetections: false` selecciona solo entradas sin detecciones. Esta es la lectura que consumen HU11-T03 y HU11-T04.
+- `deleteAll()` borra todas las entradas del almacén local, incluidas las creadas sin sesión. Es idempotente y rechaza la operación si falla el borrado persistente. HU06-T05 coordina esta llamada con el borrado de chats y mapeos y gestiona las escrituras en curso durante la baja.
+
+Al borrar un chat, sus entradas del historial se eliminan en cascada mediante la relación por `chatId`. Tras volver a consultar el almacén, la vista deja de mostrar esas entradas y su acción de borrado del mapeo. Para borrar de inmediato solo el mapeo de un chat, la vista llama a `ChatHistory.clearMapping(chatId)` (ADR-005). En ese caso se conservan el chat y sus entradas con el resumen de detecciones.
 
 HU11-T01 fija el contrato. La adaptación de SQLite y el registro en el flujo de envío corresponden a HU11-T02.
 

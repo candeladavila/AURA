@@ -29,12 +29,12 @@ export interface RequestHistoryFilter {
   readonly hasDetections?: boolean;
 }
 
-/** Almacén local de peticiones, limitado a la cuenta indicada por el llamador. */
+/** Almacén local de peticiones de la extensión, disponible también sin sesión. */
 export interface RequestHistoryStore {
-  /** Inserta o reemplaza la entrada con el mismo identificador dentro de la cuenta. */
-  save(accountId: string, entry: RequestHistoryEntry): Promise<void>;
+  /** Inserta o reemplaza la entrada con el mismo identificador. */
+  save(entry: RequestHistoryEntry): Promise<void>;
   /** Combina filtros con AND y ordena por fecha descendente y, en empate, identificador ascendente. */
-  list(accountId: string, filter?: RequestHistoryFilter): Promise<readonly RequestHistoryEntry[]>;
-  /** Elimina de forma persistente todas las entradas de la cuenta. Repetirlo es seguro. */
-  deleteAll(accountId: string): Promise<void>;
+  list(filter?: RequestHistoryFilter): Promise<readonly RequestHistoryEntry[]>;
+  /** Elimina de forma persistente todas las entradas del almacén local. Repetirlo es seguro. */
+  deleteAll(): Promise<void>;
 }
