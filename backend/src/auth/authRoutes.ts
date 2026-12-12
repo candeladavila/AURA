@@ -156,14 +156,14 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       config: { invalidMessage: "Los datos de la baja no son válidos." },
     },
     async (request, reply) => {
-    const { userId } = request.session!;
-    const passwordHash = await findPasswordHashById(pool, userId);
-    // 403 y no 401: la sesión sigue valiendo aunque la contraseña actual no sea correcta.
-    if (!passwordHash || !(await verifyPassword(passwordHash, request.body.currentPassword))) {
-      return reply.code(403).send({ message: "La contraseña actual no es correcta." });
-    }
-    await deleteUser(pool, userId);
-    return reply.code(204).send();
+      const { userId } = request.session!;
+      const passwordHash = await findPasswordHashById(pool, userId);
+      // 403 y no 401: la sesión sigue valiendo aunque la contraseña actual no sea correcta.
+      if (!passwordHash || !(await verifyPassword(passwordHash, request.body.currentPassword))) {
+        return reply.code(403).send({ message: "La contraseña actual no es correcta." });
+      }
+      await deleteUser(pool, userId);
+      return reply.code(204).send();
     },
   );
 
