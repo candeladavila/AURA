@@ -6,7 +6,7 @@ export interface HttpResponse {
 
 /** Envía una petición al backend. Se inyecta para poder probar el cliente sin red. */
 export type Transport = (request: {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "DELETE";
   url: URL;
   headers: Record<string, string>;
   body?: string;
@@ -78,8 +78,13 @@ export class AccountClient {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
 
+  /** Solicita la baja de la cuenta de la sesión (HU06). */
+  async deleteAccount(token: string): Promise<void> {
+    await this.send<undefined>("DELETE", "/auth/me", { authorization: `Bearer ${token}` });
+  }
+
   private async send<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "DELETE",
     path: string,
     headers: Record<string, string>,
     body?: unknown,
