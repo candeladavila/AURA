@@ -1,17 +1,25 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatHistory } from "../chat/chatHistory";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import { ChatStore } from "../persistence/chatStore";
 import type { RequestHistoryEntry } from "../persistence/requestHistory";
+import type { HistoryFilterFlowDeps } from "./historyFilterFlow";
 import type { HistoryItem } from "./historyItem";
 import { registerHistoryView, type HistoryViewDeps, type HistoryViewHost } from "./historyView";
 
 beforeAll(() => {
   process.env.TZ = "UTC";
 });
+
+// La lista de filtros se prueba aparte (historyFilterFlow.test.ts): aquí solo interesa lo que aplica.
+const filterFlow = vi.hoisted(() => ({ calls: [] as HistoryFilterFlowDeps[] }));
+vi.mock("./historyFilterFlow", () => ({
+  runHistoryFilter: vi.fn(async (deps: HistoryFilterFlowDeps) => { filterFlow.calls.push(deps); }),
+}));
+beforeEach(() => { filterFlow.calls.length = 0; });
 
 // Token inventado con el formato de GitHub: no pertenece a ninguna cuenta real.
 const INVENTED_TOKEN = "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8";
@@ -39,10 +47,11 @@ function setup(deps: Partial<HistoryViewDeps> = {}) {
   let treeDataProvider: TreeDataProvider | undefined;
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const context = new Map<string, boolean>();
+  const treeView: { message?: string; dispose(): void } = { dispose: () => undefined };
   const host: HistoryViewHost = {
     createTreeView: vi.fn((_viewId: string, options: { treeDataProvider: unknown }) => {
       treeDataProvider = options.treeDataProvider as TreeDataProvider;
-      return { dispose: () => undefined };
+      return treeView;
     }),
     registerCommand: (command, callback) => {
       commands.set(command, callback);
@@ -52,6 +61,8 @@ function setup(deps: Partial<HistoryViewDeps> = {}) {
     withViewProgress: vi.fn((task) => task()),
     toTreeItem: (item) => item,
     ui: {
+      createQuickPick: vi.fn() as never,
+      backButton: { iconPath: { id: "arrow-left" } as never, tooltip: "Atrás" },
       showWarningMessage: vi.fn(async () => undefined),
       showInformationMessage: vi.fn(async () => undefined),
       showErrorMessage: vi.fn(async () => undefined),
@@ -74,7 +85,7 @@ function setup(deps: Partial<HistoryViewDeps> = {}) {
     expect(treeDataProvider, "la vista no se ha registrado").toBeDefined();
     return treeDataProvider!.getChildren();
   };
-  return { host, deps: fullDeps, commands, context, disposables, items, tree: () => treeDataProvider! };
+  return { host, deps: fullDeps, commands, context, disposables, items, tree: () => treeDataProvider!, treeView };
 }
 
 describe("vista del historial (HU11-T03)", () => {
@@ -169,6 +180,77 @@ describe("vista del historial (HU11-T03)", () => {
   });
 });
 
+/** Ejecuta un comando de la vista, comprobando antes que está registrado. */
+function run(commands: Map<string, (...args: unknown[]) => unknown>, command: string): unknown {
+  expect(commands.has(command), `falta el comando ${command}`).toBe(true);
+  return commands.get(command)!();
+}
+
+describe("filtros de la vista del historial (HU11-T04)", () => {
+  /** Abre la lista de filtros y aplica el filtro como si el usuario lo eligiera. */
+  async function applyFilter(commands: Map<string, (...args: unknown[]) => unknown>, filter: Parameters<HistoryFilterFlowDeps["apply"]>[0]) {
+    await run(commands, "aura.history.filter");
+    filterFlow.calls.at(-1)!.apply(filter);
+  }
+
+  it("las opciones de la lista de filtros salen de todo el historial, con el nombre del catálogo", async () => {
+    const readHistory = vi.fn(async () => [newest, middle, oldest]);
+    const { commands } = setup({ readHistory });
+
+    await run(commands, "aura.history.filter");
+    const options = await filterFlow.calls[0]!.options();
+
+    expect(readHistory).toHaveBeenLastCalledWith();
+    expect(options.providers).toEqual([{ id: "openai", name: "OpenAI" }]);
+    expect(filterFlow.calls[0]!.current()).toEqual({});
+  });
+
+  it("al aplicar un filtro, vuelve a leer el historial con él y muestra los filtros activos", async () => {
+    const readHistory = vi.fn(async () => [newest]);
+    const { commands, items, tree, context, treeView } = setup({ readHistory });
+    const changed = vi.fn();
+    tree().onDidChangeTreeData(changed);
+
+    await applyFilter(commands, { providerId: "openai", hasDetections: true });
+    const rows = await items();
+
+    expect(changed).toHaveBeenCalledOnce();
+    expect(readHistory).toHaveBeenLastCalledWith({ providerId: "openai", hasDetections: true });
+    expect(rows.map((row) => row.id)).toEqual(["envio-3"]);
+    expect(treeView.message).toBe("Filtrado por: proveedor OpenAI · con datos sensibles");
+    expect(filterFlow.calls[0]!.current()).toEqual({ providerId: "openai", hasDetections: true });
+    expect(context.get("aura.history.filtered")).toBe(true);
+    expect(context.get("aura.history.noMatches")).toBe(false);
+    expect(context.get("aura.history.empty")).toBe(false);
+  });
+
+  it("si ninguna petición cumple los filtros, activa el estado sin resultados y no el vacío", async () => {
+    const { commands, items, context } = setup({ readHistory: async () => [] });
+
+    await applyFilter(commands, { model: "gpt-4.1" });
+
+    await expect(items()).resolves.toEqual([]);
+    expect(context.get("aura.history.noMatches")).toBe(true);
+    expect(context.get("aura.history.empty")).toBe(false);
+  });
+
+  it("Quitar filtros vuelve a leer todo el historial y quita el texto de filtros activos", async () => {
+    const readHistory = vi.fn(async () => [newest, middle, oldest]);
+    const { commands, items, context, treeView } = setup({ readHistory });
+    await applyFilter(commands, { hasDetections: false });
+    await items();
+
+    await run(commands, "aura.history.clearFilters");
+    const rows = await items();
+
+    expect(readHistory).toHaveBeenLastCalledWith();
+    expect(rows).toHaveLength(3);
+    expect(treeView.message).toBeUndefined();
+    expect(context.get("aura.history.filtered")).toBe(false);
+    expect(context.get("aura.history.noMatches")).toBe(false);
+  });
+});
+
 describe("el título del chat se muestra enmascarado (HU11-T03, RNF-01)", () => {
   let directory: string | undefined;
 
@@ -192,6 +274,26 @@ describe("el título del chat se muestra enmascarado (HU11-T03, RNF-01)", () => 
 
     expect(row!.tooltip.split("\n")[0]).toMatch(/^Chat: Configura el CI con \S+$/);
     for (const text of [row!.label, row!.description, row!.tooltip, row!.accessibilityLabel]) {
+      expect(text).not.toContain(INVENTED_TOKEN);
+      expect(text).not.toContain(INVENTED_TOKEN.slice(4));
+    }
+  });
+  it("con filtros activos, el secreto tampoco aparece en la fila ni en el texto de filtros activos (HU11-T04)", async () => {
+    directory = await mkdtemp(join(tmpdir(), "aura-historial-"));
+    const store = await ChatStore.open(join(directory, "aura.sqlite"));
+    const history = new ChatHistory(store, {} as SecretMapStore);
+    const chat = await history.createChat(`Configura el CI con ${INVENTED_TOKEN}`);
+
+    const { items, commands, treeView } = setup({
+      readHistory: async () => [{ ...newest, chatId: chat.id }],
+      chats: { listChats: () => history.listChats(), clearMapping: vi.fn() },
+    });
+    await run(commands, "aura.history.filter");
+    filterFlow.calls[0]!.apply({ providerId: "openai", model: "gpt-4.1-mini", hasDetections: true });
+    const [row] = await items();
+    await history.close();
+
+    for (const text of [row!.label, row!.description, row!.tooltip, row!.accessibilityLabel, treeView.message!]) {
       expect(text).not.toContain(INVENTED_TOKEN);
       expect(text).not.toContain(INVENTED_TOKEN.slice(4));
     }
