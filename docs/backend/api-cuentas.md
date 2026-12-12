@@ -173,15 +173,15 @@ Da de baja la cuenta del usuario de la sesión. Lleva la cabecera `Authorization
 - La baja es atómica: si algo falla, no se borra nada (T03). Hasta entonces se borran primero las sesiones y después el usuario, en dos sentencias.
 - Después de la baja, `POST /auth/login` con esas credenciales responde `401` igual que con un correo que no existe, y cualquier token anterior recibe `401` (T04).
 - En `400`, `401` y `403` no se borra nada. Como en el cambio de contraseña, el `403` no es `401`: la sesión sigue valiendo y la extensión no la cierra por un error al escribir la contraseña.
-- Con cuerpo, `requireSession` pasa de `preHandler` a `onRequest` (T02), por el motivo que se explica en [Operaciones que exigen sesión activa](#operaciones-que-exigen-sesión-activa).
+- Primero se comprueba la sesión (`401`), después se valida el cuerpo (`400`) y, al final, la contraseña actual (`403`). `requireSession` se registra en `onRequest` por el motivo que se explica en [Operaciones que exigen sesión activa](#operaciones-que-exigen-sesión-activa) (T02).
 
-En la extensión, el comando **AURA: Eliminar cuenta** pide confirmación en un diálogo modal antes de llamar a la API. Si se cancela, no hace nada. Si la baja termina, lo comunica, y si falla, muestra el mensaje del backend o uno genérico (T01). T02 añade la petición de la contraseña actual, T04 borra la sesión guardada en el equipo y T05 borra los chats, los mapeos de secretos y el historial locales.
+En la extensión, el comando **AURA: Eliminar cuenta** pide confirmación en un diálogo modal (T01) y después la contraseña actual, en un campo que la oculta (T02). Si se cancela cualquiera de los dos pasos, no hace nada. Si la baja termina, lo comunica, y si falla, muestra el mensaje del backend o uno genérico; con la contraseña incorrecta, «La contraseña actual no es correcta.» (T01 y T02). T04 borra la sesión guardada en el equipo y T05 borra los chats, los mapeos de secretos y el historial locales.
 
 ### Operaciones que exigen sesión activa
 
 `/auth/logout`, `/auth/me` (`GET`, `PATCH` y `DELETE`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. La baja de la cuenta (HU06) también lo usa.
 
-En las operaciones con cuerpo (`PATCH /auth/me`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
+En las operaciones con cuerpo (`PATCH` y `DELETE /auth/me`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
 ### Errores comunes
 
