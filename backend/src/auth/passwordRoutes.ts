@@ -1,5 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { findPasswordHashById, inTransaction, revokeOtherSessions, updatePasswordHash, type Database } from "../users/usersRepository";
+import {
+  findPasswordHashById,
+  inTransaction,
+  isSessionActive,
+  replacePasswordHash,
+  revokeOtherSessions,
+  type Database,
+} from "../users/usersRepository";
 import { hashPassword, verifyPassword } from "./passwords";
 import { MAX_PASSWORD_LENGTH, newPasswordSchema } from "./passwordPolicy";
 import { requireSession } from "./requireSession";
@@ -40,11 +47,20 @@ export function registerPasswordRoutes(app: FastifyInstance, { pool, now }: { po
       }
       const changedAt = now();
       const passwordHash = await hashPassword(request.body.newPassword);
-      // La contraseña y las sesiones cambian juntas o no cambia ninguna.
-      await inTransaction(pool, async (client) => {
-        await updatePasswordHash(client, userId, passwordHash, changedAt);
+      // La contraseña y las sesiones cambian juntas o no cambia ninguna. La contraseña solo se sustituye si
+      // sigue siendo la verificada: si otro cambio simultáneo se adelantó, este no se aplica.
+      const outcome = await inTransaction(pool, async (client) => {
+        if (!(await replacePasswordHash(client, userId, currentHash, passwordHash, changedAt))) {
+          // Si el otro cambio cerró esta sesión, la sesión ya no vale; si no, la contraseña actual ya no lo es.
+          return (await isSessionActive(client, sessionId, changedAt)) ? "stale-password" : "closed-session";
+        }
         await revokeOtherSessions(client, userId, sessionId, changedAt);
+        return "changed";
       });
+      if (outcome === "closed-session") return reply.code(401).send({ message: "La sesión no es válida." });
+      if (outcome === "stale-password") {
+        return reply.code(403).send({ message: "La contraseña actual no es correcta." });
+      }
       return reply.code(204).send();
     },
   );

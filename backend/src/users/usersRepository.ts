@@ -169,3 +169,31 @@ export async function findPasswordHashById(db: Queryable, userId: string): Promi
   const { rows } = await db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [userId]);
   return rows[0]?.password_hash;
 }
+
+/**
+ * Sustituye el hash solo si sigue siendo `expectedHash`, el que se verificó. PostgreSQL bloquea la fila al
+ * actualizarla y vuelve a evaluar la condición, así que de dos cambios simultáneos solo prospera uno.
+ * Devuelve false si el hash ya había cambiado.
+ */
+export async function replacePasswordHash(
+  db: Queryable,
+  userId: string,
+  expectedHash: string,
+  passwordHash: string,
+  now: Date,
+): Promise<boolean> {
+  const { rows } = await db.query<{ id: string }>(
+    "UPDATE users SET password_hash = $3, updated_at = $4 WHERE id = $1 AND password_hash = $2 RETURNING id",
+    [userId, expectedHash, passwordHash, now],
+  );
+  return rows.length > 0;
+}
+
+/** Si la sesión sigue abierta (sin cerrar y sin caducar) en el instante `now`. */
+export async function isSessionActive(db: Queryable, sessionId: string, now: Date): Promise<boolean> {
+  const { rows } = await db.query<{ id: string }>(
+    "SELECT id FROM sessions WHERE id = $1 AND revoked_at IS NULL AND expires_at > $2",
+    [sessionId, now],
+  );
+  return rows.length > 0;
+}
