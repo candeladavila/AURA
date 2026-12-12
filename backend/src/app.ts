@@ -1,10 +1,11 @@
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOptions } from "fastify";
 import { registerAuthRoutes } from "./auth/authRoutes";
-import type { Queryable } from "./users/usersRepository";
+import { registerPasswordRoutes } from "./auth/passwordRoutes";
+import type { Database } from "./users/usersRepository";
 
 export interface AppOptions {
   /** Conexión a la base de datos de usuarios. */
-  pool: Queryable;
+  pool: Database;
   /** Reloj inyectable para las pruebas de caducidad. */
   now?: () => Date;
   /** Destino de los logs. Sin él, la API no registra nada. */
@@ -71,6 +72,7 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ message: "La ruta no existe." }));
 
   registerAuthRoutes(app, { pool, now });
+  registerPasswordRoutes(app, { pool, now });
 
   return app;
 }
