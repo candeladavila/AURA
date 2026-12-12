@@ -121,6 +121,24 @@ describe("validación del formato y la unicidad del correo (HU08-T05)", () => {
     expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos.", field: "email" });
     expect((await me()).json()).toEqual(ORIGINAL);
   });
+
+  it.each([
+    ["con las mismas mayúsculas", { email: "grace@example.com" }],
+    ["con otras mayúsculas", { email: "Grace@Example.COM" }],
+    ["junto con un nombre válido", { firstName: "Augusta", email: "grace@example.com" }],
+  ])("rechaza el correo de otra cuenta %s sin cambiar nada", async (_case, payload) => {
+    await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { firstName: "Grace", lastName: "Hopper", email: "grace@example.com", password: PASSWORD },
+    });
+
+    const response = await patchMe(payload);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ message: "Ya existe una cuenta con ese correo." });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
 });
 
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
