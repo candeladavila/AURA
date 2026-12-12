@@ -27,8 +27,14 @@ const compare = (a: string, b: string) => a.localeCompare(b, "es");
 
 /** Texto de los filtros activos, encima de las filas. Sin filtros activos, no hay texto. */
 export function describeFilter(
-  _filter: RequestHistoryFilter,
-  _catalog: readonly { id: string; name: string }[],
+  filter: RequestHistoryFilter,
+  catalog: readonly { id: string; name: string }[],
 ): string | undefined {
-  return undefined;
+  const parts: string[] = [];
+  if (filter.providerId !== undefined) {
+    parts.push(`proveedor ${catalog.find(({ id }) => id === filter.providerId)?.name ?? filter.providerId}`);
+  }
+  if (filter.model !== undefined) parts.push(`modelo ${filter.model}`);
+  if (filter.hasDetections !== undefined) parts.push(filter.hasDetections ? "con datos sensibles" : "sin datos sensibles");
+  return parts.length === 0 ? undefined : `Filtrado por: ${parts.join(" · ")}`;
 }
