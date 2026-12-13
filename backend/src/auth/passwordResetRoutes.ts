@@ -62,20 +62,23 @@ export function registerPasswordResetRoutes(
     "/auth/password-reset/request",
     { schema: resetRequestSchema, config: { invalidMessage: INVALID_DATA } },
     async (request, reply) => {
-      // La respuesta es la misma esté o no registrado el correo: no revela qué cuentas existen.
+      // La respuesta es la misma esté o no registrado el correo: no revela qué cuentas existen. Solo se busca
+      // al usuario, que se hace en los dos casos; emitir el código y enviarlo ocurre después de responder, así
+      // que ni el tiempo de respuesta ni un fallo (aunque sea síncrono) delatan la cuenta.
       const user = await findUserByEmail(pool, request.body.email);
       if (user) {
-        const token = generateToken();
         const requestedAt = now();
-        const expiresAt = new Date(requestedAt.getTime() + CODE_MINUTES * 60_000);
-        await inTransaction(pool, async (client) => {
-          await cancelPasswordResetTokens(client, user.id, requestedAt);
-          await createPasswordResetToken(client, user.id, hashToken(token), expiresAt);
-        });
-        // Sin esperar al envío: ni el tiempo de respuesta ni un fallo del correo delatan la cuenta.
-        // El log solo recibe el tipo de error, nunca el mensaje, que podría llevar el correo o el código.
-        mailer
-          .sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt })
+        void Promise.resolve()
+          .then(async () => {
+            const token = generateToken();
+            const expiresAt = new Date(requestedAt.getTime() + CODE_MINUTES * 60_000);
+            await inTransaction(pool, async (client) => {
+              await cancelPasswordResetTokens(client, user.id, requestedAt);
+              await createPasswordResetToken(client, user.id, hashToken(token), expiresAt);
+            });
+            await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
+          })
+          // El log solo recibe el tipo de error, nunca el mensaje, que podría llevar el correo o el código.
           .catch((error: unknown) => request.log.error({ err: error }, "No se pudo enviar el correo de recuperación"));
       }
       return reply.code(202).send({ message: REQUESTED });
