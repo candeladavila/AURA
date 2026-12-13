@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountApiError } from "./accountClient";
-import { createAccount, deleteAccount, logIn, logOut, type AccountUi } from "./accountCommands";
+import { createAccount, deleteAccount, logIn, logOut, recoverPassword, type AccountUi } from "./accountCommands";
 import { LocalSessionNotForgottenError } from "./accountSession";
 import { pendingLocalDeletion } from "./localAccountData";
 
@@ -131,6 +131,75 @@ describe("AURA: Cerrar sesión sin sesión abierta (revisión de la #100)", () =
 
     expect(ui.info).toHaveBeenCalledWith("No hay ninguna sesión abierta.");
     expect(ui.info).not.toHaveBeenCalledWith("Has cerrado sesión.");
+  });
+});
+
+describe("AURA: Recuperar contraseña (HU13-T02)", () => {
+  const CODE = "codigo-inventado-de-prueba-000000000000000000";
+  const NEW_PASSWORD = "otra-contraseña-inventada";
+  let recovery: { requestPasswordReset: ReturnType<typeof vi.fn>; resetPassword: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    recovery = { requestPasswordReset: vi.fn(async () => undefined), resetPassword: vi.fn(async () => undefined) };
+  });
+
+  it("pide el correo, solicita el código y fija la contraseña nueva con campos ocultos (E-02)", async () => {
+    answers = ["ada@example.com", CODE, NEW_PASSWORD, NEW_PASSWORD];
+
+    await recoverPassword(recovery, ui);
+
+    expect(ui.input).toHaveBeenNthCalledWith(1, expect.objectContaining({ prompt: "Correo electrónico" }));
+    expect(recovery.requestPasswordReset).toHaveBeenCalledWith("ada@example.com");
+    expect(ui.input).toHaveBeenNthCalledWith(2, expect.objectContaining({ prompt: "Código recibido por correo", password: true }));
+    expect(ui.input).toHaveBeenNthCalledWith(3, expect.objectContaining({ prompt: "Contraseña nueva (entre 12 y 256 caracteres)", password: true }));
+    expect(ui.input).toHaveBeenNthCalledWith(4, expect.objectContaining({ prompt: "Repite la contraseña nueva", password: true }));
+    expect(recovery.resetPassword).toHaveBeenCalledWith(CODE, NEW_PASSWORD);
+    expect(ui.info).toHaveBeenLastCalledWith("Contraseña cambiada. Inicia sesión con la contraseña nueva.");
+    expect(ui.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["el correo", [undefined], false],
+    ["el código", ["ada@example.com", undefined], true],
+    ["la contraseña nueva", ["ada@example.com", CODE, undefined], true],
+    ["la repetición", ["ada@example.com", CODE, NEW_PASSWORD, undefined], true],
+  ])("si el usuario cancela %s, no envía nada más (E-03)", async (_step, steps, requested) => {
+    answers = steps as (string | undefined)[];
+
+    await recoverPassword(recovery, ui);
+
+    expect(recovery.requestPasswordReset).toHaveBeenCalledTimes(requested ? 1 : 0);
+    expect(recovery.resetPassword).not.toHaveBeenCalled();
+  });
+
+  it("si la repetición no coincide, avisa y no envía la confirmación (E-04)", async () => {
+    answers = ["ada@example.com", CODE, NEW_PASSWORD, "otra-distinta-inventada"];
+
+    await recoverPassword(recovery, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("Las contraseñas no coinciden.");
+    expect(recovery.resetPassword).not.toHaveBeenCalled();
+  });
+
+  it("si la solicitud falla, muestra el error y no pide el código (E-05)", async () => {
+    answers = ["ada@example.com", CODE, NEW_PASSWORD, NEW_PASSWORD];
+    recovery.requestPasswordReset.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await recoverPassword(recovery, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("No se pudo conectar con el servidor de cuentas.");
+    expect(ui.input).toHaveBeenCalledTimes(1);
+  });
+
+  it("muestra el mensaje fijo del backend y ningún mensaje incluye el código ni las contraseñas (E-05)", async () => {
+    answers = ["ada@example.com", CODE, NEW_PASSWORD, NEW_PASSWORD];
+    recovery.resetPassword.mockRejectedValueOnce(new AccountApiError(400, "El código no es válido o ha caducado."));
+
+    await recoverPassword(recovery, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("El código no es válido o ha caducado.");
+    const shown = JSON.stringify([...ui.info.mock.calls, ...ui.error.mock.calls, ...ui.input.mock.calls]);
+    for (const value of [CODE, NEW_PASSWORD]) expect(shown).not.toContain(value);
   });
 });
 

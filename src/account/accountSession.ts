@@ -1,7 +1,10 @@
 import type * as vscode from "vscode";
 import { AccountApiError, isDateText, type Account, type AccountClient, type NewAccount, type SessionToken } from "./accountClient";
 
-export type AccountApi = Pick<AccountClient, "register" | "login" | "logout" | "deleteAccount">;
+export type AccountApi = Pick<
+  AccountClient,
+  "register" | "login" | "logout" | "deleteAccount" | "requestPasswordReset" | "confirmPasswordReset"
+>;
 export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "delete">;
 
 const SESSION_KEY = "aura.session";
@@ -69,6 +72,20 @@ export class AccountSession {
     }
     await this.secrets.delete(SESSION_KEY);
     return true;
+  }
+
+  /** Pide un código de recuperación de la contraseña (HU13-T02). */
+  requestPasswordReset(email: string): Promise<void> {
+    return this.api.requestPasswordReset(email);
+  }
+
+  /**
+   * Fija la contraseña nueva con el código. El backend cierra todas las sesiones del usuario,
+   * así que la local se borra; si el backend rechaza el código, se conserva.
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await this.api.confirmPasswordReset(token, newPassword);
+    await this.secrets.delete(SESSION_KEY);
   }
 
   /**

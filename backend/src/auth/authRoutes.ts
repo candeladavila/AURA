@@ -22,7 +22,7 @@ import { generateToken, hashToken } from "./tokens";
 const SESSION_MINUTES = 60;
 /** Límites de longitud de los datos de la cuenta. Los de la contraseña están en la política. */
 const MAX_NAME_LENGTH = 100;
-const MAX_EMAIL_LENGTH = 254;
+export const MAX_EMAIL_LENGTH = 254;
 const NON_BLANK = "\\S";
 /** Nombre o apellidos: las mismas reglas en el registro y en la modificación de la cuenta. */
 const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH } as const;

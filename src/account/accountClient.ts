@@ -89,6 +89,16 @@ export class AccountClient {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
 
+  /** Pide un código de recuperación. La respuesta es la misma esté o no registrado el correo. */
+  async requestPasswordReset(email: string): Promise<void> {
+    await this.send<unknown>("POST", "/auth/password-reset/request", {}, { email });
+  }
+
+  /** Fija la contraseña nueva con el código recibido por correo. */
+  async confirmPasswordReset(token: string, newPassword: string): Promise<void> {
+    await this.send<undefined>("POST", "/auth/password-reset/confirm", {}, { token, newPassword });
+  }
+
   /** Guarda los datos cambiados de la cuenta y devuelve la cuenta guardada (HU08-T09). */
   async updateProfile(token: string, changes: AccountChanges): Promise<Account> {
     return expected(await this.send<Account>("PATCH", "/auth/me", { authorization: `Bearer ${token}` }, changes), isFullAccount);

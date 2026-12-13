@@ -180,6 +180,11 @@ const checks: Check[] = [
     assert.ok(commands.includes("aura.account.edit"), "falta el comando aura.account.edit");
   }],
 
+  ["la extensión registra el comando de recuperación de contraseña (HU13-T02)", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    assert.ok(commands.includes("aura.account.recoverPassword"), "falta el comando aura.account.recoverPassword");
+  }],
+
   ["los comandos de cuenta eligen el transporte que confía en los certificados del sistema (HU01-T03)", () => {
     // VS Code 1.95 (la versión mínima) no adapta fetch a los certificados del sistema; las versiones recientes sí.
     const expected = vscode.version === "1.95.0" ? "node:https" : "fetch";
