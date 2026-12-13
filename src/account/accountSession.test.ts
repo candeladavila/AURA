@@ -33,6 +33,7 @@ beforeEach(() => {
     register: vi.fn(),
     login: vi.fn(async () => ({ token: TOKEN, expiresAt: "2026-12-04T11:00:00.000Z" })),
     logout: vi.fn(async () => undefined),
+    deleteAccount: vi.fn(async () => undefined),
   };
   session = new AccountSession({ api: api as unknown as AccountApi, secrets, origin: ORIGIN, now: () => clock });
 });
@@ -83,6 +84,29 @@ describe("cerrar sesión (CP-07)", () => {
     await session.logout();
 
     expect(api.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe("solicitar la baja de la cuenta (HU06-T01)", () => {
+  it("la solicita al backend con el token de la sesión y devuelve true", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await expect(session.deleteAccount()).resolves.toBe(true);
+
+    expect(api.deleteAccount).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it("sin sesión vigente no llama al backend y devuelve false", async () => {
+    await expect(session.deleteAccount()).resolves.toBe(false);
+
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("si el backend rechaza la baja, propaga el error", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.deleteAccount.mockRejectedValueOnce(new AccountApiError(500, "El servidor de cuentas ha devuelto un error inesperado."));
+
+    await expect(session.deleteAccount()).rejects.toMatchObject({ status: 500 });
   });
 });
 

@@ -121,6 +121,15 @@ export async function revokeSession(db: Queryable, sessionId: string, now: Date)
   await db.query("UPDATE sessions SET revoked_at = $2 WHERE id = $1", [sessionId, now]);
 }
 
+/**
+ * Borra el usuario y sus sesiones (HU06). Primero las sesiones, porque su clave ajena impide borrar antes el usuario.
+ * Hacerlo en una transacción es parte de HU06-T03.
+ */
+export async function deleteUser(db: Queryable, userId: string): Promise<void> {
+  await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+  await db.query("DELETE FROM users WHERE id = $1", [userId]);
+}
+
 export async function findUserById(db: Queryable, id: string): Promise<User | undefined> {
   const { rows } = await db.query<UserRow>(
     "SELECT id, first_name, last_name, email FROM users WHERE id = $1",
