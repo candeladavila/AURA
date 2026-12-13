@@ -130,15 +130,9 @@ async function sendDataset(history: ChatHistory): Promise<Map<string, number>> {
 /** Doble de QuickPick que elige, al mostrarse, la siguiente etiqueta del guion o, sin guion, se cierra como con Esc. */
 class ScriptedQuickPick {
   title: string | undefined;
-  step: number | undefined;
-  totalSteps: number | undefined;
-  placeholder: string | undefined;
   buttons: readonly QuickInputButton[] = [];
-  ignoreFocusOut = false;
   items: readonly QuickPickItem[] = [];
   selectedItems: readonly QuickPickItem[] = [];
-  activeItems: readonly QuickPickItem[] = [];
-  canSelectMany = false;
   private accepted: (() => void)[] = [];
   private hidden: (() => void)[] = [];
   constructor(private readonly script: string[]) {}
@@ -341,8 +335,7 @@ describe("HU11-T06 · KPI 4: el historial no contiene ningún valor original (RN
     const displayed = (await history.getMessagesForDisplay(chat.id)).map(({ content }) => content).join("\n");
     expect(await history.listRequests()).toStrictEqual(entries);
 
-    const sqlite = (await readFile(join(directory, "aura.sqlite"))).toString("latin1");
-    const sqliteUtf8 = (await readFile(join(directory, "aura.sqlite"))).toString("utf8");
+    const sqlite = await readFile(join(directory, "aura.sqlite"));
     const diagnostics = logs.flatMap(({ mock }) => mock.calls).map((args) =>
       formatWithOptions({ depth: null, maxStringLength: null, maxArrayLength: null, showHidden: true }, ...args)).join("\n");
     const outputs: Record<string, string> = {
@@ -352,7 +345,7 @@ describe("HU11-T06 · KPI 4: el historial no contiene ningún valor original (RN
       "el texto de filtros activos": filterMessage,
       "los mensajes y diálogos": view.shown.join("\n"),
       "el chat tras borrar el mapeo": displayed,
-      "la base de datos SQLite": `${sqlite}\n${sqliteUtf8}`,
+      "la base de datos SQLite": `${sqlite.toString("latin1")}\n${sqlite.toString("utf8")}`,
       "los logs": diagnostics,
     };
     // Caso crítico del KPI 4: se comprueba cada valor etiquetado en cada salida.
