@@ -205,6 +205,20 @@ describe("filtros de la vista del historial (HU11-T04)", () => {
     expect(filterFlow.calls[0]!.current()).toEqual({});
   });
 
+  it("si no se puede leer el historial al abrir la lista de filtros, lo indica sin el texto del error y no la abre", async () => {
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined));
+    const { commands, host } = setup({ readHistory: async () => { throw new Error(`fallo con ${INVENTED_TOKEN}`); } });
+
+    await expect(run(commands, "aura.history.filter")).resolves.toBeUndefined();
+
+    expect(filterFlow.calls).toHaveLength(0);
+    expect(host.ui.showErrorMessage).toHaveBeenCalledExactlyOnceWith("No se pudo cargar el historial.");
+    for (const spy of logs) {
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
+  });
+
   it("al aplicar un filtro, vuelve a leer el historial con él y muestra los filtros activos", async () => {
     const readHistory = vi.fn(async () => [newest]);
     const { commands, items, tree, context, treeView } = setup({ readHistory });
