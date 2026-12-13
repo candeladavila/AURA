@@ -65,6 +65,19 @@ async function load() {
 }
 
 describe("página de la conversación", () => {
+  it("muestra junto a la petición el aviso de la pareja usada y mantiene el error y su reintento", async () => {
+    const view = await load();
+    view.receive({ type: "providerUsage", providerName: "Gemini", model: "modelo-prueba", notice: "gemini-limit" });
+    view.receive({ type: "error", message: "Error habitual" });
+
+    const notice = view.messages.querySelector(".usage-notice");
+    expect(notice?.textContent).toContain("Gemini · modelo-prueba");
+    expect(notice?.textContent).toContain("Google AI Studio");
+    expect(notice?.textContent).toContain("restante");
+    expect(view.error.textContent).toBe("Error habitual");
+    expect(view.retry.hidden).toBe(false);
+  });
+
   it("restringe los recursos con la CSP y el nonce, y conserva el título y el reintento", () => {
     const html = conversationHtml("nonce-de-prueba");
     expect(html).toContain("default-src 'none'; style-src 'nonce-nonce-de-prueba'; script-src 'nonce-nonce-de-prueba'");
