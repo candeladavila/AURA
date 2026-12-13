@@ -4,8 +4,6 @@ import { createServer, type AddressInfo, type Server } from "node:net";
 export interface ReceivedMail {
   from: string;
   to: string[];
-  /** Cabeceras en bruto, tal como llegan. */
-  headers: string;
   /** Cuerpo de texto ya decodificado (quoted-printable o base64). */
   text: string;
 }
@@ -60,7 +58,7 @@ export async function startFakeSmtpServer(options: { rejectRecipients?: boolean 
           inData = false;
           const split = raw.indexOf("\r\n\r\n");
           const headers = raw.slice(0, split);
-          mails.push({ ...current, headers, text: decodeBody(headers, raw.slice(split + 4)) });
+          mails.push({ ...current, text: decodeBody(headers, raw.slice(split + 4)) });
           current = { from: "", to: [] };
           socket.write("250 OK\r\n");
           continue;

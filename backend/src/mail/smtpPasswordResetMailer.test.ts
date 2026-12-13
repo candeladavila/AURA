@@ -21,12 +21,11 @@ afterEach(async () => {
   await smtp.close();
 });
 
-const mailerFor = (server: FakeSmtpServer) =>
-  createSmtpPasswordResetMailer({ host: "127.0.0.1", port: server.port, from: "no-reply@aura.localhost" });
+const mailerFor = (port: number) => createSmtpPasswordResetMailer({ host: "127.0.0.1", port, from: "no-reply@aura.localhost" });
 
 describe("envío del correo de recuperación por SMTP (HU13-T03)", () => {
   it("entrega el código al correo del usuario desde la dirección configurada", async () => {
-    await mailerFor(smtp).sendPasswordReset(MAIL);
+    await mailerFor(smtp.port).sendPasswordReset(MAIL);
 
     expect(smtp.mails).toHaveLength(1);
     expect(smtp.mails[0]?.from).toBe("no-reply@aura.localhost");
@@ -35,7 +34,7 @@ describe("envío del correo de recuperación por SMTP (HU13-T03)", () => {
   });
 
   it("saluda al usuario, indica la caducidad y pide ignorarlo si no pidió el cambio", async () => {
-    await mailerFor(smtp).sendPasswordReset(MAIL);
+    await mailerFor(smtp.port).sendPasswordReset(MAIL);
 
     const text = smtp.mails[0]?.text ?? "";
     expect(text).toContain("Hola, Ada:");
@@ -54,7 +53,7 @@ describe("fallo del envío (HU13-T03)", () => {
   it("rechaza sin incluir la dirección ni el código si el servidor no acepta el correo", async () => {
     const rejecting = await startFakeSmtpServer({ rejectRecipients: true });
     try {
-      const error = await mailerFor(rejecting).sendPasswordReset(MAIL).then(
+      const error = await mailerFor(rejecting.port).sendPasswordReset(MAIL).then(
         () => undefined,
         (reason: unknown) => reason,
       );
@@ -73,12 +72,10 @@ describe("fallo del envío (HU13-T03)", () => {
     await smtp.close();
     smtp = await startFakeSmtpServer();
 
-    const error = await createSmtpPasswordResetMailer({ host: "127.0.0.1", port, from: "no-reply@aura.localhost" })
-      .sendPasswordReset(MAIL)
-      .then(
-        () => undefined,
-        (reason: unknown) => reason,
-      );
+    const error = await mailerFor(port).sendPasswordReset(MAIL).then(
+      () => undefined,
+      (reason: unknown) => reason,
+    );
 
     expect((error as Error).name).toBe("PasswordResetMailError");
     expect((error as { code?: unknown }).code).toBe("ESOCKET");
