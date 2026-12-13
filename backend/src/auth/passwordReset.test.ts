@@ -180,6 +180,24 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     await vi.waitFor(() => expect(mails).toHaveLength(2));
   });
 
+  it("si dos solicitudes simultáneas chocan, la que pierde no se registra como error (revisión de la #207)", async () => {
+    let logs = "";
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      mailer: recordingMailer,
+      logStream: new Writable({ write(chunk, _encoding, done) { logs += chunk.toString(); done(); } }),
+    });
+
+    await Promise.all([requestReset({ email: "ada@example.com" }), requestReset({ email: "ada@example.com" })]);
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    await settle();
+
+    expect(logs).not.toContain("No se pudo enviar el correo de recuperación");
+    expect(logs).not.toContain("23505");
+  });
+
   it("si el envío falla, responde 202 y el log solo registra el tipo de error (R-06)", async () => {
     let logs = "";
     let sentToken = "";
