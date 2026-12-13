@@ -168,7 +168,7 @@ En las operaciones con cuerpo (`PATCH /auth/me` y `PUT /auth/me/password`), `req
 
 ## Recuperación de contraseña
 
-Contrato de RF-04, acordado en HU13-T01. HU13-T02 implementa las rutas ([`passwordResetRoutes.ts`](../../backend/src/auth/passwordResetRoutes.ts)), la migración y el comando de la extensión, y HU13-T03, el envío del correo. Cómo se envía el correo lo decide el [ADR-013](../adr/013-envio-de-correo.md).
+Contrato de RF-04, acordado en HU13-T01. HU13-T02 implementa las rutas ([`passwordResetRoutes.ts`](../../backend/src/auth/passwordResetRoutes.ts)), la migración y el comando de la extensión, y HU13-T03, el envío del correo por SMTP ([`smtpPasswordResetMailer.ts`](../../backend/src/mail/smtpPasswordResetMailer.ts)). Cómo se envía el correo lo decide el [ADR-013](../adr/013-envio-de-correo.md).
 
 ### Flujo
 
@@ -268,6 +268,20 @@ export interface PasswordResetMailer {
 - El correo incluye el código, su caducidad y un aviso de que se ignore si el usuario no pidió el cambio. Nunca incluye la contraseña.
 - Una prueba de contrato en HU13-T02 fija estos campos. Si HU13-T03 necesita cambiarlos, se acuerda antes y se actualiza este apartado.
 
+### Envío por SMTP
+
+HU13-T03 implementa la interfaz por SMTP con `nodemailer` ([ADR-013](../adr/013-envio-de-correo.md)). El servidor se configura en `backend/.env`:
+
+| Variable | Valor |
+| :--- | :--- |
+| `SMTP_HOST` | Servidor SMTP. Sin ella no se crea el envío y las rutas de recuperación responden `404`. Solo admite `127.0.0.1`, `::1` o `localhost`: el envío va sin TLS y no puede salir del equipo. |
+| `SMTP_PORT` | Puerto SMTP, entero de 1 a 65535. Con Mailpit, `1025`. |
+| `MAIL_FROM` | Dirección del remitente, por ejemplo `no-reply@aura.localhost`. |
+
+- Con `SMTP_HOST` definida, el backend no arranca si `SMTP_PORT` o `MAIL_FROM` no son válidos o si el servidor no es local. El mensaje de error nunca repite el valor recibido.
+- El correo, en texto plano, saluda al usuario por su nombre y lleva el código, la fecha y hora en que caduca (en UTC) y el aviso de que lo ignore si no pidió el cambio.
+- Si el envío falla, la promesa se rechaza con un `PasswordResetMailError` de mensaje fijo, que solo conserva el código del transporte (por ejemplo, `ESOCKET`). La respuesta del servidor SMTP, que suele repetir la dirección, no se conserva. Así el log de la ruta solo registra `PasswordResetMailError` y ese código, sin el código de recuperación ni la dirección (RNF-02).
+
 ### Riesgos conocidos
 
 Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
@@ -283,7 +297,7 @@ Cada petición registra solo el método, el patrón de la ruta (nunca la URL rec
 
 Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
-1. Crea `backend/.env` a partir de `backend/.env.example` con tu propia contraseña local. Usa la misma en `POSTGRES_PASSWORD` y en `DATABASE_URL`.
+1. Crea `backend/.env` a partir de `backend/.env.example` con tu propia contraseña local. Usa la misma en `POSTGRES_PASSWORD` y en `DATABASE_URL`. Deja `SMTP_HOST`, `SMTP_PORT` y `MAIL_FROM` como vienen para enviar los correos de recuperación a Mailpit.
 2. Genera el certificado local. mkcert instala su autoridad en el sistema, así que el navegador y la extensión confiarán en él:
 
    ```bash
@@ -293,7 +307,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
    ```
 
    Los ficheros `.pem` no se versionan.
-3. Levanta la base de datos y el backend:
+3. Levanta la base de datos, Mailpit y el backend:
 
    ```bash
    docker compose -f backend/compose.yaml up -d
@@ -302,6 +316,8 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
    npm run build
    npm start
    ```
+
+4. Los correos de recuperación no salen del equipo: léelos en la web de Mailpit, en <http://127.0.0.1:8025>.
 
 > **En Windows**, no selecciones texto en la consola donde corre el backend. Con el modo de edición rápida activado, seleccionar texto congela el proceso en cuanto escribe una línea de log, y las peticiones se quedan esperando hasta que la extensión dice *«No se pudo conectar con el servidor de cuentas.»*. Pulsa `Esc` para quitar la selección, o desactiva *Modo de edición rápida* en las propiedades de la consola.
 
