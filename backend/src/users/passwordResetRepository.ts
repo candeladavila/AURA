@@ -32,3 +32,12 @@ export async function claimPasswordResetToken(db: Queryable, tokenHash: string, 
   );
   return rows[0]?.user_id;
 }
+
+/** Si el código existe, no se ha usado ni anulado y no ha caducado en `now`. Consulta barata, sin bloquear nada. */
+export async function isPasswordResetTokenValid(db: Queryable, tokenHash: string, now: Date): Promise<boolean> {
+  const { rows } = await db.query<{ id: string }>(
+    "SELECT id FROM password_reset_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2",
+    [tokenHash, now],
+  );
+  return rows.length > 0;
+}

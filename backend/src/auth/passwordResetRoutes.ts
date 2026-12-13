@@ -4,6 +4,7 @@ import {
   cancelPasswordResetTokens,
   claimPasswordResetToken,
   createPasswordResetToken,
+  isPasswordResetTokenValid,
 } from "../users/passwordResetRepository";
 import {
   findUserByEmail,
@@ -90,10 +91,15 @@ export function registerPasswordResetRoutes(
     { schema: resetConfirmSchema, config: { invalidMessage: INVALID_DATA } },
     async (request, reply) => {
       const changedAt = now();
+      const tokenHash = hashToken(request.body.token);
+      // Antes del hash argon2, que es caro: un código inventado o caducado no debe costar CPU.
+      if (!(await isPasswordResetTokenValid(pool, tokenHash, changedAt))) {
+        return reply.code(400).send({ message: INVALID_CODE });
+      }
       const passwordHash = await hashPassword(request.body.newPassword);
       // El código, la contraseña y las sesiones cambian juntos o no cambia ninguno.
       const changed = await inTransaction(pool, async (client) => {
-        const userId = await claimPasswordResetToken(client, hashToken(request.body.token), changedAt);
+        const userId = await claimPasswordResetToken(client, tokenHash, changedAt);
         if (!userId) return false;
         await updatePasswordHash(client, userId, passwordHash, changedAt);
         await revokeAllSessions(client, userId, changedAt);
