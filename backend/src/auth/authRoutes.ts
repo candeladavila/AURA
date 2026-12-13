@@ -10,7 +10,8 @@ import {
   revokeSession,
   updateUserProfile,
   type ProfileChanges,
-  type Queryable,
+  inTransaction,
+  type Database,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
 import { MAX_PASSWORD_LENGTH, newPasswordSchema } from "./passwordPolicy";
@@ -98,7 +99,7 @@ const deleteAccountSchema = {
 } as const;
 
 /** Registro, inicio y cierre de sesión (RF-01, RF-02). Mensajes de error fijos, sin datos del usuario. */
-export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: Queryable; now: () => Date }): void {
+export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: Database; now: () => Date }): void {
   app.post<{ Body: RegisterBody }>(
     "/auth/register",
     { schema: registerSchema, config: { invalidMessage: "Los datos de registro no son válidos." } },
@@ -167,7 +168,8 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       if (!passwordHash || !(await verifyPassword(passwordHash, request.body.currentPassword))) {
         return reply.code(403).send({ message: "La contraseña actual no es correcta." });
       }
-      await deleteUser(pool, userId);
+      // Las sesiones y el usuario se borran juntos o no se borra nada (HU06-T03).
+      await inTransaction(pool, (client) => deleteUser(client, userId));
       return reply.code(204).send();
     },
   );

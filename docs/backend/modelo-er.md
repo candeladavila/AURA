@@ -52,9 +52,27 @@ Sesiones abiertas al iniciar sesión (RF-02). Permiten comprobar que la sesión 
 | `expires_at` | fecha y hora con zona | Obligatorio. Fin de validez del token de corta duración. |
 | `revoked_at` | fecha y hora con zona | Se rellena al cerrar sesión. Una sesión está activa si es nulo y `expires_at` no ha pasado. |
 
+## Baja de un usuario (HU06)
+
+Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/issues/140)) para la baja de la cuenta con [`DELETE /auth/me`](api-cuentas.md#baja-de-la-cuenta-hu06) (RF-05, RNF-06).
+
+**Todo se borra; nada se anonimiza.** Ningún requisito del DGR obliga a conservar datos de un usuario que se ha dado de baja, ni siquiera de forma agregada. Anonimizar mantendría filas sin utilidad para el producto y con riesgo de volver a identificar al usuario, por ejemplo por las fechas de sus sesiones. Por eso, tras la baja no queda en el backend ninguna fila con su `id`, su correo ni su hash.
+
+| Tabla | Qué se hace | Cómo |
+| :--- | :--- | :--- |
+| `users` | Se borra la fila, con el nombre, el correo y el hash de la contraseña. | `DELETE` de la aplicación (HU06-T01). |
+| `sessions` | Se borran todas las sesiones del usuario: abiertas, caducadas y cerradas. | `DELETE` de la aplicación antes que el usuario, porque la clave ajena de `001` no tiene `ON DELETE CASCADE` (HU06-T01). |
+| `password_reset_tokens` | Se borran todos los códigos de recuperación, usados o no. | `ON DELETE CASCADE` en la migración de HU13-T02, como fija su [contrato](api-cuentas.md#datos-de-recuperación). |
+
+- **Tablas nuevas.** Toda tabla que guarde datos de un usuario debe referenciar `users (id)` con `ON DELETE CASCADE`. Si no puede, la baja debe borrar sus filas de forma explícita y esta tabla debe recogerlo. Así, cada historia que añade una tabla resuelve en su propia migración qué ocurre con ella en la baja.
+- **Sesiones.** Su clave ajena se mantiene sin `ON DELETE CASCADE`: la aplicación las borra antes que al usuario, en la misma transacción.
+- **Logs.** Los logs del backend no guardan datos del usuario, solo el método, la ruta y el código de respuesta ([Logs](api-cuentas.md#logs)). No hay nada que borrar en ellos.
+- **Atomicidad.** La baja se hace en una transacción con `inTransaction`: se borran las sesiones y después el usuario, y con él, en cascada, el resto de sus datos. Si un paso falla, se deshace todo y no se borra nada (HU06-T03).
+- **Datos en el equipo.** Los chats, los mapeos de secretos, el historial, el registro de incidencias de secreto de HU04 y la sesión se guardan en la extensión, no en el backend ([ADR-002](../adr/002-arquitectura-cliente-servidor.md) y [ADR-003](../adr/003-base-de-datos-local.md)). Los borran HU06-T04 y HU06-T05. El registro de incidencias aún no existe: cuando HU04-T02 lo cree, tendrá que añadirlo al borrado local de HU06-T05.
+- **Incidencias de secretos (HU04).** Según los ADR-002 y ADR-003, son locales, así que esta política no les afecta. Si HU04-T02 decidiera guardarlas en el backend, tendría que actualizar esos ADR, y su migración debería borrarlas en cascada con el usuario, como pide [#135](https://github.com/candeladavila/AURA/issues/135).
+
 ## Pendiente en otras historias
 
-- Al dar de baja al usuario (RF-05, RNF-06), [`DELETE /auth/me`](api-cuentas.md#baja-de-la-cuenta-hu06) borra primero sus sesiones y después el usuario, porque la clave ajena impide borrar un usuario que tenga sesiones (HU06-T01). La política completa de borrado y anonimizado de los datos asociados se documenta en HU06-T03.
 - Los datos para la recuperación de contraseña (RF-04) se añaden en HU13-T02 con una migración nueva. La tabla prevista, `password_reset_tokens`, está en el [contrato de la recuperación](api-cuentas.md#datos-de-recuperación).
 
 ## Crear la base de datos en local

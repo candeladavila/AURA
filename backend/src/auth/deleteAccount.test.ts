@@ -129,3 +129,60 @@ describe("datos de la baja no válidos (HU06-T02)", () => {
     expect(response.json()).toEqual({ message: "La sesión no es válida." });
   });
 });
+
+describe("baja en una sola transacción (HU06-T03)", () => {
+  /** Pool que registra las sentencias de escritura y, si se pide, simula un fallo al borrar el usuario. */
+  function recordingPool(real: Pool, statements: string[], failOnDeleteUser: boolean): Pool {
+    let released = 0;
+    const run = (target: Pick<Pool, "query">) => async (text: string, values?: unknown[]) => {
+      if (!text.startsWith("SELECT") && !text.startsWith("INSERT")) statements.push(text.split(" ").slice(0, 3).join(" "));
+      if (failOnDeleteUser && text.startsWith("DELETE FROM users")) throw new Error("fallo simulado");
+      return target.query(text, values);
+    };
+    return {
+      query: run(real),
+      connect: async () => {
+        const client = await real.connect();
+        return {
+          query: run(client),
+          release: (error?: Error) => {
+            released += 1;
+            client.release(error);
+          },
+        };
+      },
+      get released() {
+        return released;
+      },
+    } as unknown as Pool;
+  }
+
+  async function deleteWith(failOnDeleteUser: boolean) {
+    const statements: string[] = [];
+    const recording = recordingPool(pool, statements, failOnDeleteUser);
+    await app.close();
+    app = buildApp({ pool: recording, now: () => new Date("2026-12-12T10:00:00.000Z") });
+    const token = await login("ada@example.com");
+    statements.length = 0;
+    const response = await deleteAccount(token);
+    return { response, statements, released: (recording as unknown as { released: number }).released };
+  }
+
+  it("borra las sesiones y el usuario entre BEGIN y COMMIT", async () => {
+    const { response, statements, released } = await deleteWith(false);
+
+    expect(response.statusCode).toBe(204);
+    expect(statements).toEqual(["BEGIN", "DELETE FROM sessions", "DELETE FROM users", "COMMIT"]);
+    expect(released).toBe(1);
+  });
+
+  it("si falla un paso, deshace con ROLLBACK, nunca confirma y responde 500", async () => {
+    const { response, statements, released } = await deleteWith(true);
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ message: "Se ha producido un error interno." });
+    expect(statements).toContain("ROLLBACK");
+    expect(statements).not.toContain("COMMIT");
+    expect(released).toBe(1);
+  });
+});
