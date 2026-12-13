@@ -100,7 +100,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
-            openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
+            openProviders: () => vscode.commands.executeCommand("aura.home.focus"),
             webview,
           }),
           (message) => vscode.window.showErrorMessage(message),

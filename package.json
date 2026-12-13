@@ -96,7 +96,8 @@
         {
           "id": "aura.providers",
           "name": "Proveedores de IA",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "false"
         }
       ]
     },
