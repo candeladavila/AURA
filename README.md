@@ -39,7 +39,7 @@ npm run check
 npm run compile
 ```
 
-Para usar una cuenta, arranca el backend y abre **Crear cuenta** e **Iniciar sesión** desde la vista **Inicio** del contenedor AURA, o utiliza los comandos de la paleta ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+Al abrir **Inicio**, puedes iniciar sesión, crear una cuenta o continuar sin cuenta. Para usar una cuenta, arranca el backend y selecciona **Crear cuenta** o **Iniciar sesión**; también puedes utilizar los comandos de la paleta ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
 
 El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
 
