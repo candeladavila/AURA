@@ -37,6 +37,11 @@ export class ChatHistory {
     return this.run(() => this.database.requestHistory.list(filter));
   }
 
+  /** Borra todas las entradas del historial de peticiones, sin tocar los chats (HU06-T05). */
+  deleteAllRequests(): Promise<void> {
+    return this.run(() => this.database.requestHistory.deleteAll());
+  }
+
   async savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
     const { detections: _detections, ...message } = await this.savePromptWithDetections(chatId, text);
     return message;
