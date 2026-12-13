@@ -150,6 +150,25 @@ describe("validación del formato y la unicidad del correo (HU08-T05)", () => {
   });
 });
 
+describe("persistencia de los cambios de la cuenta (HU08-T08)", () => {
+  it("lee los cambios guardados igual tras reiniciar el backend", async () => {
+    const saved = (await patchMe({ firstName: "Augusta", lastName: "Byron", email: "ada.byron@example.com" })).json();
+
+    await app.close();
+    app = buildApp({ pool, now: () => clock });
+    const login = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { email: "ada.byron@example.com", password: PASSWORD },
+    });
+    token = login.json().token;
+
+    expect(login.statusCode).toBe(200);
+    expect((await me()).json()).toEqual(saved);
+    expect(saved).toEqual({ id: expect.any(String), firstName: "Augusta", lastName: "Byron", email: "ada.byron@example.com" });
+  });
+});
+
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
   it.each([
     ["un cuerpo sin ningún campo", {}],
