@@ -97,6 +97,7 @@ Modifica el nombre, los apellidos o el correo del usuario de la sesión (HU08-T0
 
 - Si hay varios campos no válidos, `field` indica uno solo, el primero que falla.
 - En `400` y `409` no se guarda ningún campo, aunque los demás fueran válidos.
+- Los cambios se guardan en PostgreSQL con una sola sentencia `UPDATE` (HU08-T08): se aplican todos o ninguno, y se leen igual tras reiniciar el backend.
 - Los valores se guardan tal como llegan, como en el registro: no se recortan espacios ni se cambian mayúsculas.
 - El usuario puede guardar su propio correo cambiando solo mayúsculas y minúsculas: no es «de otra cuenta», y se guarda con las mayúsculas nuevas.
 - Enviar los mismos valores que ya tiene la cuenta no es un error: responde `200`.
