@@ -271,3 +271,23 @@ describe("sesión ligada al servidor que la emitió (revisión de la #100)", () 
     expect(secrets.entries.size).toBe(0);
   });
 });
+
+describe("baja confirmada con fallo en la limpieza local (HU06-T05, revisión de la #204)", () => {
+  it("si el backend confirma la baja pero no se puede borrar la sesión, lo indica en el error", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    vi.spyOn(secrets, "delete").mockRejectedValueOnce(new Error("fallo simulado del llavero"));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ accountDeleted: true });
+
+    expect(api.deleteAccount).toHaveBeenCalledOnce();
+  });
+
+  it("forget() borra la sesión guardada sin llamar al backend", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await session.forget();
+
+    expect(secrets.entries.size).toBe(0);
+    expect(api.logout).not.toHaveBeenCalled();
+  });
+});

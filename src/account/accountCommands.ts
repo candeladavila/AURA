@@ -1,5 +1,5 @@
 import { AccountApiError } from "./accountClient";
-import type { AccountSession } from "./accountSession";
+import { LocalSessionNotForgottenError, type AccountSession } from "./accountSession";
 import type { PendingLocalDeletion } from "./localAccountData";
 
 /** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
@@ -79,6 +79,9 @@ const LOCAL_DATA_FAILED =
 const LOCAL_DATA_RESUME =
   "Los datos siguen guardados en este equipo. Ejecuta «AURA: Eliminar cuenta» para terminar de borrarlos.";
 
+const LOCAL_DATA_NOT_RESUMABLE =
+  "Los datos siguen guardados en este equipo y no se pudo guardar el borrado pendiente para retomarlo más tarde.";
+
 const NOTHING_PENDING: PendingLocalDeletion = {
   isPending: async () => false,
   mark: async () => undefined,
@@ -110,24 +113,31 @@ export async function deleteAccount(
   await run(ui, async () => {
     // Sin respuesta del backend, la sesión local ya se ha cerrado, pero la baja no está confirmada (HU06-T04).
     deleted = await session.deleteAccount(currentPassword).catch((error: unknown) => {
+      // La baja está confirmada aunque no se haya podido borrar la sesión: la limpieza local la vuelve a intentar.
+      if (error instanceof LocalSessionNotForgottenError) return true;
       const noResponse = error instanceof AccountApiError && error.status === 0;
       throw noResponse ? new AccountApiError(0, `${error.message} ${UNCONFIRMED_DELETION}`) : error;
     });
     if (!deleted) ui.info("No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
   });
   if (!deleted) return;
-  await pending.mark();
-  await finishLocalDeletion(ui, deleteLocalData, pending);
+  // Si no se puede guardar la marca, la limpieza se intenta igualmente: la cuenta ya no existe en el servidor.
+  const marked = await pending.mark().then(() => true, () => false);
+  await finishLocalDeletion(ui, deleteLocalData, pending, marked);
 }
 
-/** Borra los datos locales y quita la marca de pendiente; si el usuario deja de reintentar, explica cómo retomarlo. */
+/**
+ * Borra los datos locales y quita la marca de pendiente. Si el usuario deja de reintentar, explica cómo retomarlo,
+ * o avisa de que no se podrá si no se guardó la marca.
+ */
 async function finishLocalDeletion(
   ui: AccountUi,
   deleteLocalData: () => Promise<void>,
   pending: PendingLocalDeletion,
+  marked = true,
 ): Promise<void> {
   if (!(await deleteLocalDataWithRetry(ui, deleteLocalData))) {
-    ui.error(LOCAL_DATA_RESUME);
+    ui.error(marked ? LOCAL_DATA_RESUME : LOCAL_DATA_NOT_RESUMABLE);
     return;
   }
   await pending.clear();
