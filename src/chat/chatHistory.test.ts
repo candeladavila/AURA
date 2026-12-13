@@ -5,6 +5,7 @@ import initSqlJs from "sql.js";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
+import { sendConversation } from "./conversation";
 import { sendPrompt } from "./sendPrompt";
 
 const origin = "https://proveedor.invalid";
@@ -45,6 +46,70 @@ afterEach(async () => {
     await provider.close();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+it("registra cada intento que llega al proveedor y conserva el historial al reabrir SQLite", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Prueba de historial");
+  const options = {
+    history, chatId: chat.id, text: `Revisa AWS=${fakeSecret}`,
+    provider: { id: "simulado", chatCompletionsUrl: origin + endpoint }, model: "modelo",
+    readChatApiKeys: async () => new Map([["simulado", "clave-ficticia"]]),
+  };
+  provider.get(origin).intercept({ path: endpoint, method: "POST" }).reply(503, {});
+  const onPrepared = vi.fn<NonNullable<Parameters<typeof sendConversation>[0]["onPrepared"]>>();
+  expect((await sendConversation({ ...options, onPrepared })).ok).toBe(false);
+  const preparedPrompt = onPrepared.mock.calls[0]?.[0];
+  if (!preparedPrompt) throw new Error("Falta el prompt preparado");
+
+  provider.get(origin).intercept({ path: endpoint, method: "POST" }).reply(200, {
+    choices: [{ message: { content: "Respuesta" } }],
+    usage: { prompt_tokens: 14, completion_tokens: 2, total_tokens: 16 },
+  });
+  expect(await sendConversation({ ...options, text: "", preparedPrompt })).toMatchObject({ ok: true, reply: "Respuesta" });
+  provider.assertNoPendingInterceptors();
+
+  await deactivate();
+  const reopened = await activate(context);
+  const entries = await reopened.listRequests({ providerId: "simulado", model: "modelo", hasDetections: true });
+  expect(entries).toHaveLength(2);
+  expect(new Set(entries.map(({ id }) => id)).size).toBe(2);
+  expect(entries).toEqual(expect.arrayContaining([
+    expect.objectContaining({ tokens: { input: 14, output: 2, total: 16 } }),
+    expect.objectContaining({ tokens: { input: null, output: null, total: null } }),
+  ]));
+  for (const entry of entries) {
+    expect(entry).toMatchObject({
+      chatId: chat.id, sentAt: expect.any(Number), pair: { providerId: "simulado", model: "modelo" },
+      detections: [{ type: "aws-access-key-id", count: 1 }],
+    });
+  }
+  expect(await reopened.listRequests({ hasDetections: false })).toEqual([]);
+  expect(JSON.stringify(entries)).not.toContain(fakeSecret);
+  expect(JSON.stringify(entries)).not.toContain("<SECRET_");
+  await reopened.deleteChat(chat.id);
+  expect(await reopened.listRequests()).toEqual([]);
+});
+
+it("entrega la respuesta aunque falle el registro de la petición", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Registro fallido");
+  const record = vi.spyOn(history, "recordRequest").mockRejectedValueOnce(new Error("detalle interno"));
+  provider.get(origin).intercept({ path: endpoint, method: "POST" }).reply(200, {
+    choices: [{ message: { content: "Respuesta disponible" } }],
+    usage: { input_tokens: 0, output_tokens: 3 },
+  });
+
+  await expect(sendConversation({
+    history, chatId: chat.id, text: "Hola",
+    provider: { id: "simulado", chatCompletionsUrl: origin + endpoint }, model: "modelo",
+    readChatApiKeys: async () => new Map([["simulado", "clave-ficticia"]]),
+  })).resolves.toMatchObject({ ok: true, reply: "Respuesta disponible" });
+  expect(record).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ tokens: { input: 0, output: 3, total: null } }), [],
+  );
+  expect(await history.listRequests()).toEqual([]);
+  provider.assertNoPendingInterceptors();
 });
 
 it("envía el marcador y recupera el prompt original al reabrir el chat", async () => {
