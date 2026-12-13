@@ -18,7 +18,7 @@ Si es tu primera contribución, este es el camino para tener una pull request ab
    ```
 
 3. **Minutos 30–50: elige una tarea.** Busca una [issue con la etiqueta `good first issue`](https://github.com/candeladavila/AURA/issues?q=is%3Aopen+label%3A%22good+first+issue%22) y comenta en ella que quieres hacerla, para que te la asignen y nadie más trabaje en lo mismo.
-4. **Minutos 50–60: abre tu pull request.** Crea una rama en tu fork, haz el cambio siguiendo el [flujo de trabajo](#flujo-de-trabajo) y abre una pull request en borrador contra `develop`. La persona titular de Revisión ([MAINTAINERS.md](MAINTAINERS.md#responsables-de-área)) te asignará un revisor.
+4. **Minutos 50–60: abre tu pull request.** Crea una rama en tu fork, haz el cambio siguiendo el [flujo de trabajo](#flujo-de-trabajo) y abre una pull request en borrador contra `develop`. La persona titular de Coordinación de revisiones ([MAINTAINERS.md](MAINTAINERS.md#responsables-de-área)) te asignará un revisor.
 
 Si te atascas en cualquier paso, [abre una issue con la etiqueta `question`](SUPPORT.md): te responderemos en un máximo de 3 días laborables.
 

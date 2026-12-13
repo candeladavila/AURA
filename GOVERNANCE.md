@@ -33,7 +33,7 @@ Cada área tiene una persona **titular**, que responde de que el trabajo se haga
 
 | Área | Responsabilidad |
 | :--- | :--- |
-| **Revisión** | Asigna revisor a las pull requests que no lo tienen, en especial las de contribuidores externos, y revisa los [indicadores de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) en cada retrospectiva de sprint. |
+| **Coordinación de revisiones** | Cada pull request la revisa el revisor asignado a su tarea, que puede ser cualquier mantenedor. La persona titular de esta área no revisa todas, sino que se asegura de que ninguna se quede sin revisor ni sin revisar: asigna revisor a las pull requests que no lo tienen, en especial las de contribuidores externos, y revisa los [indicadores de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) en cada retrospectiva de sprint. |
 | **Documentación** | Mantiene el README, la guía de contribución, el DGR y los ADRs al día con el código, y vigila que los cambios lleguen con su documentación. |
 | **Releases** | Prepara el changelog, publica las versiones según [el procedimiento](CONTRIBUTING.md#publicar-una-versión) y decide qué entra en cada una. |
 | **Soporte** | Responde las preguntas de los usuarios, atiende los reportes de seguridad y los del código de conducta. |
@@ -105,7 +105,7 @@ El equipo se reúne al inicio y al final de cada sprint para planificar, revisar
 
 ## Código de conducta
 
-Todas las personas que participan en el proyecto siguen el [código de conducta](CODE_OF_CONDUCT.md). Los reportes los atienden las personas responsables de Soporte; si el reporte se refiere a una de ellas, lo atiende la persona titular de Revisión. Quien esté implicado en un reporte no participa en su resolución.
+Todas las personas que participan en el proyecto siguen el [código de conducta](CODE_OF_CONDUCT.md). Los reportes los atienden las personas responsables de Soporte; si el reporte se refiere a una de ellas, lo atiende la persona titular de Coordinación de revisiones. Quien esté implicado en un reporte no participa en su resolución.
 
 ## Seguridad
 

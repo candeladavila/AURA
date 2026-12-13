@@ -4,7 +4,7 @@ Este documento recoge cómo se vigila la salud del proyecto y cómo se financia.
 
 ## Indicadores de deterioro
 
-La persona titular de Revisión ([MAINTAINERS.md](../MAINTAINERS.md#responsables-de-área)) revisa estos indicadores en cada retrospectiva de sprint. Cuando uno se cumple, se abre una issue con el plan para corregirlo y una persona responsable. Si sigue cumpliéndose en la retrospectiva siguiente, se trata como punto propio en la reunión de sprint.
+La persona titular de Coordinación de revisiones ([MAINTAINERS.md](../MAINTAINERS.md#responsables-de-área)) revisa estos indicadores en cada retrospectiva de sprint. Cuando uno se cumple, se abre una issue con el plan para corregirlo y una persona responsable. Si sigue cumpliéndose en la retrospectiva siguiente, se trata como punto propio en la reunión de sprint.
 
 | # | Indicador | Umbral | Cómo se mide |
 | :--- | :--- | :--- | :--- |

@@ -21,9 +21,9 @@ Las tareas que no se ven en el código tienen una persona titular y una suplente
 
 | Área | Titular | Suplente |
 | :--- | :--- | :--- |
-| Revisión | Carlos | Candela |
+| Coordinación de revisiones | Miguel | Candela |
 | Documentación | Gonzalo | Ignacio |
-| Releases | Miguel | José Javier |
+| Releases | Carlos | José Javier |
 | Soporte | Fernando | José Carlos |
 
 ## Conocimiento por módulo

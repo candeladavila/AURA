@@ -39,7 +39,7 @@ Este código de conducta aplica tanto a espacios del proyecto como a espacios p�
 
 ## Aplicación
 
-Instancias de comportamiento abusivo, acosador o inaceptable de otro modo podrán ser reportadas a los administradores de la comunidad responsables del cumplimiento escribiendo a [aura.conducta@gmail.com](mailto:aura.conducta@gmail.com). Este correo lo leen las dos personas responsables de Soporte que figuran en [MAINTAINERS.md](MAINTAINERS.md). Si el reporte se refiere a una de ellas, escribe directamente a la persona titular de Revisión, que lo atenderá sin dar acceso a quien está implicado. Todas las quejas serán evaluadas e investigadas de una manera puntual y justa, y recibirás acuse de recibo en un máximo de 3 días laborables.
+Instancias de comportamiento abusivo, acosador o inaceptable de otro modo podrán ser reportadas a los administradores de la comunidad responsables del cumplimiento escribiendo a [aura.conducta@gmail.com](mailto:aura.conducta@gmail.com). Este correo lo leen las dos personas responsables de Soporte que figuran en [MAINTAINERS.md](MAINTAINERS.md). Si el reporte se refiere a una de ellas, escribe directamente a la persona titular de Coordinación de revisiones, que lo atenderá sin dar acceso a quien está implicado. Todas las quejas serán evaluadas e investigadas de una manera puntual y justa, y recibirás acuse de recibo en un máximo de 3 días laborables.
 
 Todos los administradores de la comunidad están obligados a respetar la privacidad y la seguridad de quienes reporten incidentes.
 
