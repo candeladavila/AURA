@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import { hideApiKeys, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import { optimizePrompt, type CounterFor, type OptimizationInput, type OptimizationResult } from "../optimization/optimizePrompt";
@@ -100,8 +101,8 @@ export async function sendConversation(options: {
     }
   }
   const pair = { providerId: target.provider.id, model: target.model };
-  await options.history.saveSentPair(options.chatId, prompt.requestId,
-    { ...pair, ...(target.level === undefined ? {} : { level: target.level }) });
+  const sentPair = { ...pair, ...(target.level === undefined ? {} : { level: target.level }) };
+  await options.history.saveSentPair(options.chatId, prompt.requestId, sentPair);
   const optimization = await optimizeSafely({ prompt: maskedPrompt, pair }, options.optimize, options.counterFor);
   const outgoingPrompt = hideApiKeys(optimization.optimized, apiKeys);
   await options.history.saveOptimization(options.chatId, prompt.requestId,
@@ -110,7 +111,10 @@ export async function sendConversation(options: {
   try {
     reply = await sendPrompt({ provider: target.provider, model: target.model, prompt: outgoingPrompt }, {
       getApiKey: async () => apiKey,
-    });
+    }, ({ sentAt, tokens }) => options.history.recordRequest(
+      { id: randomUUID(), chatId: options.chatId, sentAt, pair: sentPair, tokens },
+      prompt.detections,
+    ));
   } catch (error) {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
     throw error;
@@ -126,6 +130,6 @@ export async function sendConversation(options: {
     ok: true,
     reply: hideApiKeys(displayText, apiKeys),
     ...(optimization.status === "failed" ? { notice: OPTIMIZATION_FAILED_NOTICE } : {}),
-    ...(options.route ? { routed: { ...pair, ...(target.level === undefined ? {} : { level: target.level }) } } : {}),
+    ...(options.route ? { routed: sentPair } : {}),
   };
 }

@@ -2,7 +2,7 @@ import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
 import { createAccount, deleteAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
-import { deleteLocalAccountData, type LocalAccountData } from "./localAccountData";
+import { deleteLocalAccountData, pendingLocalDeletion, type LocalAccountData } from "./localAccountData";
 import { runEditAccount } from "./editAccountFlow";
 import { selectTransport } from "./selectTransport";
 
@@ -67,7 +67,8 @@ export function registerAccountCommands(
     vscodeApi.commands.registerCommand("aura.account.edit", editAccount),
     vscodeApi.commands.registerCommand(
       "aura.account.delete",
-      withSession((session, commandUi) => deleteAccount(session, commandUi, () => deleteLocalAccountData(localData))),
+      withSession((session, commandUi) =>
+        deleteAccount(session, commandUi, () => deleteLocalAccountData(localData), pendingLocalDeletion(secrets))),
     ),
   ];
 }

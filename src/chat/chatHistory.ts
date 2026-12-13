@@ -1,6 +1,7 @@
 import { maskSecrets, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message, SentPair } from "../persistence/chatStore";
+import { createRequestHistoryEntry, type RequestHistoryEntry, type RequestHistoryFilter } from "../persistence/requestHistory";
 import { secretRetentionMs } from "./secretRetention";
 
 type DisplayMessage = Omit<Message, "content"> & { content: string };
@@ -23,6 +24,22 @@ export class ChatHistory {
 
   listChats(): Chat[] {
     return this.database.listChats();
+  }
+
+  recordRequest(
+    metadata: Omit<RequestHistoryEntry, "detections">,
+    detections: readonly Pick<DetectionMetadata, "type">[],
+  ): Promise<void> {
+    return this.run(() => this.database.requestHistory.save(createRequestHistoryEntry(metadata, detections)));
+  }
+
+  listRequests(filter?: RequestHistoryFilter): Promise<readonly RequestHistoryEntry[]> {
+    return this.run(() => this.database.requestHistory.list(filter));
+  }
+
+  /** Borra todas las entradas del historial de peticiones, sin tocar los chats (HU06-T05). */
+  deleteAllRequests(): Promise<void> {
+    return this.run(() => this.database.requestHistory.deleteAll());
   }
 
   async savePrompt(chatId: string, text: string): Promise<Message & { requestId: string }> {
