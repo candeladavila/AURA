@@ -61,6 +61,34 @@ describe("configuración del servidor (CP-10)", () => {
   });
 });
 
+describe("configuración del servidor de correo (HU13-T03, ADR-013)", () => {
+  let dir: string;
+  let base: NodeJS.ProcessEnv;
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "aura-tls-"));
+    writeFileSync(join(dir, "cert.pem"), "certificado-inventado");
+    writeFileSync(join(dir, "key.pem"), "clave-inventada");
+    base = {
+      DATABASE_URL: "postgres://aura@127.0.0.1:5432/aura_accounts",
+      TLS_CERT_PATH: join(dir, "cert.pem"),
+      TLS_KEY_PATH: join(dir, "key.pem"),
+    };
+  });
+
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("sin SMTP_HOST no configura el envío de correo", () => {
+    expect(loadConfig(base).mail).toBeUndefined();
+  });
+
+  it("lee el servidor SMTP y el remitente del entorno", () => {
+    const config = loadConfig({ ...base, SMTP_HOST: "127.0.0.1", SMTP_PORT: "1025", MAIL_FROM: "no-reply@aura.localhost" });
+
+    expect(config.mail).toEqual({ host: "127.0.0.1", port: 1025, from: "no-reply@aura.localhost" });
+  });
+});
+
 describe("servidor HTTPS (CP-10)", () => {
   let server: FastifyInstance;
   let port: number;

@@ -9,6 +9,8 @@ export interface ServerConfig {
   tls: { cert: string; key: string };
   host: string;
   port: number;
+  /** Servidor SMTP del correo de recuperación. Sin él, no hay rutas de recuperación (ADR-013). */
+  mail?: SmtpMailConfig;
 }
 
 const DEFAULT_PORT = 8443;
