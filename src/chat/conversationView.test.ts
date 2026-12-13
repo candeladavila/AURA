@@ -2,12 +2,12 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
-import type { Memento } from "vscode";
+import type { Memento, WebviewViewProvider } from "vscode";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CredentialStoreUnavailableError } from "../credentials/credentialStore";
 import { SecretStorageCredentialStore } from "../credentials/secretStorageCredentialStore";
-import { activate, deactivate } from "../extension";
+import { activate, deactivate, registerChatSidebar } from "../extension";
 import { maskSecrets, type MaskedText } from "../masking/mask-secrets";
 import type { OptimizationResult, optimizePrompt } from "../optimization/optimizePrompt";
 import { ProvidersService, type CatalogEntry, type ProviderView } from "../providers/providersService";
@@ -91,6 +91,48 @@ function conversationDeps(
 function postedTypes(postMessage: ReturnType<typeof fakeWebview>["postMessage"]): unknown[] {
   return postMessage.mock.calls.map(([message]) => (message as { type?: unknown }).type);
 }
+
+it.each(["manual", "auto"] as const)("la vista lateral avisa sobre el destino real en modo %s", async (mode) => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const configured: ProviderView[] = [
+    { ...simulated, id: "openai", name: "OpenAI", models: ["modelo-manual"] },
+    { ...simulated, id: "gemini", name: "Gemini", models: ["modelo-auto"] },
+  ];
+  const actual = mode === "auto" ? configured[1]! : configured[0]!;
+  const sandbox = provider.get("https://proveedor.invalid");
+  if (mode === "auto") {
+    sandbox.intercept({ path: "/gemini", method: "POST" }).reply(429, { error: { status: "RESOURCE_EXHAUSTED", message: "clave-ficticia" } });
+  } else {
+    sandbox.intercept({ path: "/openai", method: "POST" }).reply(200, {
+      choices: [{ message: { content: "Respuesta" } }],
+    }, { headers: { "x-ratelimit-limit-requests": "100", "x-ratelimit-remaining-requests": "5" } });
+  }
+  const sidebar = vi.fn((_id: string, _provider: WebviewViewProvider) => ({ dispose() {} }));
+  const deps = conversationDeps(configured, {
+    openai: "https://proveedor.invalid/openai", gemini: "https://proveedor.invalid/gemini",
+  });
+  registerChatSidebar({ registerWebviewViewProvider: sidebar }, (lateralWebview) => view.openConversation({
+    ...deps, webview: lateralWebview, history,
+    choosePair: async () => ({ providerId: "gemini", model: "modelo-auto", level: 0 }),
+  }), vi.fn(), undefined, "aura.chatRight");
+  expect(sidebar.mock.calls[0]?.[0]).toBe("aura.chatRight");
+  const sidebarProvider = sidebar.mock.calls[0]![1];
+  await Reflect.apply(sidebarProvider.resolveWebviewView, sidebarProvider, [{
+    webview, visible: true, onDidDispose: () => ({}), onDidChangeVisibility: () => ({}),
+  }]);
+
+  await receive({ type: "send", text: "Hola", providerId: "openai", model: "modelo-manual",
+    ...(mode === "auto" ? { mode } : {}) });
+
+  expect(postMessage).toHaveBeenCalledWith({
+    type: "providerUsage", providerName: actual.name, model: actual.models[0],
+    notice: mode === "auto" ? "gemini-limit" : "near-limit",
+  });
+  expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: mode === "auto" ? "error" : "reply" }));
+  expect(JSON.stringify(postMessage.mock.calls)).not.toContain("clave-ficticia");
+  provider.assertNoPendingInterceptors();
+});
 
 it("muestra el error del proveedor en la vista sin mostrar la respuesta del fallo", async () => {
   const history = await activateWithSecrets();
