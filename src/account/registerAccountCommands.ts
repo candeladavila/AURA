@@ -2,6 +2,7 @@ import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
 import { createAccount, deleteAccount, logIn, logOut, recoverPassword, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
+import { deleteLocalAccountData, pendingLocalDeletion, type LocalAccountData, type StateLike } from "./localAccountData";
 import { runEditAccount } from "./editAccountFlow";
 import { selectTransport } from "./selectTransport";
 
@@ -11,11 +12,17 @@ const DEFAULT_URL = "https://localhost:8443";
  * Registra AURA: Crear cuenta, Iniciar sesión, Cerrar sesión, Modificar cuenta, Eliminar cuenta y Recuperar
  * contraseña. La dirección del backend se lee de la configuración en cada comando, para aplicar los cambios sin recargar.
  */
-export function registerAccountCommands(vscodeApi: typeof vscode, secrets: SecretStorageLike): vscode.Disposable[] {
+export function registerAccountCommands(
+  vscodeApi: typeof vscode,
+  secrets: SecretStorageLike,
+  localData: LocalAccountData,
+  state: StateLike,
+): vscode.Disposable[] {
   const ui: AccountUi = {
     input: (options) => vscodeApi.window.showInputBox({ ...options, ignoreFocusOut: true }),
     confirm: async (message, action) =>
       (await vscodeApi.window.showWarningMessage(message, { modal: true }, action)) === action,
+    errorWithAction: async (message, action) => (await vscodeApi.window.showErrorMessage(message, action)) === action,
     info: (message) => void vscodeApi.window.showInformationMessage(message),
     error: (message) => void vscodeApi.window.showErrorMessage(message),
   };
@@ -36,6 +43,17 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
   const withSession = (command: (session: AccountSession, ui: AccountUi) => Promise<void>) => async () => {
     const session = currentAccount()?.session;
     if (session) await command(session, ui);
+  };
+
+  /** AURA: Eliminar cuenta (HU06). La limpieza local incluye la sesión, por si no se pudo borrar al confirmar la baja. */
+  const removeAccount = async () => {
+    const session = currentAccount()?.session;
+    if (!session) return;
+    const deleteLocalData = async () => {
+      await session.forget();
+      await deleteLocalAccountData(localData);
+    };
+    await deleteAccount(session, ui, deleteLocalData, pendingLocalDeletion(state));
   };
 
   /** AURA: Modificar cuenta (HU08), con los componentes nativos de VS Code (ADR-008). */
@@ -65,7 +83,7 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
     vscodeApi.commands.registerCommand("aura.account.login", withSession(logIn)),
     vscodeApi.commands.registerCommand("aura.account.logout", withSession(logOut)),
     vscodeApi.commands.registerCommand("aura.account.edit", editAccount),
-    vscodeApi.commands.registerCommand("aura.account.delete", withSession(deleteAccount)),
+    vscodeApi.commands.registerCommand("aura.account.delete", removeAccount),
     vscodeApi.commands.registerCommand("aura.account.recoverPassword", withSession(recoverPassword)),
   ];
 }
