@@ -2,7 +2,7 @@ import type { Document, HTMLElement } from "happy-dom" with { "resolution-mode":
 declare const document: Document;
 /** Builds only known DOM elements; provider content is never interpreted as HTML. */
 export function renderMarkdown(text: string): HTMLElement {
-  if (!/(?:`|\*|_|\[|^\s*(?:[-+]\s|\d+[.)]\s)|\n\s*\n)/m.test(text)) {
+  if (!/(?:`|\*|_|\[|^\s*(?:#{1,6}\s|>|[-+]\s|[-*_]{3,}\s*$|\d+[.)]\s)|\n\s*\n)/m.test(text)) {
     const plain = document.createElement("p"); plain.className = "assistant"; plain.textContent = text; return plain;
   }
   const container = document.createElement("div");
@@ -40,6 +40,22 @@ export function renderMarkdown(text: string): HTMLElement {
   let index = 0;
   while (index < lines.length) {
     if (!lines[index]!.trim()) { index++; continue; }
+    const heading = lines[index]!.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (heading) {
+      const element = document.createElement("h" + heading[1]!.length); inline(element, heading[2]!);
+      container.append(element); index++; continue;
+    }
+    if (/^\s{0,3}(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/.test(lines[index]!)) {
+      container.append(document.createElement("hr")); index++; continue;
+    }
+    if (/^\s{0,3}>/.test(lines[index]!)) {
+      const quoted: string[] = [];
+      while (index < lines.length && /^\s{0,3}>/.test(lines[index]!)) quoted.push(lines[index++]!.replace(/^\s{0,3}> ?/, ""));
+      const quote = document.createElement("blockquote");
+      const content = renderMarkdown(quoted.join("\n"));
+      if (content.tagName === "P") quote.append(content); else quote.append(...Array.from(content.childNodes));
+      container.append(quote); continue;
+    }
     const fence = lines[index]!.match(/^\s*(`{3,}|~{3,})/);
     if (fence) {
       const marker = fence[1]!; const codeLines: string[] = []; index++;
@@ -60,7 +76,7 @@ export function renderMarkdown(text: string): HTMLElement {
       container.append(element); continue;
     }
     const paragraph: string[] = [];
-    while (index < lines.length && lines[index]!.trim() && !/^\s*(?:`{3,}|~{3,}|[-+*]\s+|\d+[.)]\s+)/.test(lines[index]!)) paragraph.push(lines[index++]!);
+    while (index < lines.length && lines[index]!.trim() && !/^\s*(?:`{3,}|~{3,}|#{1,6}\s|>|(?:[-*_]\s*){3,}$|[-+*]\s+|\d+[.)]\s+)/.test(lines[index]!)) paragraph.push(lines[index++]!);
     const p = document.createElement("p"); inline(p, paragraph.join("\n")); container.append(p);
   }
   return container;
