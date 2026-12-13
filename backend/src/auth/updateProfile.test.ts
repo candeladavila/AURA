@@ -85,6 +85,71 @@ describe("modificación del nombre y los apellidos (HU08-T03)", () => {
   });
 });
 
+describe("modificación del correo electrónico (HU08-T04)", () => {
+  it("guarda un correo válido y libre y lo devuelve actualizado", async () => {
+    const response = await patchMe({ email: "ada.byron@example.com" });
+
+    const expected = { ...ORIGINAL, email: "ada.byron@example.com" };
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(expected);
+    expect((await me()).json()).toEqual(expected);
+  });
+
+  it.each([
+    ["sin cabecera", null],
+    ["con un token inventado", "Bearer token-inventado-que-no-existe"],
+  ])("rechaza el cambio de correo %s sin cambiar nada", async (_case, authorization) => {
+    const response = await patchMe({ email: "ada.byron@example.com" }, authorization);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ message: "La sesión no es válida." });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+});
+
+describe("validación del formato y la unicidad del correo (HU08-T05)", () => {
+  it.each([
+    ["un correo vacío", { email: "" }],
+    ["un correo sin arroba", { email: "ada.example.com" }],
+    ["un correo de más de 254 caracteres", { email: `${"a".repeat(243)}@example.com` }],
+    ["un correo que no es texto", { email: 42 }],
+    ["un nombre válido con un correo no válido", { firstName: "Augusta", email: "ada@" }],
+  ])("rechaza %s sin cambiar nada", async (_case, payload) => {
+    const response = await patchMe(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos.", field: "email" });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+
+  it.each([
+    ["con las mismas mayúsculas", { email: "grace@example.com" }],
+    ["con otras mayúsculas", { email: "Grace@Example.COM" }],
+    ["junto con un nombre válido", { firstName: "Augusta", email: "grace@example.com" }],
+  ])("rechaza el correo de otra cuenta %s sin cambiar nada", async (_case, payload) => {
+    await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { firstName: "Grace", lastName: "Hopper", email: "grace@example.com", password: PASSWORD },
+    });
+
+    const response = await patchMe(payload);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ message: "Ya existe una cuenta con ese correo." });
+    expect((await me()).json()).toEqual(ORIGINAL);
+  });
+
+  it("guarda el propio correo cambiando solo mayúsculas y minúsculas", async () => {
+    const response = await patchMe({ email: "Ada@Example.com" });
+
+    const expected = { ...ORIGINAL, email: "Ada@Example.com" };
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(expected);
+    expect((await me()).json()).toEqual(expected);
+  });
+});
+
 describe("cuerpo de la modificación de cuenta mal formado (HU08-T03)", () => {
   it.each([
     ["un cuerpo sin ningún campo", {}],
