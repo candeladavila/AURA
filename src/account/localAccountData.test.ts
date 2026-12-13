@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { deleteLocalAccountData, type LocalAccountData } from "./localAccountData";
+import { deleteLocalAccountData, pendingLocalDeletion, type LocalAccountData } from "./localAccountData";
 
 function localData(chatIds: string[]) {
   const remaining = new Set(chatIds);
@@ -43,5 +43,29 @@ describe("borrado de los datos locales de la cuenta (HU06-T05)", () => {
     await expect(deleteLocalAccountData(data as unknown as LocalAccountData)).rejects.toThrow(
       "No se pudieron borrar los datos guardados en este equipo.",
     );
+  });
+});
+
+describe("borrado local pendiente (HU06-T05, revisión de la #204)", () => {
+  function secretStorage() {
+    const values = new Map<string, string>();
+    return {
+      values,
+      get: async (key: string) => values.get(key),
+      store: async (key: string, value: string) => { values.set(key, value); },
+      delete: async (key: string) => { values.delete(key); },
+    };
+  }
+
+  it("se guarda en SecretStorage hasta que se quita, y sobrevive a una nueva instancia", async () => {
+    const secrets = secretStorage();
+    expect(await pendingLocalDeletion(secrets).isPending()).toBe(false);
+
+    await pendingLocalDeletion(secrets).mark();
+    expect(await pendingLocalDeletion(secrets).isPending()).toBe(true);
+
+    await pendingLocalDeletion(secrets).clear();
+    expect(await pendingLocalDeletion(secrets).isPending()).toBe(false);
+    expect(secrets.values.size).toBe(0);
   });
 });

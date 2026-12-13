@@ -263,3 +263,55 @@ describe("AURA: Eliminar cuenta (HU06-T01, T02)", () => {
     });
   });
 });
+
+describe("AURA: Eliminar cuenta, retomar el borrado local (HU06-T05, revisión de la #204)", () => {
+  const RESUME = "Los datos siguen guardados en este equipo. Ejecuta «AURA: Eliminar cuenta» para terminar de borrarlos.";
+  let pending: { isPending: ReturnType<typeof vi.fn>; mark: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    pending = { isPending: vi.fn(async () => false), mark: vi.fn(async () => undefined), clear: vi.fn(async () => undefined) };
+    answers = [PASSWORD];
+  });
+
+  it("deja el borrado pendiente tras la baja en el backend y lo quita al terminarlo", async () => {
+    await deleteAccount(session, ui, deleteLocalData, pending);
+
+    expect(session.deleteAccount.mock.invocationCallOrder[0]).toBeLessThan(pending.mark.mock.invocationCallOrder[0]!);
+    expect(pending.mark.mock.invocationCallOrder[0]).toBeLessThan(deleteLocalData.mock.invocationCallOrder[0]!);
+    expect(deleteLocalData.mock.invocationCallOrder[0]).toBeLessThan(pending.clear.mock.invocationCallOrder[0]!);
+  });
+
+  it("si se deja de reintentar, conserva el borrado pendiente y explica cómo retomarlo", async () => {
+    deleteLocalData.mockRejectedValueOnce(new Error("No se pudieron borrar los datos guardados en este equipo."));
+
+    await deleteAccount(session, ui, deleteLocalData, pending);
+
+    expect(pending.mark).toHaveBeenCalledOnce();
+    expect(pending.clear).not.toHaveBeenCalled();
+    expect(ui.error).toHaveBeenCalledWith(RESUME);
+  });
+
+  it("con un borrado pendiente, lo retoma sin pedir confirmación ni contraseña y sin llamar al backend", async () => {
+    pending.isPending.mockResolvedValue(true);
+
+    await deleteAccount(session, ui, deleteLocalData, pending);
+
+    expect(ui.confirm).not.toHaveBeenCalled();
+    expect(ui.input).not.toHaveBeenCalled();
+    expect(session.deleteAccount).not.toHaveBeenCalled();
+    expect(deleteLocalData).toHaveBeenCalledOnce();
+    expect(pending.clear).toHaveBeenCalledOnce();
+    expect(ui.info).toHaveBeenCalledWith("Tu cuenta de AURA se ha eliminado.");
+  });
+
+  it.each([
+    ["el backend rechaza la baja", () => session.deleteAccount.mockRejectedValueOnce(new AccountApiError(403, "La contraseña actual no es correcta."))],
+    ["no hay sesión abierta", () => session.deleteAccount.mockResolvedValueOnce(false)],
+  ])("no deja ningún borrado pendiente si %s", async (_case, arrange) => {
+    arrange();
+
+    await deleteAccount(session, ui, deleteLocalData, pending);
+
+    expect(pending.mark).not.toHaveBeenCalled();
+  });
+});
