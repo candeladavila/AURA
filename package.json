@@ -87,6 +87,11 @@
         "command": "aura.account.edit",
         "title": "Modificar cuenta",
         "category": "AURA"
+      },
+      {
+        "command": "aura.account.delete",
+        "title": "Eliminar cuenta",
+        "category": "AURA"
       }
     ],
     "viewsContainers": {

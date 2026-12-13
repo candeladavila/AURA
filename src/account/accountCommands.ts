@@ -4,11 +4,13 @@ import type { AccountSession } from "./accountSession";
 /** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
 export interface AccountUi {
   input(options: { title: string; prompt: string; password?: boolean }): PromiseLike<string | undefined>;
+  /** Pide confirmación con un diálogo modal; true solo si el usuario pulsa `action`. */
+  confirm(message: string, action: string): PromiseLike<boolean>;
   info(message: string): void;
   error(message: string): void;
 }
 
-type Session = Pick<AccountSession, "register" | "login" | "logout">;
+type Session = Pick<AccountSession, "register" | "login" | "logout" | "deleteAccount">;
 
 /** Pide los datos en orden; si el usuario cancela alguno, devuelve undefined. */
 async function ask(ui: AccountUi, title: string, fields: { prompt: string; password?: boolean }[]) {
@@ -62,5 +64,28 @@ export async function logOut(session: Session, ui: AccountUi): Promise<void> {
   await run(ui, async () => {
     const closed = await session.logout();
     ui.info(closed === false ? "No hay ninguna sesión abierta." : "Has cerrado sesión.");
+  });
+}
+
+const UNCONFIRMED_DELETION =
+  "Se ha cerrado la sesión en este equipo, pero puede que la cuenta no se haya eliminado: inicia sesión y vuelve a intentarlo.";
+
+/** Solicita la baja de la cuenta tras pedir confirmación y la contraseña actual (RF-05, HU06). */
+export async function deleteAccount(session: Session, ui: AccountUi): Promise<void> {
+  const confirmed = await ui.confirm(
+    "¿Eliminar tu cuenta de AURA? Se borrarán tu cuenta y tus datos, y no se puede deshacer.",
+    "Eliminar cuenta",
+  );
+  if (!confirmed) return;
+  const values = await ask(ui, "Eliminar cuenta de AURA", [{ prompt: "Contraseña actual", password: true }]);
+  if (!values) return;
+  const [currentPassword = ""] = values;
+  await run(ui, async () => {
+    // Sin respuesta del backend, la sesión local ya se ha cerrado, pero la baja no está confirmada (HU06-T04).
+    const deleted = await session.deleteAccount(currentPassword).catch((error: unknown) => {
+      const noResponse = error instanceof AccountApiError && error.status === 0;
+      throw noResponse ? new AccountApiError(0, `${error.message} ${UNCONFIRMED_DELETION}`) : error;
+    });
+    ui.info(deleted ? "Tu cuenta de AURA se ha eliminado." : "No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
   });
 }

@@ -6,7 +6,7 @@ export interface HttpResponse {
 
 /** Envía una petición al backend. Se inyecta para poder probar el cliente sin red. */
 export type Transport = (request: {
-  method: "GET" | "POST" | "PATCH" | "PUT";
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   url: URL;
   headers: Record<string, string>;
   body?: string;
@@ -102,13 +102,18 @@ export class AccountClient {
     }
   }
 
+  /** Solicita la baja de la cuenta de la sesión, confirmando la identidad con la contraseña actual (HU06). */
+  async deleteAccount(token: string, currentPassword: string): Promise<void> {
+    await this.send<undefined>("DELETE", "/auth/me", { authorization: `Bearer ${token}` }, { currentPassword });
+  }
+
   /** Datos de la cuenta de la sesión (HU08-T02). */
   async me(token: string): Promise<Account> {
     return expected(await this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` }), isFullAccount);
   }
 
   private async send<T>(
-    method: "GET" | "POST" | "PATCH" | "PUT",
+    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
     headers: Record<string, string>,
     body?: unknown,
@@ -118,7 +123,7 @@ export class AccountClient {
 
   /** Envía la petición y devuelve el código y el cuerpo de una respuesta 2xx; los demás casos los convierte en AccountApiError. */
   private async request(
-    method: "GET" | "POST" | "PATCH" | "PUT",
+    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
     headers: Record<string, string>,
     body?: unknown,

@@ -1,6 +1,6 @@
 import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
-import { createAccount, logIn, logOut, type AccountUi } from "./accountCommands";
+import { createAccount, deleteAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
 import { runEditAccount } from "./editAccountFlow";
 import { selectTransport } from "./selectTransport";
@@ -8,12 +8,14 @@ import { selectTransport } from "./selectTransport";
 const DEFAULT_URL = "https://localhost:8443";
 
 /**
- * Registra AURA: Crear cuenta, Iniciar sesión, Cerrar sesión y Modificar cuenta. La dirección del backend se lee de la
- * configuración en cada comando, para aplicar los cambios sin recargar.
+ * Registra AURA: Crear cuenta, Iniciar sesión, Cerrar sesión, Modificar cuenta y Eliminar cuenta. La dirección del
+ * backend se lee de la configuración en cada comando, para aplicar los cambios sin recargar.
  */
 export function registerAccountCommands(vscodeApi: typeof vscode, secrets: SecretStorageLike): vscode.Disposable[] {
   const ui: AccountUi = {
     input: (options) => vscodeApi.window.showInputBox({ ...options, ignoreFocusOut: true }),
+    confirm: async (message, action) =>
+      (await vscodeApi.window.showWarningMessage(message, { modal: true }, action)) === action,
     info: (message) => void vscodeApi.window.showInformationMessage(message),
     error: (message) => void vscodeApi.window.showErrorMessage(message),
   };
@@ -63,5 +65,6 @@ export function registerAccountCommands(vscodeApi: typeof vscode, secrets: Secre
     vscodeApi.commands.registerCommand("aura.account.login", withSession(logIn)),
     vscodeApi.commands.registerCommand("aura.account.logout", withSession(logOut)),
     vscodeApi.commands.registerCommand("aura.account.edit", editAccount),
+    vscodeApi.commands.registerCommand("aura.account.delete", withSession(deleteAccount)),
   ];
 }
