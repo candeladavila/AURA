@@ -33,3 +33,10 @@ it("trata HTML y enlaces peligrosos como datos sin ejecución", async () => {
   expect(message.textContent).toContain("<img src=x onerror=alert(1)>");
   expect(message.querySelectorAll("a")).toHaveLength(0);
 });
+
+it("permite alcanzar con el teclado los bloques de código largos", async () => {
+  const message = await reply("```\n" + "codigo".repeat(100) + "\n```");
+  const block = message.querySelector("pre");
+  expect(block?.getAttribute("tabindex")).toBe("0");
+  expect(block?.getAttribute("aria-label")).toBe("Bloque de código desplazable");
+});
