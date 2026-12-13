@@ -44,6 +44,17 @@ export function registerAccountCommands(
     if (session) await command(session, ui);
   };
 
+  /** AURA: Eliminar cuenta (HU06). La limpieza local incluye la sesión, por si no se pudo borrar al confirmar la baja. */
+  const removeAccount = async () => {
+    const session = currentAccount()?.session;
+    if (!session) return;
+    const deleteLocalData = async () => {
+      await session.forget();
+      await deleteLocalAccountData(localData);
+    };
+    await deleteAccount(session, ui, deleteLocalData, pendingLocalDeletion(secrets));
+  };
+
   /** AURA: Modificar cuenta (HU08), con los componentes nativos de VS Code (ADR-008). */
   const editAccount = async () => {
     const account = currentAccount();
@@ -65,10 +76,6 @@ export function registerAccountCommands(
     vscodeApi.commands.registerCommand("aura.account.login", withSession(logIn)),
     vscodeApi.commands.registerCommand("aura.account.logout", withSession(logOut)),
     vscodeApi.commands.registerCommand("aura.account.edit", editAccount),
-    vscodeApi.commands.registerCommand(
-      "aura.account.delete",
-      withSession((session, commandUi) =>
-        deleteAccount(session, commandUi, () => deleteLocalAccountData(localData), pendingLocalDeletion(secrets))),
-    ),
+    vscodeApi.commands.registerCommand("aura.account.delete", removeAccount),
   ];
 }
