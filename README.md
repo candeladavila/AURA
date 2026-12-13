@@ -56,3 +56,9 @@ Para iniciar una conversación, configura un proveedor en **AURA → Proveedores
 - [Decisiones de arquitectura (ADR)](docs/adr/).
 - [ConOps y requisitos verificables del Sprint 1](docs/sprints/TG05-conops-requisitos-sprint1.md).
 - [Guía de contribución](CONTRIBUTING.md) y [changelog](CHANGELOG.md).
+- [Gobernanza](GOVERNANCE.md), [mantenedores](MAINTAINERS.md) y [sostenibilidad](docs/sostenibilidad.md): quién decide, quién se ocupa de cada área y cómo se financia el proyecto.
+- [Código de conducta](CODE_OF_CONDUCT.md), [soporte](SUPPORT.md) y [política de seguridad](SECURITY.md).
+
+## Licencia
+
+AURA se distribuye bajo la licencia [Apache-2.0](LICENSE).

@@ -2,6 +2,26 @@
 
 Esta guía describe cómo llegan los cambios al repositorio. Todo el equipo sigue el mismo flujo para que el historial, las issues y los requisitos se puedan seguir de principio a fin.
 
+## Tu primera hora
+
+Si es tu primera contribución, este es el camino para tener una pull request abierta en una hora:
+
+1. **Minutos 0–10: conoce el proyecto.** Lee el [README](README.md), el [código de conducta](CODE_OF_CONDUCT.md) y esta guía.
+2. **Minutos 10–30: prepara el entorno.** Haz un fork del repositorio, clónalo y comprueba que todo pasa. Necesitas Node.js 20 o superior.
+
+   ```bash
+   git clone https://github.com/<tu-usuario>/AURA.git
+   cd AURA
+   git checkout develop
+   npm ci
+   npm run check
+   ```
+
+3. **Minutos 30–50: elige una tarea.** Busca una [issue con la etiqueta `good first issue`](https://github.com/candeladavila/AURA/issues?q=is%3Aopen+label%3A%22good+first+issue%22) y comenta en ella que quieres hacerla, para que te la asignen y nadie más trabaje en lo mismo.
+4. **Minutos 50–60: abre tu pull request.** Crea una rama en tu fork, haz el cambio siguiendo el [flujo de trabajo](#flujo-de-trabajo) y abre una pull request en borrador contra `develop`. La persona titular de Revisión ([MAINTAINERS.md](MAINTAINERS.md#responsables-de-área)) te asignará un revisor.
+
+Si te atascas en cualquier paso, [abre una issue con la etiqueta `question`](SUPPORT.md): te responderemos en un máximo de 3 días laborables.
+
 ## Antes de proponer un cambio
 
 - Lee el [README](README.md), el [Documento General de Requisitos](docs/Documento%20General%20de%20Requisitos.md) (DGR) y la [arquitectura](docs/architecture.md).
