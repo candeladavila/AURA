@@ -47,25 +47,28 @@ describe("borrado de los datos locales de la cuenta (HU06-T05)", () => {
 });
 
 describe("borrado local pendiente (HU06-T05, revisión de la #204)", () => {
-  function secretStorage() {
-    const values = new Map<string, string>();
+  /** `globalState` de VS Code en memoria: guardar `undefined` borra la clave. */
+  function globalState() {
+    const values = new Map<string, unknown>();
     return {
       values,
-      get: async (key: string) => values.get(key),
-      store: async (key: string, value: string) => { values.set(key, value); },
-      delete: async (key: string) => { values.delete(key); },
+      get: (key: string) => values.get(key),
+      update: async (key: string, value: unknown) => {
+        if (value === undefined) values.delete(key);
+        else values.set(key, value);
+      },
     };
   }
 
-  it("se guarda en SecretStorage hasta que se quita, y sobrevive a una nueva instancia", async () => {
-    const secrets = secretStorage();
-    expect(await pendingLocalDeletion(secrets).isPending()).toBe(false);
+  it("se guarda en globalState, fuera del llavero, hasta que se quita, y sobrevive a una nueva instancia", async () => {
+    const state = globalState();
+    expect(await pendingLocalDeletion(state).isPending()).toBe(false);
 
-    await pendingLocalDeletion(secrets).mark();
-    expect(await pendingLocalDeletion(secrets).isPending()).toBe(true);
+    await pendingLocalDeletion(state).mark();
+    expect(await pendingLocalDeletion(state).isPending()).toBe(true);
 
-    await pendingLocalDeletion(secrets).clear();
-    expect(await pendingLocalDeletion(secrets).isPending()).toBe(false);
-    expect(secrets.values.size).toBe(0);
+    await pendingLocalDeletion(state).clear();
+    expect(await pendingLocalDeletion(state).isPending()).toBe(false);
+    expect(state.values.size).toBe(0);
   });
 });

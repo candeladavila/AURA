@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountApiError } from "./accountClient";
 import { createAccount, deleteAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 import { LocalSessionNotForgottenError } from "./accountSession";
+import { pendingLocalDeletion } from "./localAccountData";
 
 // Datos inventados: ninguna contraseña corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
@@ -356,5 +357,35 @@ describe("AURA: Eliminar cuenta, fallos del llavero tras la baja (HU06-T05, revi
     expect(ui.errorWithAction).toHaveBeenCalledWith(expect.stringContaining("La cuenta se ha eliminado del servidor"), "Reintentar");
     expect(ui.error).toHaveBeenCalledWith(NOT_RESUMABLE);
     expect(ui.error).not.toHaveBeenCalledWith(expect.stringContaining("Ejecuta «AURA: Eliminar cuenta»"));
+  });
+});
+
+describe("AURA: Eliminar cuenta, retomar tras cerrar el aviso con el llavero caído (HU06-T05, revisión de la #204)", () => {
+  it("la segunda ejecución retoma solo el borrado local, sin repetir la baja en el servidor", async () => {
+    const values = new Map<string, unknown>();
+    const pending = pendingLocalDeletion({
+      get: (key: string) => values.get(key),
+      update: async (key: string, value: unknown) => {
+        if (value === undefined) values.delete(key);
+        else values.set(key, value);
+      },
+    });
+    // El llavero falla: no se borra la sesión al confirmar la baja ni en la limpieza, y el usuario cierra el aviso.
+    session.deleteAccount.mockRejectedValueOnce(new LocalSessionNotForgottenError());
+    deleteLocalData.mockRejectedValueOnce(new Error("No se pudieron borrar los datos guardados en este equipo."));
+    answers = [PASSWORD];
+
+    await deleteAccount(session, ui, deleteLocalData, pending);
+    expect(ui.error).toHaveBeenCalledWith(
+      "Los datos siguen guardados en este equipo. Ejecuta «AURA: Eliminar cuenta» para terminar de borrarlos.",
+    );
+
+    await deleteAccount(session, ui, deleteLocalData, pending);
+
+    expect(session.deleteAccount).toHaveBeenCalledOnce();
+    expect(ui.confirm).toHaveBeenCalledOnce();
+    expect(deleteLocalData).toHaveBeenCalledTimes(2);
+    expect(ui.info).toHaveBeenCalledWith("Tu cuenta de AURA se ha eliminado.");
+    expect(await pending.isPending()).toBe(false);
   });
 });

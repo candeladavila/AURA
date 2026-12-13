@@ -2,7 +2,7 @@ import type * as vscode from "vscode";
 import { AccountClient } from "./accountClient";
 import { createAccount, deleteAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 import { AccountSession, type SecretStorageLike } from "./accountSession";
-import { deleteLocalAccountData, pendingLocalDeletion, type LocalAccountData } from "./localAccountData";
+import { deleteLocalAccountData, pendingLocalDeletion, type LocalAccountData, type StateLike } from "./localAccountData";
 import { runEditAccount } from "./editAccountFlow";
 import { selectTransport } from "./selectTransport";
 
@@ -16,6 +16,7 @@ export function registerAccountCommands(
   vscodeApi: typeof vscode,
   secrets: SecretStorageLike,
   localData: LocalAccountData,
+  state: StateLike,
 ): vscode.Disposable[] {
   const ui: AccountUi = {
     input: (options) => vscodeApi.window.showInputBox({ ...options, ignoreFocusOut: true }),
@@ -52,7 +53,7 @@ export function registerAccountCommands(
       await session.forget();
       await deleteLocalAccountData(localData);
     };
-    await deleteAccount(session, ui, deleteLocalData, pendingLocalDeletion(secrets));
+    await deleteAccount(session, ui, deleteLocalData, pendingLocalDeletion(state));
   };
 
   /** AURA: Modificar cuenta (HU08), con los componentes nativos de VS Code (ADR-008). */
