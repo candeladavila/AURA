@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "./app";
+import type { SmtpMailConfig } from "./mail/smtpPasswordResetMailer";
 import type { Database } from "./users/usersRepository";
 
 export interface ServerConfig {
@@ -41,6 +42,8 @@ export async function startServer(options: {
   host: string;
   port: number;
   logStream?: NodeJS.WritableStream;
+  /** Servidor SMTP del correo de recuperación (ADR-013). */
+  mail?: SmtpMailConfig;
 }): Promise<FastifyInstance> {
   const { pool, tls, host, port, logStream } = options;
   const app = buildApp({ pool, https: tls, ...(logStream ? { logStream } : {}) });

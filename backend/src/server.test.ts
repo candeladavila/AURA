@@ -2,11 +2,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { AddressInfo } from "node:net";
+import { Writable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import selfsigned from "selfsigned";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startFakeSmtpServer } from "../test/fakeSmtpServer";
 import { createTestDatabase } from "../test/testDatabase";
 import { loadConfig, startServer } from "./server";
 
@@ -106,5 +108,69 @@ describe("servidor HTTPS (CP-10)", () => {
 
     expect(result).not.toMatchObject({ body: expect.stringContaining("no son válidos") });
     expect("status" in result && result.status === 400 && result.body.includes("message")).toBe(false);
+  });
+});
+
+describe("correo de recuperación con el servidor SMTP configurado (HU13-T03)", () => {
+  const TLS = selfsigned.generate([{ name: "commonName", value: "localhost" }]);
+
+  async function serverWithSmtp(smtpPort: number, logStream?: NodeJS.WritableStream): Promise<FastifyInstance> {
+    const { cert, private: key } = await TLS;
+    const server = await startServer({
+      pool: createTestDatabase().pool,
+      tls: { cert, key },
+      host: "127.0.0.1",
+      port: 0,
+      mail: { host: "127.0.0.1", port: smtpPort, from: "no-reply@aura.localhost" },
+      ...(logStream ? { logStream } : {}),
+    });
+    await server.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: "contraseña-inventada-segura" },
+    });
+    return server;
+  }
+
+  /** Espera a que se cumpla la condición: el envío no se espera en la respuesta. */
+  async function eventually(condition: () => boolean): Promise<void> {
+    for (let i = 0; i < 100 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  it("envía el código al correo del usuario por el servidor SMTP", async () => {
+    const smtp = await startFakeSmtpServer();
+    const server = await serverWithSmtp(smtp.port);
+    try {
+      const response = await server.inject({ method: "POST", url: "/auth/password-reset/request", payload: { email: "ada@example.com" } });
+      await eventually(() => smtp.mails.length > 0);
+
+      expect(response.statusCode).toBe(202);
+      expect(smtp.mails.map((mail) => mail.to)).toEqual([["ada@example.com"]]);
+    } finally {
+      await server.close();
+      await smtp.close();
+    }
+  });
+
+  it("si el envío falla, lo registra sin la dirección ni la respuesta del servidor", async () => {
+    let logs = "";
+    const smtp = await startFakeSmtpServer({ rejectRecipients: true });
+    const server = await serverWithSmtp(
+      smtp.port,
+      new Writable({ write(chunk, _encoding, done) { logs += chunk.toString(); done(); } }),
+    );
+    try {
+      const response = await server.inject({ method: "POST", url: "/auth/password-reset/request", payload: { email: "ada@example.com" } });
+      await eventually(() => logs.includes("No se pudo enviar el correo de recuperación"));
+
+      expect(response.statusCode).toBe(202);
+      expect(logs).toContain("No se pudo enviar el correo de recuperación");
+      expect(logs).toContain("PasswordResetMailError");
+      expect(logs).not.toContain("ada@example.com");
+      expect(logs).not.toContain("Recipient address rejected");
+    } finally {
+      await server.close();
+      await smtp.close();
+    }
   });
 });
