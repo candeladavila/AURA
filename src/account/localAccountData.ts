@@ -9,6 +9,11 @@ export interface LocalAccountData {
   history: Pick<RequestHistoryStore, "deleteAll">;
 }
 
+/** Datos locales de la cuenta sobre el historial de SQLite: sus chats y su historial de peticiones (HU11-T02). */
+export function localAccountDataOf(history: Pick<ChatHistory, "listChats" | "deleteChat" | "deleteAllRequests">): LocalAccountData {
+  return { chats: history, history: { deleteAll: () => history.deleteAllRequests() } };
+}
+
 const FAILED = "No se pudieron borrar los datos guardados en este equipo.";
 
 /**

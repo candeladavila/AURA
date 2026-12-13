@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type * as vscode from "vscode";
+import { localAccountDataOf } from "./account/localAccountData";
 import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
@@ -15,15 +16,8 @@ import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
 import { readerFor } from "./history/historyReader";
-import type { RequestHistoryStore } from "./persistence/requestHistory";
 import { registerHistoryView } from "./history/historyView";
 import { createHistoryViewHost } from "./history/vscodeHost";
-
-/**
- * Borrado del historial de peticiones al dar de baja la cuenta (HU06-T05). Hasta que HU11-T02 conecte el almacén
- * en SQLite no hay entradas que borrar. HU11-T02 solo tiene que sustituirlo por su almacén, que cumple el contrato.
- */
-const requestHistoryDeletion: Pick<RequestHistoryStore, "deleteAll"> = { deleteAll: async () => undefined };
 
 const cleanupIntervalMs = 60 * 60 * 1000;
 /** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
@@ -50,7 +44,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     // El módulo `vscode` solo existe para `require` dentro de VS Code: un `import()` dinámico falla
     // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
     const vscode: typeof import("vscode") = require("vscode");
-    context.subscriptions.push(...registerAccountCommands(vscode, context.secrets, { chats: history, history: requestHistoryDeletion }));
+    context.subscriptions.push(...registerAccountCommands(vscode, context.secrets, localAccountDataOf(history)));
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({
         secrets: context.secrets,
