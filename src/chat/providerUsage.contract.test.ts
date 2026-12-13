@@ -16,7 +16,7 @@ function send(id: string, origin = "https://proveedor.invalid") {
   };
   const attempt = vi.fn();
   const notice = vi.fn();
-  const result = Reflect.apply(sendPrompt, undefined, [request, credentials, attempt, notice]) as Promise<string>;
+  const result = sendPrompt(request, credentials, attempt, notice);
   return { result, attempt, notice };
 }
 
