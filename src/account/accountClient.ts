@@ -6,7 +6,7 @@ export interface HttpResponse {
 
 /** Envía una petición al backend. Se inyecta para poder probar el cliente sin red. */
 export type Transport = (request: {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "DELETE";
   url: URL;
   headers: Record<string, string>;
   body?: string;
@@ -31,6 +31,9 @@ export interface SessionToken {
   token: string;
   expiresAt: string;
 }
+
+/** Mensaje del error sin conexión con el backend (código 0). */
+export const CONNECTION_FAILED_MESSAGE = "No se pudo conectar con el servidor de cuentas.";
 
 /** Error de la API con el código HTTP (0 si no hubo conexión) y un mensaje apto para mostrar. */
 export class AccountApiError extends Error {
@@ -78,8 +81,18 @@ export class AccountClient {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
 
+  /** Solicita la baja de la cuenta de la sesión, confirmando la identidad con la contraseña actual (HU06). */
+  async deleteAccount(token: string, currentPassword: string): Promise<void> {
+    await this.send<undefined>("DELETE", "/auth/me", { authorization: `Bearer ${token}` }, { currentPassword });
+  }
+
+  /** Datos de la cuenta de la sesión (HU08-T02). */
+  async me(token: string): Promise<Account> {
+    return expected(await this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` }), isFullAccount);
+  }
+
   private async send<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "DELETE",
     path: string,
     headers: Record<string, string>,
     body?: unknown,
@@ -95,7 +108,7 @@ export class AccountClient {
       response = await this.transport(request);
     } catch {
       // Nunca se propaga el error original: podría incluir cabeceras con el token.
-      throw new AccountApiError(0, "No se pudo conectar con el servidor de cuentas.");
+      throw new AccountApiError(0, CONNECTION_FAILED_MESSAGE);
     }
     if (response.status < 200 || response.status >= 300) {
       throw new AccountApiError(response.status, backendMessage(response.status, response.body));
@@ -120,6 +133,12 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
 function isAccount(body: unknown): body is Account {
   const account = body as Partial<Account> | undefined;
   return isText(account?.id) && isText(account?.email);
+}
+
+/** Cuenta con todos sus datos, como la devuelve /auth/me. */
+function isFullAccount(body: unknown): body is Account {
+  const account = body as Partial<Account> | undefined;
+  return isAccount(body) && typeof account?.firstName === "string" && typeof account.lastName === "string";
 }
 
 /** Texto que representa una fecha válida (Date.parse no devuelve NaN). */

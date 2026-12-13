@@ -2,28 +2,35 @@ import type { FastifyInstance } from "fastify";
 import {
   createSession,
   createUser,
+  deleteUser,
   EmailAlreadyRegisteredError,
   findCredentialsByEmail,
+  findPasswordHashById,
   findUserById,
   revokeSession,
   updateUserProfile,
   type ProfileChanges,
-  type Queryable,
+  inTransaction,
+  type Database,
 } from "../users/usersRepository";
 import { hashPassword, verifyAgainstDummyHash, verifyPassword } from "./passwords";
+import { MAX_PASSWORD_LENGTH, newPasswordSchema } from "./passwordPolicy";
 import { requireSession } from "./requireSession";
 import { generateToken, hashToken } from "./tokens";
 
 /** Duración de una sesión: token de corta duración, sin renovación (ADR-002). */
 const SESSION_MINUTES = 60;
-const MIN_PASSWORD_LENGTH = 12;
-/** Límites de longitud: evitan, por ejemplo, que argon2 procese una contraseña de casi 1 MB. */
+/** Límites de longitud de los datos de la cuenta. Los de la contraseña están en la política. */
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
-const MAX_PASSWORD_LENGTH = 256;
 const NON_BLANK = "\\S";
 /** Nombre o apellidos: las mismas reglas en el registro y en la modificación de la cuenta. */
 const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH } as const;
+/** Correo: las mismas reglas en el registro y en la modificación de la cuenta. */
+const EMAIL_SCHEMA = { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH } as const;
+
+/** Respuesta 409 del registro y de la modificación de la cuenta: un mismo mensaje fijo. */
+const EMAIL_TAKEN_MESSAGE = "Ya existe una cuenta con ese correo.";
 
 interface RegisterBody {
   firstName: string;
@@ -37,6 +44,10 @@ interface LoginBody {
   password: string;
 }
 
+interface DeleteAccountBody {
+  currentPassword: string;
+}
+
 const registerSchema = {
   body: {
     type: "object",
@@ -45,8 +56,8 @@ const registerSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
-      email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH },
-      password: { type: "string", minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_LENGTH },
+      email: EMAIL_SCHEMA,
+      password: newPasswordSchema,
     },
   },
 } as const;
@@ -71,12 +82,24 @@ const updateProfileSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
+      email: EMAIL_SCHEMA,
+    },
+  },
+} as const;
+
+const deleteAccountSchema = {
+  body: {
+    type: "object",
+    required: ["currentPassword"],
+    additionalProperties: false,
+    properties: {
+      currentPassword: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
     },
   },
 } as const;
 
 /** Registro, inicio y cierre de sesión (RF-01, RF-02). Mensajes de error fijos, sin datos del usuario. */
-export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: Queryable; now: () => Date }): void {
+export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: Database; now: () => Date }): void {
   app.post<{ Body: RegisterBody }>(
     "/auth/register",
     { schema: registerSchema, config: { invalidMessage: "Los datos de registro no son válidos." } },
@@ -88,7 +111,7 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
         return reply.code(201).send(user);
       } catch (error) {
         if (error instanceof EmailAlreadyRegisteredError) {
-          return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
+          return reply.code(409).send({ message: EMAIL_TAKEN_MESSAGE });
         }
         throw error;
       }
@@ -129,6 +152,28 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     return reply.code(200).send(user);
   });
 
+  // Baja de la cuenta (RF-05, HU06): con la contraseña actual, borra el usuario de la sesión y sus sesiones.
+  app.delete<{ Body: DeleteAccountBody }>(
+    "/auth/me",
+    {
+      // En onRequest, antes de validar el cuerpo: sin sesión responde 401, no 400.
+      onRequest: requireSession({ pool, now }),
+      schema: deleteAccountSchema,
+      config: { invalidMessage: "Los datos de la baja no son válidos." },
+    },
+    async (request, reply) => {
+      const { userId } = request.session!;
+      const passwordHash = await findPasswordHashById(pool, userId);
+      // 403 y no 401: la sesión sigue valiendo aunque la contraseña actual no sea correcta.
+      if (!passwordHash || !(await verifyPassword(passwordHash, request.body.currentPassword))) {
+        return reply.code(403).send({ message: "La contraseña actual no es correcta." });
+      }
+      // Las sesiones y el usuario se borran juntos o no se borra nada (HU06-T03).
+      await inTransaction(pool, (client) => deleteUser(client, userId));
+      return reply.code(204).send();
+    },
+  );
+
   app.patch<{ Body: ProfileChanges }>(
     "/auth/me",
     {
@@ -138,8 +183,15 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       config: { invalidMessage: "Los datos de la cuenta no son válidos." },
     },
     async (request, reply) => {
-      const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
-      return reply.code(200).send(user);
+      try {
+        const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
+        return reply.code(200).send(user);
+      } catch (error) {
+        if (error instanceof EmailAlreadyRegisteredError) {
+          return reply.code(409).send({ message: EMAIL_TAKEN_MESSAGE });
+        }
+        throw error;
+      }
     },
   );
 }

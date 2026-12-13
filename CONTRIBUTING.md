@@ -78,9 +78,26 @@ fix: keep the masking map after the provider times out
 ## Documentación, requisitos y ADRs
 
 - Escribe la documentación en español, en Markdown, con encabezados jerárquicos y enlaces relativos dentro del repositorio.
-- Actualiza el README, la arquitectura o el changelog en la misma pull request que el cambio que les afecta. Los cambios relevantes van bajo `Unreleased` en el [changelog](CHANGELOG.md).
+- Actualiza el README, la arquitectura o el changelog en la misma pull request que el cambio que les afecta. Los cambios relevantes se anotan en un [fragmento de changelog](#changelog), no directamente en el [CHANGELOG](CHANGELOG.md).
 - El DGR es la referencia del alcance. Si un cambio añade, modifica o elimina un requisito, actualiza el DGR en la misma pull request y conserva los identificadores existentes: un requisito eliminado no libera su número.
 - Cuando una decisión afecte a la arquitectura, copia [`docs/adr/template.md`](docs/adr/template.md) a `docs/adr/NNN-slug.md`, donde `NNN` es el siguiente número libre de tres cifras y `slug` un resumen corto separado por guiones (por ejemplo `001-stack-backend.md`). Explica el contexto, las opciones consideradas, la decisión y sus consecuencias, y enlaza los requisitos relacionados.
+
+### Changelog
+
+Si varias pull requests añaden líneas en el mismo punto de `CHANGELOG.md`, la segunda que se integra entra en conflicto. Para evitarlo, cada pull request deja su entrada en un archivo propio dentro de [`changelog.d/`](changelog.d/) y no toca `CHANGELOG.md`. Como ningún archivo lo comparten dos ramas, no hay conflictos.
+
+- **Nombre:** el de tu rama, cambiando `/` por `-`, seguido del grupo de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) en minúsculas: `added`, `changed`, `deprecated`, `removed`, `fixed` o `security`. Por ejemplo, la rama `feat/164-recuperar-contrasena` crea `changelog.d/feat-164-recuperar-contrasena.added.md`.
+- **Contenido:** la entrada o entradas tal como irán en el changelog, en una lista de Markdown y sin encabezados.
+
+  ```markdown
+  - HU13-T02 (#164). Recuperación de contraseña con un código de un solo uso que caduca a los 30 minutos (RF-04, RNF-02).
+  ```
+
+- Si el cambio cae en varios grupos, crea un fragmento por grupo (`...added.md` y `...fixed.md`).
+- Si en la revisión cambia la entrada, edita el mismo fragmento.
+- Los [cambios menores](#cambios-menores) que se suben directamente a `develop` suelen no necesitar entrada; si la necesitan, siguen la misma regla.
+
+`CHANGELOG.md` solo se edita al [publicar una versión](#publicar-una-versión), cuando los fragmentos se pasan a él de una vez.
 
 ## Issues
 
@@ -104,7 +121,11 @@ Antes de pedir revisión, comprueba que el cambio se limita a la issue, que las 
 ### Publicar una versión
 
 1. Comprueba que `develop` tiene todo lo que entra en la versión y que la CI pasa.
-2. En una rama desde `develop`, renombra `Unreleased` en el [changelog](CHANGELOG.md) con la versión ([Semantic Versioning](https://semver.org/lang/es/)) y la fecha, e intégrala en `develop` como cualquier otro cambio.
+2. En una rama desde `develop`, prepara el [changelog](CHANGELOG.md) e intégralo en `develop` como cualquier otro cambio:
+   1. Copia el contenido de cada fragmento de [`changelog.d/`](changelog.d/) a su grupo de `Unreleased`, según el sufijo del nombre (`.added.md` va a `Added`, etc.), y borra los fragmentos. No borres `changelog.d/README.md`.
+   2. Renombra `Unreleased` con la versión ([Semantic Versioning](https://semver.org/lang/es/)) y la fecha, añade encima una sección `Unreleased` vacía y actualiza los enlaces del final.
+
+   Mientras esta rama esté abierta, no se integran otras pull requests con fragmentos: si no, sus entradas quedarían en `changelog.d/` para la versión siguiente.
 3. Abre una pull request de `develop` a `main` con el título `chore: release vX.Y.Z`. Tras la aprobación, haz merge sin borrar `develop`.
 4. Etiqueta el merge en `main` con la versión:
 

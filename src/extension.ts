@@ -16,6 +16,9 @@ import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
+import { readerFor } from "./history/historyReader";
+import { registerHistoryView } from "./history/historyView";
+import { createHistoryViewHost } from "./history/vscodeHost";
 
 const cleanupIntervalMs = 60 * 60 * 1000;
 /** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
@@ -85,6 +88,12 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       context.subscriptions.push(...registerHomeView(vscode, {
         listProviders: () => service.listProviders(), listChats: () => history.listChats(), onChanged: onProvidersChanged,
         isSignedIn: () => isAccountSignedIn(vscode, context.secrets),
+      }));
+      context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
+        readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
+        chats: history,
+        catalog: service,
+
       }));
       const selections = new ChatSelections(context.globalState);
       // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.

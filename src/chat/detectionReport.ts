@@ -17,6 +17,11 @@ const typeLabels = new Map<DetectionMetadata["type"], string>(
 );
 typeLabels.set("known-secret", "Secreto enmascarado antes en este chat");
 
+/** Nombre en español de un tipo de detección, el mismo que muestra la alerta de HU10. */
+export function detectionTypeLabel(type: DetectionMetadata["type"]): string | undefined {
+  return typeLabels.get(type);
+}
+
 export function createDetectionReport(
   input: { requestId: string; detections: readonly DetectionMetadata[] },
   lastActivityAt: Date,
