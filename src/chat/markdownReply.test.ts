@@ -40,3 +40,12 @@ it("permite alcanzar con el teclado los bloques de código largos", async () => 
   expect(block?.getAttribute("tabindex")).toBe("0");
   expect(block?.getAttribute("aria-label")).toBe("Bloque de código desplazable");
 });
+
+it("representa encabezados, separadores y citas con listas sin mostrar sus marcadores", async () => {
+  const message = await reply("### Un título\n\n---\n\n> **Lista:**\n> 1. Uno\n> 2. Dos\n\n#### Otra sección");
+  expect(message.querySelector("h3")?.textContent).toBe("Un título");
+  expect(message.querySelector("h4")?.textContent).toBe("Otra sección");
+  expect(message.querySelector("hr")).not.toBeNull();
+  expect(message.querySelector("blockquote strong")?.textContent).toBe("Lista:");
+  expect([...message.querySelectorAll("blockquote li")].map((item) => item.textContent)).toEqual(["Uno", "Dos"]);
+});
