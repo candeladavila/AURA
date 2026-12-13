@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import initSqlJs, { type Database } from "sql.js";
-import type { RequestDetectionCount, RequestHistoryEntry, RequestHistoryFilter, RequestHistoryStore } from "./requestHistory";
+import {
+  isRequestDetectionType, isValidDetectionCount, type RequestDetectionCount,
+  type RequestHistoryEntry, type RequestHistoryFilter, type RequestHistoryStore,
+} from "./requestHistory";
 import type { MaskedText } from "../masking/mask-secrets";
 
 export type { MaskedText } from "../masking/mask-secrets";
@@ -101,6 +104,9 @@ export class ChatStore {
   readonly requestHistory: RequestHistoryStore = {
     save: async (entry) => {
       const { id, chatId, sentAt, pair, tokens, detections } = entry;
+      const summary = detections
+        .filter(({ type, count }) => isRequestDetectionType(type) && isValidDetectionCount(count))
+        .map(({ type, count }) => ({ type, count }));
       this.db.run(
         `INSERT INTO request_history
            (id, chat_id, sent_at, provider_id, model, routing_level, input_tokens, output_tokens, total_tokens, detections)
@@ -110,7 +116,7 @@ export class ChatStore {
            input_tokens = excluded.input_tokens, output_tokens = excluded.output_tokens,
            total_tokens = excluded.total_tokens, detections = excluded.detections`,
         [id, chatId, sentAt, pair.providerId, pair.model, pair.level ?? null, tokens.input, tokens.output, tokens.total,
-          JSON.stringify(detections.map(({ type, count }) => ({ type, count })))],
+          JSON.stringify(summary)],
       );
       await this.flush();
     },
