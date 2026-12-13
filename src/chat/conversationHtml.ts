@@ -1,4 +1,5 @@
 import { apiBillingNotices } from "../providers/apiBillingNotices";
+import { renderMarkdown } from "./renderMarkdown";
 
 /** Página de la conversación (ADR-009): sin recursos externos y con el script y los estilos firmados con el nonce. */
 export function conversationHtml(nonce: string): string {
@@ -9,6 +10,7 @@ export function conversationHtml(nonce: string): string {
 <style nonce="${nonce}">
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
 main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice,.routing{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
+.assistant{min-width:0;white-space:normal}.assistant p{white-space:pre-wrap}.assistant pre{max-width:100%;overflow-x:auto;white-space:pre;background:var(--vscode-textCodeBlock-background);padding:8px;box-sizing:border-box}.assistant code{font-family:var(--vscode-editor-font-family)}.assistant a{color:var(--vscode-textLink-foreground)}.assistant a:focus-visible{outline:1px solid var(--vscode-focusBorder)}
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
@@ -26,6 +28,7 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 <div class="composer-row"><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
+const renderMarkdown = ${renderMarkdown.toString()};
 const byId = (id) => document.getElementById(id);
 const messages = byId('messages');
 const error = byId('error');
@@ -175,7 +178,7 @@ window.addEventListener('message', (event) => {
     comparison = undefined;
     if (typeof data.notice === 'string') add(data.notice, 'optimization-notice');
     if (data.routed && typeof data.routed.providerName === 'string' && typeof data.routed.model === 'string') add(routingText(data.routed), 'routing');
-    add(data.text, 'assistant');
+    messages.appendChild(renderMarkdown(data.text));
   }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
 });

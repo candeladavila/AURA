@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Sustituido por [ADR-014](014-markdown-conversacion.md).
 
 ## Requisitos relacionados
 
