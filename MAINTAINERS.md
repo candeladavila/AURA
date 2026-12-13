@@ -39,7 +39,7 @@ Quien cambia un módulo en el que no aparece se añade a su fila, y quien crea u
 | [`src/routing/`](src/routing/) | Enrutamiento al modelo adecuado | Carlos, José Javier |
 | [`src/providers/`](src/providers/) | Proveedores de IA y modelos | José Javier, Candela, José Carlos |
 | [`src/chat/`](src/chat/) | Vista de chat | Fernando, Candela, José Javier |
-| [`src/history/`](src/history/) | Historial y auditoría | José Javier, José Carlos |
+| [`src/history/`](src/history/) | Historial y auditoría | José Javier, José Carlos, Gonzalo |
 | [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos |
 | [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio, Miguel |
 | [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, Carlos, Gonzalo |
