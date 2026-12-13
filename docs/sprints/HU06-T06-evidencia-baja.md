@@ -5,7 +5,7 @@ Dos suites de integración prueban la baja completa de HU06 ([#137](https://gith
 - **Backend:** la API completa sobre la base de datos creada con las migraciones, con `pg-mem`. [Suite](../../backend/src/auth/accountDeletion.integration.test.ts).
 - **Equipo:** el comando **AURA: Eliminar cuenta**, la sesión y el cliente reales, con los chats en SQLite, y los mapeos de secretos y la sesión en el mismo `SecretStorage`, como en VS Code. El backend es un doble que cumple el contrato. [Suite](../../src/account/accountDeletion.integration.test.ts).
 
-La ejecución parte de la rama `test/143-pruebas-baja-cuenta` en `73f974e`, apilada sobre HU06-T01 a T05 (#199, #200, #201, #203 y #204). Usa datos inventados: ninguna contraseña ni secreto es real.
+La ejecución parte de la rama `test/143-pruebas-baja-cuenta` en `1dac01f`, actualizada con `develop`, donde ya están integradas HU06-T01 a T05 (#199, #200, #201, #203 y #204). Usa datos inventados: ninguna contraseña ni secreto es real.
 
 ```bash
 npm ci && npx vitest run src/account/accountDeletion.integration.test.ts
@@ -37,7 +37,7 @@ cd backend && npm ci && npx vitest run src/auth/accountDeletion.integration.test
 | E3 · Se da la baja por terminada aunque falle el borrado local | Falla el caso sin reintento. |
 | E4 · No se pide confirmación | Falla el caso de cancelar en la confirmación. |
 
-Las siete alteraciones fueron temporales y no se commitearon. Al retirarlas, las dos suites volvieron a pasar.
+Las siete alteraciones se ejecutaron sobre `73f974e`, cuando la rama aún estaba apilada. Fueron temporales y no se commitearon. Al retirarlas, las dos suites volvieron a pasar. Sobre `1dac01f`, las suites sin alterar vuelven a pasar con el mismo resultado.
 
 ## Dato para el KPI 4
 
@@ -47,6 +47,6 @@ Las siete alteraciones fueron temporales y no se commitearon. Al retirarlas, las
 
 ## Límites conocidos
 
-- **El historial de peticiones** se comprueba con el contrato de HU11-T01 (`deleteAll`). Su almacén SQLite llega con HU11-T02 (#202). Al integrarse, debe sustituir el borrado provisional de `extension.ts`.
+- **El historial de peticiones** se comprueba en esta suite con el contrato de HU11-T01 (`deleteAll`). El borrado sobre el almacén SQLite real de HU11-T02 (#202) lo prueba [`localAccountData.sqlite.test.ts`](../../src/account/localAccountData.sqlite.test.ts) (HU06-T05).
 - **La transacción del backend** se comprueba registrando las sentencias (`BEGIN`, `ROLLBACK`, `COMMIT`), porque `pg-mem` no deshace los cambios con `ROLLBACK`.
 - **Los datos locales no son por usuario:** la baja borra todos los chats y el historial guardados en el equipo.
