@@ -42,8 +42,8 @@ Quien cambia un módulo en el que no aparece se añade a su fila, y quien crea u
 | [`src/history/`](src/history/) | Historial y auditoría | José Javier, José Carlos |
 | [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos |
 | [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio, Miguel |
-| [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, Carlos |
-| [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel |
+| [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, Carlos, Gonzalo |
+| [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel, Gonzalo |
 
 ## Mantenedores eméritos
 
