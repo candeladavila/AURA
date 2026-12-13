@@ -16,9 +16,16 @@ export function renderHome(providers: readonly Summary[], chats: readonly Pick<C
   </style></head><body><main><div class="brand"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><defs><path id="p" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#p"/><use href="#p" transform="rotate(72 128 128)"/><use href="#p" transform="rotate(144 128 128)"/><use href="#p" transform="rotate(216 128 128)"/><use href="#p" transform="rotate(288 128 128)"/></g></svg><span>AURA</span><svg class="shield" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" role="img" aria-label="El enmascaramiento se realiza en local"><title>El enmascaramiento se realiza en local</title><path d="M12 2 3.5 5.5v5.7c0 5 3.4 8.6 8.5 10.8 5.1-2.2 8.5-5.8 8.5-10.8V5.5z"/><path d="m8 12 2.7 2.7L16.5 9"/></svg></div><section><div class="heading"><h2>Proveedores</h2><button class="icon-button" data-command="aura.providers.add" aria-label="Añadir proveedor">+</button></div>${rows ? `<ul class="providers">${rows}</ul>` : '<p class="empty">Todavía no has configurado ningún proveedor.</p><button class="link" data-command="aura.providers.add">Añadir proveedor</button>'}</section><section><div class="heading"><h2>Conversaciones recientes</h2><button class="icon-button" data-command="aura.chat.open" aria-label="Abrir chat">+</button></div>${recent ? `<ul class="recent">${recent}</ul><p class="empty">La vista para recuperar conversaciones anteriores aún no está disponible.</p>` : '<p class="empty">Aún no hay conversaciones. Abre el chat para empezar.</p>'}<button class="link" data-command="aura.chat.open">Abrir chat</button></section><section><div class="heading"><h2>Cuenta</h2></div><div class="account"><button data-command="aura.account.create">Crear cuenta</button><button data-command="aura.account.login">Iniciar sesión</button><button data-command="aura.account.logout">Cerrar sesión</button></div></section></main><script nonce="${nonce}">const vscode=acquireVsCodeApi();document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(button)vscode.postMessage({command:button.dataset.command});});</script></body></html>`;
 }
 
+/** Entrada opcional a la cuenta: no recibe ni muestra credenciales. */
+function renderAccountEntry(): string {
+  const nonce = randomUUID();
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'"><style nonce="${nonce}">*{box-sizing:border-box}body{margin:0;padding:32px 20px;background:var(--vscode-sideBar-background);color:var(--vscode-foreground);font-family:var(--vscode-font-family);font-size:var(--vscode-font-size)}main{max-width:380px;margin:auto}.brand{font-size:26px;font-weight:700;letter-spacing:.03em;margin:20px 0 28px}.mark{color:var(--vscode-textLink-foreground);margin-right:12px}p{line-height:1.5;color:var(--vscode-descriptionForeground)}button{font:inherit;width:100%;margin-top:12px;padding:10px;border:1px solid var(--vscode-button-border,transparent);background:var(--vscode-button-background);color:var(--vscode-button-foreground);cursor:pointer}button.secondary{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}button:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:2px}</style></head><body><main><div class="brand"><span class="mark" aria-hidden="true">✿</span>AURA</div><h1>Bienvenida a AURA</h1><p>Inicia sesión para usar tu cuenta o continúa sin ella.</p><button data-command="aura.account.login">Iniciar sesión</button><button class="secondary" data-command="aura.account.create">Crear cuenta</button><button class="secondary" data-command="aura.home.guest">Continuar sin cuenta</button></main><script nonce="${nonce}">const vscode=acquireVsCodeApi();document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(button)vscode.postMessage({command:button.dataset.command});});</script></body></html>`;
+}
+
 const allowed = new Set(["aura.providers.focus", "aura.providers.add", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.logout"]);
 
-export function registerHomeView(api: typeof vscode, deps: { listProviders(): Promise<readonly ProviderView[]>; listChats(): Chat[]; onChanged(listener: () => void): vscode.Disposable }): vscode.Disposable[] {
+export function registerHomeView(api: typeof vscode, deps: { listProviders(): Promise<readonly ProviderView[]>; listChats(): Chat[]; onChanged(listener: () => void): vscode.Disposable; isSignedIn?(): Promise<boolean> }): vscode.Disposable[] {
+  let guest = false;
   let refresh: (() => void) | undefined;
   const registration = api.window.registerWebviewViewProvider("aura.home", {
     resolveWebviewView(view) {
@@ -27,6 +34,9 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
       const update = async () => {
         const revision = ++generation;
         try {
+          const signedIn = await (deps.isSignedIn?.() ?? Promise.resolve(true));
+          if (revision !== generation) return;
+          if (!signedIn && !guest) { view.webview.html = renderAccountEntry(); return; }
           const providers = await deps.listProviders();
           if (revision !== generation) return;
           const summaries: Summary[] = providers.map((p) => ({ name: p.name, status: p.maskedApiKey === undefined ? "missing" : p.status }));
@@ -39,7 +49,12 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
       view.webview.onDidReceiveMessage((message: unknown) => {
         if (typeof message !== "object" || message === null) return;
         const command = Reflect.get(message, "command");
-        if (typeof command === "string" && allowed.has(command)) void api.commands.executeCommand(command);
+        if (command === "aura.home.guest") { guest = true; refresh?.(); return; }
+        if (typeof command !== "string" || !allowed.has(command)) return;
+        void Promise.resolve(api.commands.executeCommand(command)).finally(() => {
+          if (command === "aura.account.logout") guest = false;
+          if (command.startsWith("aura.account.")) refresh?.();
+        });
       });
       view.onDidChangeVisibility(() => { if (view.visible) refresh?.(); });
       view.onDidDispose(() => { refresh = undefined; generation++; });

@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { registerHomeView } from "./home/homeView";
 export { registerHomeView, renderHome } from "./home/homeView";
 import type * as vscode from "vscode";
-import { registerAccountCommands } from "./account/registerAccountCommands";
+import { isAccountSignedIn, registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
 import { ChatSelections } from "./chat/chatSelections";
@@ -84,6 +84,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       }));
       context.subscriptions.push(...registerHomeView(vscode, {
         listProviders: () => service.listProviders(), listChats: () => history.listChats(), onChanged: onProvidersChanged,
+        isSignedIn: () => isAccountSignedIn(vscode, context.secrets),
       }));
       const selections = new ChatSelections(context.globalState);
       // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.
