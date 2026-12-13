@@ -11,6 +11,15 @@ interface StoredSession extends SessionToken {
   origin: string;
 }
 
+/** La baja se ha hecho en el backend, pero no se ha podido borrar la sesión guardada en el equipo (HU06-T05). */
+export class LocalSessionNotForgottenError extends Error {
+  readonly accountDeleted = true;
+
+  constructor() {
+    super("La cuenta se ha eliminado del servidor, pero no se pudo cerrar la sesión en este equipo.");
+  }
+}
+
 /** Sesión de la cuenta en la extensión: el token solo vive cifrado en SecretStorage (ADR-004). */
 export class AccountSession {
   private readonly api: AccountApi;
@@ -76,8 +85,16 @@ export class AccountSession {
       if (error instanceof AccountApiError && error.status === 0) await this.secrets.delete(SESSION_KEY);
       throw error;
     }
-    await this.secrets.delete(SESSION_KEY);
+    // La baja ya está hecha: si falla el borrado local, el error lo dice para que se pueda retomar la limpieza.
+    await this.forget().catch(() => {
+      throw new LocalSessionNotForgottenError();
+    });
     return true;
+  }
+
+  /** Borra la sesión guardada en el equipo sin llamar al backend, como parte de la limpieza tras la baja. */
+  async forget(): Promise<void> {
+    await this.secrets.delete(SESSION_KEY);
   }
 
   /**
