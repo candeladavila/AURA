@@ -4,6 +4,7 @@ import {
   cancelPasswordResetTokens,
   claimPasswordResetToken,
   createPasswordResetToken,
+  hasRecentPasswordResetToken,
   isPasswordResetTokenValid,
 } from "../users/passwordResetRepository";
 import {
@@ -20,6 +21,8 @@ import { generateToken, hashToken } from "./tokens";
 
 /** Validez del código de recuperación (contrato de HU13-T01). */
 const CODE_MINUTES = 30;
+/** Espera mínima entre dos códigos del mismo usuario: limita los correos que se le pueden enviar. */
+const CODE_WAIT_SECONDS = 60;
 /** Límite del código recibido: el real tiene 43 caracteres; esto solo evita cuerpos enormes. */
 const MAX_CODE_LENGTH = 256;
 const REQUESTED = "Si el correo está registrado, recibirás un código para restablecer la contraseña.";
@@ -73,10 +76,16 @@ export function registerPasswordResetRoutes(
           .then(async () => {
             const token = generateToken();
             const expiresAt = new Date(requestedAt.getTime() + CODE_MINUTES * 60_000);
-            await inTransaction(pool, async (client) => {
+            const issued = await inTransaction(pool, async (client) => {
+              // Con un código de hace menos de un minuto no se emite otro: nadie puede llenar el buzón del
+              // usuario ni anular su código pidiendo uno tras otro. La respuesta no cambia.
+              const since = new Date(requestedAt.getTime() - CODE_WAIT_SECONDS * 1000);
+              if (await hasRecentPasswordResetToken(client, user.id, since)) return false;
               await cancelPasswordResetTokens(client, user.id, requestedAt);
-              await createPasswordResetToken(client, user.id, hashToken(token), expiresAt);
+              await createPasswordResetToken(client, user.id, hashToken(token), requestedAt, expiresAt);
+              return true;
             });
+            if (!issued) return;
             await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
           })
           // El log solo recibe el tipo de error, nunca el mensaje, que podría llevar el correo o el código.

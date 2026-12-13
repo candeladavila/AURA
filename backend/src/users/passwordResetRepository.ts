@@ -1,17 +1,26 @@
 import type { Queryable } from "./usersRepository";
 
-/** Guarda el hash de un código de recuperación nuevo (HU13-T02). */
+/** Guarda el hash de un código de recuperación nuevo, pedido en `createdAt` (HU13-T02). */
 export async function createPasswordResetToken(
   db: Queryable,
   userId: string,
   tokenHash: string,
+  createdAt: Date,
   expiresAt: Date,
 ): Promise<void> {
-  await db.query("INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)", [
-    userId,
-    tokenHash,
-    expiresAt,
-  ]);
+  await db.query(
+    "INSERT INTO password_reset_tokens (user_id, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4)",
+    [userId, tokenHash, createdAt, expiresAt],
+  );
+}
+
+/** Si el usuario tiene un código sin usar pedido después de `since`. */
+export async function hasRecentPasswordResetToken(db: Queryable, userId: string, since: Date): Promise<boolean> {
+  const { rows } = await db.query<{ id: string }>(
+    "SELECT id FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL AND created_at > $2",
+    [userId, since],
+  );
+  return rows.length > 0;
 }
 
 /** Anula en el instante `now` los códigos del usuario que no se han usado: solo vale el último. */
