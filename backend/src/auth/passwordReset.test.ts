@@ -6,6 +6,13 @@ import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
 import { hashToken } from "./tokens";
 import type { PasswordResetMail, PasswordResetMailer } from "../mail/passwordResetMailer";
+import { hashPassword } from "./passwords";
+
+// hashPassword real, envuelto para contar cuántas veces se calcula un hash argon2.
+vi.mock("./passwords", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./passwords")>();
+  return { ...original, hashPassword: vi.fn(original.hashPassword) };
+});
 
 // Datos inventados: ninguna contraseña ni código corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
@@ -403,5 +410,18 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
     }
     expect(stored).not.toContain(token);
     expect(stored).toContain(hashToken(token));
+  });
+
+  it.each([
+    ["inventado", async () => "codigo-inventado-que-no-existe-en-la-base-de-datos"],
+    ["caducado", async () => { const token = await requestCode(); clock = new Date("2026-12-11T10:31:00.000Z"); return token; }],
+  ])("con un código %s no calcula el hash de la contraseña nueva (revisión de la #207)", async (_case, codeFor) => {
+    const token = await codeFor();
+    vi.mocked(hashPassword).mockClear();
+
+    const response = await confirmReset({ token, newPassword: NEW_PASSWORD });
+
+    expect(response.statusCode).toBe(400);
+    expect(hashPassword).not.toHaveBeenCalled();
   });
 });
