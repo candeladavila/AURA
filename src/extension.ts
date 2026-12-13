@@ -14,17 +14,10 @@ import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
-import type { ReadHistory } from "./history/historyReader";
+import { readerFor } from "./history/historyReader";
 import type { RequestHistoryStore } from "./persistence/requestHistory";
 import { registerHistoryView } from "./history/historyView";
 import { createHistoryViewHost } from "./history/vscodeHost";
-
-/**
- * Lectura del historial de peticiones que usa su vista (HU11-T03). Hasta que HU11-T02 conecte el
- * almacén en SQLite no hay nada que leer, así que la vista muestra su estado vacío. HU11-T02 solo
- * tiene que sustituir esta función por `readerFor(almacén)` de `history/historyReader.ts`.
- */
-const readRequestHistory: ReadHistory = async () => [];
 
 /**
  * Borrado del historial de peticiones al dar de baja la cuenta (HU06-T05). Hasta que HU11-T02 conecte el almacén
@@ -98,7 +91,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
       }));
       context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
-        readHistory: readRequestHistory,
+        readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
         chats: history,
         catalog: service,
       }));
