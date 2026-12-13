@@ -43,3 +43,44 @@ describe("envío del correo de recuperación por SMTP (HU13-T03)", () => {
     expect(text).toContain("Si no has pedido cambiar la contraseña, ignora este correo");
   });
 });
+
+describe("fallo del envío (HU13-T03)", () => {
+  /** Todo lo que un log podría sacar del error: mensaje, pila, propiedades y causa. */
+  const everythingIn = (error: unknown) => {
+    const err = error as Error & Record<string, unknown>;
+    return [String(err), err.stack, JSON.stringify(err), JSON.stringify(Object.entries(err)), String(err.cause)].join("\n");
+  };
+
+  it("rechaza sin incluir la dirección ni el código si el servidor no acepta el correo", async () => {
+    const rejecting = await startFakeSmtpServer({ rejectRecipients: true });
+    try {
+      const error = await mailerFor(rejecting).sendPasswordReset(MAIL).then(
+        () => undefined,
+        (reason: unknown) => reason,
+      );
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).name).toBe("PasswordResetMailError");
+      expect(everythingIn(error)).not.toContain("ada@example.com");
+      expect(everythingIn(error)).not.toContain("codigo-inventado-de-recuperacion");
+    } finally {
+      await rejecting.close();
+    }
+  });
+
+  it("rechaza con el código de error del transporte si el servidor no responde", async () => {
+    const port = smtp.port;
+    await smtp.close();
+    smtp = await startFakeSmtpServer();
+
+    const error = await createSmtpPasswordResetMailer({ host: "127.0.0.1", port, from: "no-reply@aura.localhost" })
+      .sendPasswordReset(MAIL)
+      .then(
+        () => undefined,
+        (reason: unknown) => reason,
+      );
+
+    expect((error as Error).name).toBe("PasswordResetMailError");
+    expect((error as { code?: unknown }).code).toBe("ESOCKET");
+  });
+});
