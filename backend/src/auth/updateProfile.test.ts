@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
+import type { IMemoryDb } from "pg-mem";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
@@ -8,6 +9,7 @@ import { buildApp } from "../app";
 const PASSWORD = "contraseña-inventada-segura";
 const ORIGINAL = { id: expect.any(String), firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" };
 
+let db: IMemoryDb;
 let pool: Pool;
 let app: FastifyInstance;
 let token: string;
@@ -21,10 +23,13 @@ const patchMe = (payload: unknown, authorization: string | null = `Bearer ${toke
     payload: payload as object,
   });
 
+const login = (email: string) =>
+  app.inject({ method: "POST", url: "/auth/login", payload: { email, password: PASSWORD } });
+
 const me = () => app.inject({ method: "GET", url: "/auth/me", headers: { authorization: `Bearer ${token}` } });
 
 beforeEach(async () => {
-  ({ pool } = createTestDatabase());
+  ({ db, pool } = createTestDatabase());
   clock = new Date("2026-12-10T10:00:00.000Z");
   app = buildApp({ pool, now: () => clock });
   await app.inject({
@@ -32,12 +37,7 @@ beforeEach(async () => {
     url: "/auth/register",
     payload: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: PASSWORD },
   });
-  const login = await app.inject({
-    method: "POST",
-    url: "/auth/login",
-    payload: { email: "ada@example.com", password: PASSWORD },
-  });
-  token = login.json().token;
+  token = (await login("ada@example.com")).json().token;
 });
 
 afterEach(async () => {
@@ -146,6 +146,24 @@ describe("validación del formato y la unicidad del correo (HU08-T05)", () => {
     const expected = { ...ORIGINAL, email: "Ada@Example.com" };
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expected);
+    expect((await me()).json()).toEqual(expected);
+  });
+});
+
+describe("persistencia de los cambios de la cuenta (HU08-T08)", () => {
+  it("lee los cambios guardados igual tras reiniciar el backend", async () => {
+    const expected = { ...ORIGINAL, firstName: "Augusta", lastName: "Byron", email: "ada.byron@example.com" };
+    const saved = await patchMe({ firstName: "Augusta", lastName: "Byron", email: "ada.byron@example.com" });
+    expect(saved.json()).toEqual(expected);
+
+    // Reinicio: otra instancia de la API con un pool nuevo sobre la misma base de datos.
+    await app.close();
+    const { Pool: MemoryPool } = db.adapters.createPg();
+    app = buildApp({ pool: new MemoryPool() as Pool, now: () => clock });
+    const relogin = await login("ada.byron@example.com");
+    token = relogin.json().token;
+
+    expect(relogin.statusCode).toBe(200);
     expect((await me()).json()).toEqual(expected);
   });
 });
