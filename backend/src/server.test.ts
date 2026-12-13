@@ -87,6 +87,30 @@ describe("configuración del servidor de correo (HU13-T03, ADR-013)", () => {
 
     expect(config.mail).toEqual({ host: "127.0.0.1", port: 1025, from: "no-reply@aura.localhost" });
   });
+
+  const SMTP = { SMTP_HOST: "127.0.0.1", SMTP_PORT: "1025", MAIL_FROM: "no-reply@aura.localhost" };
+
+  it.each([undefined, "no-es-un-numero", "0", "70000", "1025.5"])("no arranca con un SMTP_PORT no válido (%j)", (port) => {
+    expect(() => loadConfig({ ...base, ...SMTP, SMTP_PORT: port })).toThrow(
+      "SMTP_PORT debe ser un número entero entre 1 y 65535.",
+    );
+  });
+
+  it.each([undefined, "", "no-es-un-correo"])("no arranca sin un remitente válido en MAIL_FROM (%j)", (from) => {
+    expect(() => loadConfig({ ...base, ...SMTP, MAIL_FROM: from })).toThrow(
+      "Define MAIL_FROM con la dirección del remitente.",
+    );
+  });
+
+  it.each(["smtp.example.com", "192.0.2.10"])("no arranca con un SMTP_HOST fuera del equipo (%j): el envío va sin TLS", (host) => {
+    expect(() => loadConfig({ ...base, ...SMTP, SMTP_HOST: host })).toThrow(
+      "SMTP_HOST debe ser 127.0.0.1, ::1 o localhost: el correo se envía sin TLS y no puede salir del equipo (ADR-013).",
+    );
+  });
+
+  it.each(["localhost", "::1"])("admite el servidor SMTP local en %j", (host) => {
+    expect(loadConfig({ ...base, ...SMTP, SMTP_HOST: host }).mail?.host).toBe(host);
+  });
 });
 
 describe("servidor HTTPS (CP-10)", () => {
