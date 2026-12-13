@@ -213,7 +213,7 @@ Todo el flujo ocurre en el comando de la paleta **AURA: Recuperar contraseña**,
 | Código | 32 bytes aleatorios en base64url (43 caracteres), como el token de sesión. Se pega en VS Code, no es un enlace. |
 | Caducidad | **30 minutos** desde la solicitud |
 | Usos | Uno. Después del cambio, el código ya no vale. |
-| Códigos por usuario | Como mucho uno sin usar: una solicitud nueva anula los anteriores, y un índice único parcial lo garantiza aunque lleguen dos solicitudes a la vez. |
+| Códigos por usuario | Como mucho uno sin usar: una solicitud nueva anula los anteriores, y un índice único parcial lo garantiza aunque lleguen dos solicitudes a la vez. La solicitud que pierde no emite código ni se registra como error. |
 | Espera entre códigos | 60 segundos: si el usuario pidió un código hace menos, no se emite otro ni se envía correo. La respuesta es la misma. |
 | Sesiones | Al restablecer la contraseña se cierran todas las sesiones abiertas del usuario, por si alguien con la contraseña anterior tenía una. |
 | Almacenamiento | Solo el SHA-256 del código. El código en claro solo existe en el correo y en la llamada a la interfaz de envío. |
