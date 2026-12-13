@@ -14,3 +14,7 @@ CREATE TABLE password_reset_tokens (
 
 -- Los códigos se buscan por su hash: único e indexado.
 CREATE UNIQUE INDEX password_reset_tokens_token_hash_unique ON password_reset_tokens (token_hash);
+
+-- Como mucho un código sin usar por usuario: aunque lleguen dos solicitudes a la vez, la base de datos
+-- rechaza el segundo código y solo vale uno (revisión de la #207).
+CREATE UNIQUE INDEX password_reset_tokens_one_open_per_user ON password_reset_tokens (user_id) WHERE used_at IS NULL;
