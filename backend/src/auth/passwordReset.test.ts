@@ -301,7 +301,12 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
 
   it.each([
     ["caducado", async () => { const token = await requestCode(); clock = new Date("2026-12-11T10:31:00.000Z"); return token; }],
-    ["anulado por una solicitud posterior", async () => { const token = await requestCode(); await requestCode(); return token; }],
+    ["anulado por una solicitud posterior", async () => {
+      const token = await requestCode();
+      clock = new Date("2026-12-11T10:01:00.000Z");
+      await requestCode();
+      return token;
+    }],
     ["inventado", async () => "codigo-inventado-que-no-existe-en-la-base-de-datos"],
   ])("rechaza un código %s con 400 y no cambia nada (C-03)", async (_case, codeFor) => {
     const session = (await login(PASSWORD)).json().token;
