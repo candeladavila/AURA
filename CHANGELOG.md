@@ -10,7 +10,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
-- UX (#177): la vista visual **Inicio** del contenedor AURA ofrece iniciar sesión o continuar sin cuenta y reúne accesos al chat, proveedores y acciones de cuenta, sin mostrar credenciales (RNF-09, RNF-10 y RNF-11).
+- UX (#177): la vista visual **Inicio** del contenedor AURA ofrece iniciar sesión o continuar sin cuenta y reúne accesos al chat, proveedores y acciones de cuenta, sin mostrar credenciales. Cuenta indica el estado de sesión; Proveedores muestra el estado y las acciones de cada proveedor, con el consumo pendiente de #211 (RNF-09, RNF-10 y RNF-11).
 
 - HU13-T01 (#163). Diseño de la recuperación de contraseña: flujo con un código de un solo uso que caduca a los 30 minutos, contrato de `POST /auth/password-reset/request` y `/confirm`, tabla prevista e interfaz de envío del correo en `docs/backend/api-cuentas.md`. ADR-013 (aceptado): el backend envía el correo por SMTP, con Mailpit en local (RF-04, RNF-02).
 - HU08-T01 (#145): diseño del formulario de modificación de la cuenta con componentes nativos y contrato de `PATCH /auth/me` (nombre, apellidos y correo) y `PUT /auth/me/password` (contraseña actual, política de 12 a 256 caracteres compartida con el registro y HU13, y cierre de las demás sesiones), en `docs/ui/hu08-modificacion-cuenta.md` y `docs/backend/api-cuentas.md`. La API pasará a rechazar con `400` los campos de más en todas las rutas, también en el registro y el inicio de sesión. El DGR aclara que RNF-04 exige la complejidad de la contraseña por longitud (RF-03, RNF-04, RNF-05, RNF-10 y RNF-11).

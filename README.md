@@ -41,6 +41,8 @@ npm run compile
 
 Al abrir **Inicio**, puedes iniciar sesión, crear una cuenta o continuar sin cuenta. Para usar una cuenta, arranca el backend y selecciona **Crear cuenta** o **Iniciar sesión**; también puedes utilizar los comandos de la paleta ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
 
+La pestaña **Cuenta** indica si hay una sesión guardada vigente y permite iniciar o cerrar sesión. La pestaña **Proveedores** muestra el estado de conexión y las acciones disponibles; el gasto aún no está disponible ([issue #211](https://github.com/candeladavila/AURA/issues/211)).
+
 El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
 
 Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
