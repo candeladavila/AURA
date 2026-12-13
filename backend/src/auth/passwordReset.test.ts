@@ -1,7 +1,7 @@
 import { Writable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
 import { hashToken } from "./tokens";
@@ -22,6 +22,9 @@ const recordingMailer: PasswordResetMailer = {
     mails.push(mail);
   },
 };
+
+/** Deja terminar el trabajo en segundo plano de la solicitud antes de comprobar que no se envió nada. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const requestReset = (payload: unknown) =>
   app.inject({ method: "POST", url: "/auth/password-reset/request", payload: payload as Record<string, unknown> });
@@ -74,7 +77,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual(REQUESTED);
-    expect(mails).toHaveLength(1);
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
     const [mail] = mails;
     expect(mail).toEqual({
       to: "ada@example.com",
@@ -92,6 +95,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual(REQUESTED);
+    await settle();
     expect(mails).toEqual([]);
     expect(await storedCodes()).toEqual([]);
   });
@@ -100,7 +104,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     const response = await requestReset({ email: "ADA@Example.com" });
 
     expect(response.statusCode).toBe(202);
-    expect(mails.map(({ to }) => to)).toEqual(["ada@example.com"]);
+    await vi.waitFor(() => expect(mails.map(({ to }) => to)).toEqual(["ada@example.com"]));
   });
 
   it.each([
@@ -114,14 +118,17 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ message: "Los datos de recuperación no son válidos.", ...field });
+    await settle();
     expect(mails).toEqual([]);
   });
 
   it("una solicitud nueva anula los códigos anteriores sin usar (R-05)", async () => {
     await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
     clock = new Date("2026-12-11T10:05:00.000Z");
 
     await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(2));
 
     const [first, second] = mails;
     const usedAt = async (token: string) =>
@@ -149,7 +156,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     });
 
     const response = await requestReset({ email: "ada@example.com" });
-    await new Promise((resolve) => setImmediate(resolve));
+    await vi.waitFor(() => expect(logs).toContain("No se pudo enviar el correo de recuperación"));
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual(REQUESTED);
@@ -177,7 +184,9 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
   const NEW_PASSWORD = "otra-contraseña-inventada";
 
   async function requestCode(): Promise<string> {
+    const sent = mails.length;
     await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(sent + 1));
     return mails.at(-1)!.token;
   }
 
