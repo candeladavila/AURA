@@ -146,6 +146,16 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(await usedAt(second!.token)).toBeNull();
   });
 
+  it("dos solicitudes simultáneas no dejan dos códigos válidos (revisión de la #207)", async () => {
+    await Promise.all([requestReset({ email: "ada@example.com" }), requestReset({ email: "ada@example.com" })]);
+    await vi.waitFor(() => expect(mails.length).toBeGreaterThan(0));
+    await settle();
+
+    const valid = (await storedCodes()).filter(({ used_at }) => used_at === null);
+    expect(valid).toHaveLength(1);
+    expect(valid[0]!.token_hash).toBe(hashToken(mails.at(-1)!.token));
+  });
+
   it("si el envío falla, responde 202 y el log solo registra el tipo de error (R-06)", async () => {
     let logs = "";
     let sentToken = "";
