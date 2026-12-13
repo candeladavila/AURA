@@ -370,7 +370,8 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
       const { response, statements } = await resetWith(false);
 
       expect(response.statusCode).toBe(204);
-      expect(statements).toEqual([
+      // Las lecturas previas a la transacción (como comprobar el código antes del hash) no cuentan.
+      expect(statements.filter((text) => !text.startsWith("SELECT"))).toEqual([
         "BEGIN", "UPDATE password_reset_tokens", "UPDATE users", "UPDATE sessions", "COMMIT",
       ]);
     });
