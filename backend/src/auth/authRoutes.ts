@@ -25,6 +25,11 @@ const MAX_EMAIL_LENGTH = 254;
 const NON_BLANK = "\\S";
 /** Nombre o apellidos: las mismas reglas en el registro y en la modificación de la cuenta. */
 const NAME_SCHEMA = { type: "string", pattern: NON_BLANK, maxLength: MAX_NAME_LENGTH } as const;
+/** Correo: las mismas reglas en el registro y en la modificación de la cuenta. */
+const EMAIL_SCHEMA = { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH } as const;
+
+/** Respuesta 409 del registro y de la modificación de la cuenta: un mismo mensaje fijo. */
+const EMAIL_TAKEN_MESSAGE = "Ya existe una cuenta con ese correo.";
 
 interface RegisterBody {
   firstName: string;
@@ -50,7 +55,7 @@ const registerSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
-      email: { type: "string", format: "email", maxLength: MAX_EMAIL_LENGTH },
+      email: EMAIL_SCHEMA,
       password: newPasswordSchema,
     },
   },
@@ -76,6 +81,7 @@ const updateProfileSchema = {
     properties: {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
+      email: EMAIL_SCHEMA,
     },
   },
 } as const;
@@ -104,7 +110,7 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
         return reply.code(201).send(user);
       } catch (error) {
         if (error instanceof EmailAlreadyRegisteredError) {
-          return reply.code(409).send({ message: "Ya existe una cuenta con ese correo." });
+          return reply.code(409).send({ message: EMAIL_TAKEN_MESSAGE });
         }
         throw error;
       }
@@ -175,8 +181,15 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
       config: { invalidMessage: "Los datos de la cuenta no son válidos." },
     },
     async (request, reply) => {
-      const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
-      return reply.code(200).send(user);
+      try {
+        const user = await updateUserProfile(pool, request.session!.userId, request.body, now());
+        return reply.code(200).send(user);
+      } catch (error) {
+        if (error instanceof EmailAlreadyRegisteredError) {
+          return reply.code(409).send({ message: EMAIL_TAKEN_MESSAGE });
+        }
+        throw error;
+      }
     },
   );
 }

@@ -61,6 +61,10 @@ export class EmailAlreadyRegisteredError extends Error {
 
 const UNIQUE_VIOLATION = "23505";
 
+/** El único índice único de users es el del correo (users_email_unique): su violación es un correo ya registrado. */
+const toEmailConflict = (error: unknown): unknown =>
+  (error as { code?: unknown }).code === UNIQUE_VIOLATION ? new EmailAlreadyRegisteredError() : error;
+
 export async function createUser(db: Queryable, user: NewUser): Promise<User> {
   let rows: { id: string }[];
   try {
@@ -71,9 +75,7 @@ export async function createUser(db: Queryable, user: NewUser): Promise<User> {
       [user.firstName, user.lastName, user.email, user.passwordHash],
     ));
   } catch (error) {
-    // El único índice único de users es el del correo (users_email_unique).
-    if ((error as { code?: unknown }).code === UNIQUE_VIOLATION) throw new EmailAlreadyRegisteredError();
-    throw error;
+    throw toEmailConflict(error);
   }
   return { id: rows[0]!.id, firstName: user.firstName, lastName: user.lastName, email: user.email };
 }
@@ -140,22 +142,32 @@ export async function findUserById(db: Queryable, id: string): Promise<User | un
 export interface ProfileChanges {
   firstName?: string;
   lastName?: string;
+  email?: string;
 }
 
-/** Cambia en una sola sentencia los campos indicados; los que no van se conservan. */
+/**
+ * Cambia en una sola sentencia los campos indicados; los que no van se conservan.
+ * Lanza EmailAlreadyRegisteredError si el correo es de otra cuenta, sin distinguir mayúsculas.
+ */
 export async function updateUserProfile(
   db: Queryable,
   id: string,
   changes: ProfileChanges,
   now: Date,
 ): Promise<User | undefined> {
-  const { rows } = await db.query<UserRow>(
-    `UPDATE users
-     SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name), updated_at = $4
-     WHERE id = $1
-     RETURNING id, first_name, last_name, email`,
-    [id, changes.firstName ?? null, changes.lastName ?? null, now],
-  );
+  let rows: UserRow[];
+  try {
+    ({ rows } = await db.query<UserRow>(
+      `UPDATE users
+       SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
+           email = COALESCE($4, email), updated_at = $5
+       WHERE id = $1
+       RETURNING id, first_name, last_name, email`,
+      [id, changes.firstName ?? null, changes.lastName ?? null, changes.email ?? null, now],
+    ));
+  } catch (error) {
+    throw toEmailConflict(error);
+  }
   const row = rows[0];
   return row && toUser(row);
 }
