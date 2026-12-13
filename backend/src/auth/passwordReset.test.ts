@@ -166,6 +166,39 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(logs).not.toContain("Fallo SMTP");
   });
 
+  it("responde sin esperar a emitir el código, para que el tiempo no revele si el correo existe (revisión de la #207)", async () => {
+    await app.close();
+    // La base de datos no llega a abrir la transacción del código: si la ruta la esperase, no respondería.
+    const stalledPool = { query: pool.query.bind(pool), connect: () => new Promise(() => {}) } as unknown as Pool;
+    app = buildApp({ pool: stalledPool, now: () => clock, mailer: recordingMailer });
+
+    const response = await Promise.race([
+      requestReset({ email: "ada@example.com" }),
+      new Promise<"sin respuesta">((resolve) => setTimeout(() => resolve("sin respuesta"), 1000)),
+    ]);
+
+    expect(response).not.toBe("sin respuesta");
+    expect(response !== "sin respuesta" && response.json()).toEqual(REQUESTED);
+  });
+
+  it("si el envío lanza un error síncrono, responde igual que con un correo no registrado (revisión de la #207)", async () => {
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      mailer: {
+        sendPasswordReset: () => {
+          throw new Error("configuración SMTP no válida");
+        },
+      },
+    });
+
+    const response = await requestReset({ email: "ada@example.com" });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual(REQUESTED);
+  });
+
   it("responde sin esperar a que termine el envío (R-07)", async () => {
     await app.close();
     app = buildApp({ pool, now: () => clock, mailer: { sendPasswordReset: () => new Promise<void>(() => {}) } });
