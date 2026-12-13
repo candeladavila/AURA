@@ -6,7 +6,7 @@ export interface HttpResponse {
 
 /** Envía una petición al backend. Se inyecta para poder probar el cliente sin red. */
 export type Transport = (request: {
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   url: URL;
   headers: Record<string, string>;
   body?: string;
@@ -18,6 +18,9 @@ export interface NewAccount {
   email: string;
   password: string;
 }
+
+/** Datos de la cuenta que se pueden modificar con PATCH /auth/me; solo van los que cambian. */
+export type AccountChanges = Partial<Pick<Account, "firstName" | "lastName" | "email">>;
 
 export interface Account {
   id: string;
@@ -39,11 +42,16 @@ export const CONNECTION_FAILED_MESSAGE = "No se pudo conectar con el servidor de
 export class AccountApiError extends Error {
   override readonly name = "AccountApiError";
 
+  /** Campo que indica el backend en un 400 (`field`), si lo indica. Nunca lleva el valor recibido. */
+  declare readonly field?: string;
+
   constructor(
     readonly status: number,
     message: string,
+    field?: string,
   ) {
     super(message);
+    if (field !== undefined) this.field = field;
   }
 }
 
@@ -81,6 +89,19 @@ export class AccountClient {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
 
+  /** Guarda los datos cambiados de la cuenta y devuelve la cuenta guardada (HU08-T09). */
+  async updateProfile(token: string, changes: AccountChanges): Promise<Account> {
+    return expected(await this.send<Account>("PATCH", "/auth/me", { authorization: `Bearer ${token}` }, changes), isFullAccount);
+  }
+
+  /** Cambia la contraseña: el backend comprueba la actual (HU08-T09). Solo un 204 indica que se ha cambiado. */
+  async changePassword(token: string, currentPassword: string, newPassword: string): Promise<void> {
+    const { status } = await this.request("PUT", "/auth/me/password", { authorization: `Bearer ${token}` }, { currentPassword, newPassword });
+    if (status !== 204) {
+      throw new AccountApiError(status, INVALID_RESPONSE);
+    }
+  }
+
   /** Solicita la baja de la cuenta de la sesión, confirmando la identidad con la contraseña actual (HU06). */
   async deleteAccount(token: string, currentPassword: string): Promise<void> {
     await this.send<undefined>("DELETE", "/auth/me", { authorization: `Bearer ${token}` }, { currentPassword });
@@ -92,11 +113,21 @@ export class AccountClient {
   }
 
   private async send<T>(
-    method: "GET" | "POST" | "DELETE",
+    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
     headers: Record<string, string>,
     body?: unknown,
   ): Promise<T> {
+    return (await this.request(method, path, headers, body)).body as T;
+  }
+
+  /** Envía la petición y devuelve el código y el cuerpo de una respuesta 2xx; los demás casos los convierte en AccountApiError. */
+  private async request(
+    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
+    path: string,
+    headers: Record<string, string>,
+    body?: unknown,
+  ): Promise<HttpResponse> {
     const request = {
       method,
       url: new URL(path, this.baseUrl),
@@ -111,13 +142,14 @@ export class AccountClient {
       throw new AccountApiError(0, CONNECTION_FAILED_MESSAGE);
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new AccountApiError(response.status, backendMessage(response.status, response.body));
+      throw new AccountApiError(response.status, backendMessage(response.status, response.body), invalidField(response.status, response.body));
     }
-    return response.body as T;
+    return response;
   }
 }
 
 const UNEXPECTED = "El servidor de cuentas ha devuelto un error inesperado.";
+const INVALID_RESPONSE = "El servidor de cuentas ha devuelto una respuesta no válida.";
 
 /**
  * Mensaje que se puede mostrar al usuario: el del backend solo en los errores del cliente (4xx),
@@ -126,6 +158,12 @@ const UNEXPECTED = "El servidor de cuentas ha devuelto un error inesperado.";
 function backendMessage(status: number, body: unknown): string {
   const message = (body as { message?: unknown } | undefined)?.message;
   return status >= 400 && status < 500 && typeof message === "string" ? message : UNEXPECTED;
+}
+
+/** Campo no válido que indica un 400 del backend, solo si es texto. */
+function invalidField(status: number, body: unknown): string | undefined {
+  const field = (body as { field?: unknown } | undefined)?.field;
+  return status === 400 && typeof field === "string" ? field : undefined;
 }
 
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
@@ -152,7 +190,7 @@ function isSessionToken(body: unknown): body is SessionToken {
 /** Una respuesta 2xx sin los datos esperados no se da por buena: así no se guarda una sesión vacía. */
 function expected<T>(body: unknown, isValid: (body: unknown) => body is T): T {
   if (!isValid(body)) {
-    throw new AccountApiError(0, "El servidor de cuentas ha devuelto una respuesta no válida.");
+    throw new AccountApiError(0, INVALID_RESPONSE);
   }
   return body;
 }
