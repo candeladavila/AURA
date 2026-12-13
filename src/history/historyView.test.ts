@@ -1,12 +1,14 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatHistory } from "../chat/chatHistory";
-import type { SecretMapStore } from "../masking/secretMapStore";
+import { sendConversation } from "../chat/conversation";
+import { SecretMapStore } from "../masking/secretMapStore";
 import { ChatStore } from "../persistence/chatStore";
 import type { RequestHistoryEntry } from "../persistence/requestHistory";
 import type { HistoryItem } from "./historyItem";
+import { readerFor } from "./historyReader";
 import { registerHistoryView, type HistoryViewDeps, type HistoryViewHost } from "./historyView";
 
 beforeAll(() => {
@@ -78,6 +80,22 @@ function setup(deps: Partial<HistoryViewDeps> = {}) {
 }
 
 describe("vista del historial (HU11-T03)", () => {
+  it("muestra una etiqueta genérica para un tipo de detección desconocido", async () => {
+    const unexpected = { type: INVENTED_TOKEN, count: 1 } as unknown as RequestHistoryEntry["detections"][number];
+    const { items } = setup({ readHistory: async () => [{ ...newest, detections: [unexpected] }] });
+    const rows = await items();
+    expect(rows[0]?.tooltip).toContain("Tipo no reconocido: 1");
+    expect(JSON.stringify(rows)).not.toContain(INVENTED_TOKEN);
+  });
+
+  it("omite recuentos inválidos sin mostrar sus valores en la fila", async () => {
+    const invalid = { type: "github-token", count: INVENTED_TOKEN } as unknown as RequestHistoryEntry["detections"][number];
+    const { items } = setup({ readHistory: async () => [{ ...newest, detections: [invalid, ...newest.detections] }] });
+    const rows = await items();
+    expect(rows[0]?.description).toContain("1 dato sensible");
+    expect(JSON.stringify(rows)).not.toContain(INVENTED_TOKEN);
+  });
+
   it("registra la vista aura.history con su comando Actualizar", () => {
     const { host, commands } = setup();
 
@@ -194,6 +212,54 @@ describe("el título del chat se muestra enmascarado (HU11-T03, RNF-01)", () => 
     for (const text of [row!.label, row!.description, row!.tooltip, row!.accessibilityLabel]) {
       expect(text).not.toContain(INVENTED_TOKEN);
       expect(text).not.toContain(INVENTED_TOKEN.slice(4));
+    }
+  });
+
+  it("HU11-T05: conserva solo el resumen al enviar, guardar en SQLite y mostrar el historial", async () => {
+    directory = await mkdtemp(join(tmpdir(), "aura-historial-"));
+    const path = join(directory, "aura.sqlite");
+    const secretStorage = new Map<string, string>();
+    const history = new ChatHistory(await ChatStore.open(path), new SecretMapStore({
+      get: async (key) => secretStorage.get(key),
+      store: async (key, value) => { secretStorage.set(key, value); },
+      delete: async (key) => { secretStorage.delete(key); },
+    }));
+    const logs = (["log", "info", "warn", "error", "debug"] as const)
+      .map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+    const provider = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: "Respuesta de prueba" } }],
+    }));
+    try {
+      const chat = await history.createChat(`Configura el CI con ${INVENTED_TOKEN}`);
+      const result = await sendConversation({
+        history, chatId: chat.id, text: `Primero ${INVENTED_TOKEN}\nDespués ${INVENTED_TOKEN}`,
+        provider: { id: "openai", chatCompletionsUrl: "https://proveedor.invalid/chat" },
+        model: "gpt-4.1-mini",
+        readChatApiKeys: async () => new Map([["openai", "clave-ficticia"]]),
+      });
+      expect(result.ok).toBe(true);
+      expect(provider).toHaveBeenCalledOnce();
+      expect(String(provider.mock.calls[0]?.[1]?.body)).not.toContain(INVENTED_TOKEN);
+
+      const readHistory = readerFor({ list: () => history.listRequests() });
+      const entries = await readHistory();
+      expect(entries).toHaveLength(1);
+      expect(entries[0]?.detections).toStrictEqual([{ type: "github-token", count: 2 }]);
+      expect(JSON.stringify(entries)).not.toContain("<SECRET_");
+
+      const { items } = setup({ readHistory, chats: history });
+      const rows = await items();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.description).toContain("2 datos sensibles");
+      expect(rows[0]?.tooltip).toContain("Token de GitHub: 2");
+      for (const output of [JSON.stringify(entries), JSON.stringify(rows), JSON.stringify(logs.flatMap((log) => log.mock.calls))]) {
+        expect(output).not.toContain(INVENTED_TOKEN);
+      }
+      expect((await readFile(path)).includes(INVENTED_TOKEN)).toBe(false);
+    } finally {
+      provider.mockRestore();
+      for (const log of logs) log.mockRestore();
+      await history.close();
     }
   });
 });

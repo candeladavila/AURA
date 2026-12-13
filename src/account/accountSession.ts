@@ -1,9 +1,9 @@
 import type * as vscode from "vscode";
-import { isDateText, type Account, type AccountClient, type NewAccount, type SessionToken } from "./accountClient";
+import { AccountApiError, isDateText, type Account, type AccountClient, type NewAccount, type SessionToken } from "./accountClient";
 
 export type AccountApi = Pick<
   AccountClient,
-  "register" | "login" | "logout" | "requestPasswordReset" | "confirmPasswordReset"
+  "register" | "login" | "logout" | "deleteAccount" | "requestPasswordReset" | "confirmPasswordReset"
 >;
 export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "delete">;
 
@@ -77,6 +77,24 @@ export class AccountSession {
   async resetPassword(token: string, newPassword: string): Promise<void> {
     await this.api.confirmPasswordReset(token, newPassword);
     await this.secrets.delete(SESSION_KEY);
+  }
+
+  /**
+   * Solicita al backend la baja de la cuenta de la sesión con la contraseña actual (HU06) y borra la sesión local.
+   * Devuelve false si no había una sesión vigente. Si el backend no responde, la sesión local se borra igualmente
+   * y se propaga el error; si responde con un error, la sesión se conserva y se propaga el error.
+   */
+  async deleteAccount(currentPassword: string): Promise<boolean> {
+    const token = await this.currentToken();
+    if (!token) return false;
+    try {
+      await this.api.deleteAccount(token, currentPassword);
+    } catch (error) {
+      if (error instanceof AccountApiError && error.status === 0) await this.secrets.delete(SESSION_KEY);
+      throw error;
+    }
+    await this.secrets.delete(SESSION_KEY);
+    return true;
   }
 
   /**

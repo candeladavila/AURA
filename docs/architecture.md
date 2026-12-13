@@ -179,7 +179,11 @@ El registro contiene únicamente los campos anteriores y los identificadores de 
 
 Al borrar un chat, sus entradas del historial se eliminan en cascada mediante la relación por `chatId`. Tras volver a consultar el almacén, la vista deja de mostrar esas entradas y su acción de borrado del mapeo. Para borrar de inmediato solo el mapeo de un chat, la vista llama a `ChatHistory.clearMapping(chatId)` (ADR-005). En ese caso se conservan el chat y sus entradas con el resumen de detecciones.
 
-HU11-T01 fija el contrato. La adaptación de SQLite y el registro en el flujo de envío corresponden a HU11-T02.
+HU11-T02 guarda estas entradas en la tabla local `request_history`, ligada al chat con borrado en cascada. `ChatHistory.listRequests(filter?)` expone la lectura para la vista. Los perfiles de SQLite anteriores incorporan la tabla al abrirse.
+
+El flujo de envío usa dos puntos. `onPrepared` recibe la petición preparada tras el enmascarado y antes del envío, donde HU04-T01 puede tomar los tipos detectados. Después, el callback de `sendPrompt` recibe la fecha del intento y los recuentos de tokens comunicados por el proveedor. HU11-T02 combina esos datos con la pareja final y agrupa las detecciones en tipos y cantidades. Un intento que llega al transporte y falla también se registra, con los recuentos ausentes como `null`. El transporte sigue mostrando su respuesta o error habitual si falla ese registro. HU09-T12 puede tratar el saldo en el transporte, donde se reciben el estado HTTP y las cabeceras del proveedor.
+
+Para HU11-T05 (RNF-01), el registro del envío prepara la entrada con `createRequestHistoryEntry` antes de llamar a `save`. Esta función copia los metadatos estructurados y agrupa las detecciones del enmascarador por tipo reconocido. La entrada conserva solo el tipo y el recuento de cada grupo. La vista usa esa proyección y, si muestra el título del chat, debe usar el título enmascarado de SQLite. Los errores de lectura o escritura se comunican con mensajes fijos, sin registrar excepciones, entradas ni datos del enmascarador.
 
 ### Interfaz de la extensión
 

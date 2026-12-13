@@ -1,0 +1,1 @@
+- HU08-T05 (#149). `PATCH /auth/me` valida el nuevo correo con las reglas del registro (`400` con `field: "email"`) y rechaza con `409` el correo de otra cuenta, sin distinguir mayúsculas (RF-03, RNF-04).

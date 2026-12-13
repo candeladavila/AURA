@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import initSqlJs, { type Database } from "sql.js";
+import {
+  isRequestDetectionType, isValidDetectionCount, type RequestDetectionCount,
+  type RequestHistoryEntry, type RequestHistoryFilter, type RequestHistoryStore,
+} from "./requestHistory";
 import type { MaskedText } from "../masking/mask-secrets";
 
 export type { MaskedText } from "../masking/mask-secrets";
@@ -62,6 +66,19 @@ const SCHEMA = `
     routing_level INTEGER CHECK (routing_level IN (0, 1, 2))
   );
   CREATE INDEX IF NOT EXISTS messages_by_chat ON messages(chat_id, id);
+  CREATE TABLE IF NOT EXISTS request_history (
+    id TEXT PRIMARY KEY NOT NULL,
+    chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+    sent_at INTEGER NOT NULL,
+    provider_id TEXT NOT NULL,
+    model TEXT NOT NULL,
+    routing_level INTEGER CHECK (routing_level IN (0, 1, 2)),
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    total_tokens INTEGER,
+    detections TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS request_history_by_chat ON request_history(chat_id);
 `;
 
 function toChat([id, title, createdAt, lastActivityAt]: ChatRow): Chat {
@@ -83,6 +100,50 @@ function applyPragmas(db: Database): void {
  */
 export class ChatStore {
   private pendingFlush: Promise<void> = Promise.resolve();
+
+  readonly requestHistory: RequestHistoryStore = {
+    save: async (entry) => {
+      const { id, chatId, sentAt, pair, tokens, detections } = entry;
+      const summary = detections
+        .filter(({ type, count }) => isRequestDetectionType(type) && isValidDetectionCount(count))
+        .map(({ type, count }) => ({ type, count }));
+      this.db.run(
+        `INSERT INTO request_history
+           (id, chat_id, sent_at, provider_id, model, routing_level, input_tokens, output_tokens, total_tokens, detections)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET chat_id = excluded.chat_id, sent_at = excluded.sent_at,
+           provider_id = excluded.provider_id, model = excluded.model, routing_level = excluded.routing_level,
+           input_tokens = excluded.input_tokens, output_tokens = excluded.output_tokens,
+           total_tokens = excluded.total_tokens, detections = excluded.detections`,
+        [id, chatId, sentAt, pair.providerId, pair.model, pair.level ?? null, tokens.input, tokens.output, tokens.total,
+          JSON.stringify(summary)],
+      );
+      await this.flush();
+    },
+    list: async (filter) => this.listRequests(filter),
+    deleteAll: async () => {
+      this.db.run("DELETE FROM request_history");
+      await this.flush();
+    },
+  };
+
+  private listRequests(filter: RequestHistoryFilter = {}): RequestHistoryEntry[] {
+    const { providerId, model, hasDetections } = filter;
+    return this.query<[string, string, number, string, string, SentPair["level"] | null, number | null,
+      number | null, number | null, string]>(
+      `SELECT id, chat_id, sent_at, provider_id, model, routing_level, input_tokens, output_tokens, total_tokens, detections
+       FROM request_history
+       WHERE (? IS NULL OR provider_id = ?) AND (? IS NULL OR model = ?)
+         AND (? IS NULL OR (detections <> '[]') = ?)
+       ORDER BY sent_at DESC, id ASC`,
+      [providerId ?? null, providerId ?? null, model ?? null, model ?? null,
+        hasDetections === undefined ? null : Number(hasDetections), Number(hasDetections ?? false)],
+    ).map(([id, chatId, sentAt, providerId, model, level, input, output, total, detections]) => ({
+      id, chatId, sentAt, pair: { providerId, model, ...(level == null ? {} : { level }) },
+      tokens: { input, output, total },
+      detections: JSON.parse(detections) as RequestDetectionCount[],
+    }));
+  }
 
   private constructor(
     private readonly db: Database,
@@ -238,7 +299,7 @@ export class ChatStore {
     }
   }
 
-  private query<Row extends unknown[]>(sql: string, params: (string | number)[] = []): Row[] {
+  private query<Row extends unknown[]>(sql: string, params: (string | number | null)[] = []): Row[] {
     const statement = this.db.prepare(sql);
     try {
       statement.bind(params);
