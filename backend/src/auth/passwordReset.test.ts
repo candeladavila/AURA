@@ -156,6 +156,30 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(valid[0]!.token_hash).toBe(hashToken(mails.at(-1)!.token));
   });
 
+  it("no emite otro código si el usuario pidió uno hace menos de 60 segundos (revisión de la #207)", async () => {
+    await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    clock = new Date("2026-12-11T10:00:59.000Z");
+
+    const response = await requestReset({ email: "ada@example.com" });
+    await settle();
+
+    expect(response.json()).toEqual(REQUESTED);
+    expect(mails).toHaveLength(1);
+    const valid = (await storedCodes()).filter(({ used_at }) => used_at === null);
+    expect(valid.map(({ token_hash }) => token_hash)).toEqual([hashToken(mails[0]!.token)]);
+  });
+
+  it("a partir de 60 segundos emite un código nuevo (revisión de la #207)", async () => {
+    await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    clock = new Date("2026-12-11T10:01:00.000Z");
+
+    await requestReset({ email: "ada@example.com" });
+
+    await vi.waitFor(() => expect(mails).toHaveLength(2));
+  });
+
   it("si el envío falla, responde 202 y el log solo registra el tipo de error (R-06)", async () => {
     let logs = "";
     let sentToken = "";
