@@ -123,7 +123,11 @@ describe("AURA: Cerrar sesión sin sesión abierta (revisión de la #100)", () =
   });
 });
 
-describe("AURA: Eliminar cuenta (HU06-T01)", () => {
+describe("AURA: Eliminar cuenta (HU06-T01, T02)", () => {
+  beforeEach(() => {
+    answers = [PASSWORD];
+  });
+
   it("pide confirmación antes de solicitar la baja", async () => {
     await deleteAccount(session, ui);
 
@@ -144,7 +148,7 @@ describe("AURA: Eliminar cuenta (HU06-T01)", () => {
   it("comunica que la cuenta se ha eliminado", async () => {
     await deleteAccount(session, ui);
 
-    expect(session.deleteAccount).toHaveBeenCalled();
+    expect(session.deleteAccount).toHaveBeenCalledWith(PASSWORD);
     expect(ui.info).toHaveBeenCalledWith("Tu cuenta de AURA se ha eliminado.");
   });
 
@@ -162,6 +166,32 @@ describe("AURA: Eliminar cuenta (HU06-T01)", () => {
     await deleteAccount(session, ui);
 
     expect(ui.error).toHaveBeenCalledWith("La sesión no es válida.");
+    expect(ui.info).not.toHaveBeenCalled();
+  });
+
+  it("tras confirmar, pide la contraseña actual oculta (HU06-T02)", async () => {
+    await deleteAccount(session, ui);
+
+    expect(ui.input).toHaveBeenCalledWith(expect.objectContaining({ prompt: "Contraseña actual", password: true }));
+    expect(ui.confirm.mock.invocationCallOrder[0]).toBeLessThan(ui.input.mock.invocationCallOrder[0]!);
+  });
+
+  it("si el usuario cancela la contraseña, no hace nada (HU06-T02)", async () => {
+    answers = [undefined];
+
+    await deleteAccount(session, ui);
+
+    expect(session.deleteAccount).not.toHaveBeenCalled();
+    expect(ui.info).not.toHaveBeenCalled();
+    expect(ui.error).not.toHaveBeenCalled();
+  });
+
+  it("si la contraseña no es correcta, lo indica y no da la baja por hecha (HU06-T02)", async () => {
+    session.deleteAccount.mockRejectedValueOnce(new AccountApiError(403, "La contraseña actual no es correcta."));
+
+    await deleteAccount(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("La contraseña actual no es correcta.");
     expect(ui.info).not.toHaveBeenCalled();
   });
 });

@@ -81,9 +81,9 @@ export class AccountClient {
     await this.send<undefined>("POST", "/auth/logout", { authorization: `Bearer ${token}` });
   }
 
-  /** Solicita la baja de la cuenta de la sesión (HU06). */
-  async deleteAccount(token: string): Promise<void> {
-    await this.send<undefined>("DELETE", "/auth/me", { authorization: `Bearer ${token}` });
+  /** Solicita la baja de la cuenta de la sesión, confirmando la identidad con la contraseña actual (HU06). */
+  async deleteAccount(token: string, currentPassword: string): Promise<void> {
+    await this.send<undefined>("DELETE", "/auth/me", { authorization: `Bearer ${token}` }, { currentPassword });
   }
 
   /** Datos de la cuenta de la sesión (HU08-T02). */

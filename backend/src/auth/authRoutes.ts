@@ -5,6 +5,7 @@ import {
   deleteUser,
   EmailAlreadyRegisteredError,
   findCredentialsByEmail,
+  findPasswordHashById,
   findUserById,
   revokeSession,
   updateUserProfile,
@@ -42,6 +43,10 @@ interface LoginBody {
   password: string;
 }
 
+interface DeleteAccountBody {
+  currentPassword: string;
+}
+
 const registerSchema = {
   body: {
     type: "object",
@@ -77,6 +82,17 @@ const updateProfileSchema = {
       firstName: NAME_SCHEMA,
       lastName: NAME_SCHEMA,
       email: EMAIL_SCHEMA,
+    },
+  },
+} as const;
+
+const deleteAccountSchema = {
+  body: {
+    type: "object",
+    required: ["currentPassword"],
+    additionalProperties: false,
+    properties: {
+      currentPassword: { type: "string", maxLength: MAX_PASSWORD_LENGTH },
     },
   },
 } as const;
@@ -135,11 +151,26 @@ export function registerAuthRoutes(app: FastifyInstance, { pool, now }: { pool: 
     return reply.code(200).send(user);
   });
 
-  // Baja de la cuenta (RF-05, HU06): borra el usuario de la sesión y sus sesiones.
-  app.delete("/auth/me", { preHandler: requireSession({ pool, now }) }, async (request, reply) => {
-    await deleteUser(pool, request.session!.userId);
-    return reply.code(204).send();
-  });
+  // Baja de la cuenta (RF-05, HU06): con la contraseña actual, borra el usuario de la sesión y sus sesiones.
+  app.delete<{ Body: DeleteAccountBody }>(
+    "/auth/me",
+    {
+      // En onRequest, antes de validar el cuerpo: sin sesión responde 401, no 400.
+      onRequest: requireSession({ pool, now }),
+      schema: deleteAccountSchema,
+      config: { invalidMessage: "Los datos de la baja no son válidos." },
+    },
+    async (request, reply) => {
+      const { userId } = request.session!;
+      const passwordHash = await findPasswordHashById(pool, userId);
+      // 403 y no 401: la sesión sigue valiendo aunque la contraseña actual no sea correcta.
+      if (!passwordHash || !(await verifyPassword(passwordHash, request.body.currentPassword))) {
+        return reply.code(403).send({ message: "La contraseña actual no es correcta." });
+      }
+      await deleteUser(pool, userId);
+      return reply.code(204).send();
+    },
+  );
 
   app.patch<{ Body: ProfileChanges }>(
     "/auth/me",

@@ -63,13 +63,13 @@ export class AccountSession {
   }
 
   /**
-   * Solicita al backend la baja de la cuenta de la sesión (HU06). Devuelve false si no había una sesión vigente.
-   * Si el backend la rechaza, propaga el error.
+   * Solicita al backend la baja de la cuenta de la sesión con la contraseña actual (HU06). Devuelve false si no
+   * había una sesión vigente. Si el backend la rechaza, propaga el error.
    */
-  async deleteAccount(): Promise<boolean> {
+  async deleteAccount(currentPassword: string): Promise<boolean> {
     const token = await this.currentToken();
     if (!token) return false;
-    await this.api.deleteAccount(token);
+    await this.api.deleteAccount(token, currentPassword);
     return true;
   }
 

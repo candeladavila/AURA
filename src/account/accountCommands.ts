@@ -67,15 +67,18 @@ export async function logOut(session: Session, ui: AccountUi): Promise<void> {
   });
 }
 
-/** Solicita la baja de la cuenta tras pedir confirmación (RF-05, HU06). */
+/** Solicita la baja de la cuenta tras pedir confirmación y la contraseña actual (RF-05, HU06). */
 export async function deleteAccount(session: Session, ui: AccountUi): Promise<void> {
   const confirmed = await ui.confirm(
     "¿Eliminar tu cuenta de AURA? Se borrarán tu cuenta y tus datos, y no se puede deshacer.",
     "Eliminar cuenta",
   );
   if (!confirmed) return;
+  const values = await ask(ui, "Eliminar cuenta de AURA", [{ prompt: "Contraseña actual", password: true }]);
+  if (!values) return;
+  const [currentPassword = ""] = values;
   await run(ui, async () => {
-    const deleted = await session.deleteAccount();
+    const deleted = await session.deleteAccount(currentPassword);
     ui.info(deleted ? "Tu cuenta de AURA se ha eliminado." : "No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
   });
 }
