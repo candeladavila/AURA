@@ -1,4 +1,18 @@
 import { apiBillingNotices } from "../providers/apiBillingNotices";
+import type { ProviderUsageNotice } from "./providerUsage";
+
+const usageMessages: Record<ProviderUsageNotice, string> = {
+  "near-limit": "Se acerca un límite de uso. Consulta los límites activos en el proveedor. Saldo no comunicado.",
+  "rate-limited": "El proveedor aplicó un límite de ritmo o uso. Consulta sus límites antes de reintentar.",
+  "spend-limit": "Se alcanzó un límite de gasto. Revisa la facturación de la cuenta o proyecto.",
+  "insufficient-balance": "El proveedor indica que el saldo es insuficiente. Revisa la facturación de la cuenta.",
+  "low-balance": "El proveedor indica un saldo bajo. Consulta el saldo y los límites activos en DeepSeek.",
+  "billing-error": "El proveedor indica un problema de facturación. Revisa la cuenta o el proyecto.",
+  "unknown-limit": "El proveedor restringió el envío. El saldo y la causa concreta del límite son desconocidos.",
+  "unknown": "Saldo o límite restante desconocidos. Consulta el panel del proveedor.",
+  "gemini-limit": "Gemini rechazó el envío por un límite de uso. El restante es desconocido. Consulta los límites en Google AI Studio.",
+  "gemini-unknown": "Consulta en Google AI Studio los límites de peticiones por minuto y día y de tokens por minuto. Saldo y restante desconocidos.",
+};
 
 /** Página de la conversación (ADR-009): sin recursos externos y con el script y los estilos firmados con el nonce. */
 export function conversationHtml(nonce: string): string {
@@ -12,6 +26,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
+.usage-notice{border-inline-start:2px solid var(--vscode-editorWarning-foreground);padding-inline-start:8px}
 #api-billing p{margin:8px 0 0;overflow-wrap:anywhere}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
@@ -26,6 +41,7 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 <div class="composer-row"><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
+const usageText = new Map(${JSON.stringify(Object.entries(usageMessages))});
 const byId = (id) => document.getElementById(id);
 const messages = byId('messages');
 const error = byId('error');
@@ -167,6 +183,12 @@ window.addEventListener('message', (event) => {
     status = add('Enviando…', 'status');
   }
   else if (data.type === 'comparison') comparison = typeof data.original === 'string' ? data : undefined;
+  else if (data.type === 'providerUsage') {
+    const text = usageText.get(data.notice);
+    if (text && typeof data.providerName === 'string' && typeof data.model === 'string') {
+      add(data.providerName + ' · ' + data.model + ' — ' + text, 'usage-notice');
+    }
+  }
   else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
   else if (data.type === 'reply') {
     finish();
