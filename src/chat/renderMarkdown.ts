@@ -46,6 +46,7 @@ export function renderMarkdown(text: string): HTMLElement {
       while (index < lines.length && !lines[index]!.trimStart().startsWith(marker)) codeLines.push(lines[index++]!);
       if (index < lines.length) index++;
       const pre = document.createElement("pre"); const code = document.createElement("code");
+      pre.setAttribute("tabindex", "0"); pre.setAttribute("aria-label", "Bloque de código desplazable");
       code.textContent = codeLines.join("\n") + (codeLines.length ? "\n" : ""); pre.append(code); container.append(pre); continue;
     }
     const list = lines[index]!.match(/^\s*(?:([-+*])\s+|(\d+)[.)]\s+)/);
