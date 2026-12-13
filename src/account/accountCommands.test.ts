@@ -194,4 +194,15 @@ describe("AURA: Eliminar cuenta (HU06-T01, T02)", () => {
     expect(ui.error).toHaveBeenCalledWith("La contraseña actual no es correcta.");
     expect(ui.info).not.toHaveBeenCalled();
   });
+
+  it("si el backend no responde, avisa de que la sesión local se ha cerrado sin confirmar la baja (HU06-T04)", async () => {
+    session.deleteAccount.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await deleteAccount(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith(
+      "No se pudo conectar con el servidor de cuentas. Se ha cerrado la sesión en este equipo, pero puede que la cuenta no se haya eliminado: inicia sesión y vuelve a intentarlo.",
+    );
+    expect(ui.info).not.toHaveBeenCalled();
+  });
 });

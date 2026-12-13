@@ -1,0 +1,1 @@
+- HU06-T04 (#141). Tras la baja de la cuenta, la extensión borra la sesión guardada en `SecretStorage`, también si el backend no responde, y en ese caso avisa de que puede que la cuenta no se haya eliminado. Las credenciales eliminadas responden como un usuario inexistente y los tokens anteriores dejan de valer (RF-05, RNF-02, RNF-06).

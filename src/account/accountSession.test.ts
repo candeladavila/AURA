@@ -110,6 +110,37 @@ describe("solicitar la baja de la cuenta (HU06-T01, T02)", () => {
   });
 });
 
+describe("sesión local tras la baja (HU06-T04)", () => {
+  it("borra la sesión local cuando el backend confirma la baja", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await session.deleteAccount(PASSWORD);
+
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it("borra la sesión local aunque el backend no responda, y propaga el error", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.deleteAccount.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ status: 0 });
+
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it.each([
+    [403, "La contraseña actual no es correcta."],
+    [500, "El servidor de cuentas ha devuelto un error inesperado."],
+  ])("conserva la sesión local si el backend responde %i", async (status, message) => {
+    await session.login("ada@example.com", PASSWORD);
+    api.deleteAccount.mockRejectedValueOnce(new AccountApiError(status, message));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ status });
+
+    await expect(session.currentToken()).resolves.toBe(TOKEN);
+  });
+});
+
 describe("sesión caducada (CP-08)", () => {
   it("la considera cerrada y la borra", async () => {
     await session.login("ada@example.com", PASSWORD);

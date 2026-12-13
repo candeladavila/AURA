@@ -186,3 +186,36 @@ describe("baja en una sola transacción (HU06-T03)", () => {
     expect(released).toBe(1);
   });
 });
+
+describe("credenciales tras la baja (HU06-T04)", () => {
+  it("el inicio de sesión con esas credenciales responde igual que con un correo que no existe", async () => {
+    const token = await login("ada@example.com");
+    await deleteAccount(token);
+
+    const deleted = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { email: "ada@example.com", password: PASSWORD },
+    });
+    const unknown = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { email: "nadie@example.com", password: PASSWORD },
+    });
+
+    expect(deleted.statusCode).toBe(401);
+    expect(deleted.json()).toEqual(unknown.json());
+  });
+
+  it("los tokens anteriores dejan de ser válidos", async () => {
+    const token = await login("ada@example.com");
+    const other = await login("ada@example.com");
+    await deleteAccount(token);
+
+    for (const previous of [token, other]) {
+      const response = await app.inject({ method: "GET", url: "/auth/me", headers: { authorization: `Bearer ${previous}` } });
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({ message: "La sesión no es válida." });
+    }
+  });
+});
