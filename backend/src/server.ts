@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "./app";
-import type { Queryable } from "./users/usersRepository";
+import type { Database } from "./users/usersRepository";
 
 export interface ServerConfig {
   databaseUrl: string;
@@ -36,7 +36,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
 
 /** Arranca la API solo por HTTPS: no hay ningún puerto HTTP sin cifrar (RNF-03). */
 export async function startServer(options: {
-  pool: Queryable;
+  pool: Database;
   tls: ServerConfig["tls"];
   host: string;
   port: number;
