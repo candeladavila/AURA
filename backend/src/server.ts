@@ -34,6 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     tls: { cert: readFileSync(env.TLS_CERT_PATH, "utf8"), key: readFileSync(env.TLS_KEY_PATH, "utf8") },
     host: LOCAL_HOST,
     port,
+    ...(env.SMTP_HOST ? { mail: { host: env.SMTP_HOST, port: Number(env.SMTP_PORT), from: env.MAIL_FROM ?? "" } } : {}),
   };
 }
 
