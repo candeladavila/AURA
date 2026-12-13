@@ -90,7 +90,8 @@ describe("baja completa en el backend (HU06-T06)", () => {
 
     expect(response.statusCode).toBe(204);
     expect(nothingLeft(await rowsOf(adaId))).toBe(true);
-    expect(await rowsOf(graceId)).toEqual({ users: 1, sessions: 1 });
+    // Solo las filas que tiene la otra cuenta: una tabla nueva con `user_id` no debe romper la comprobación.
+    expect(await rowsOf(graceId)).toMatchObject({ users: 1, sessions: 1 });
   });
 
   it("después de la baja, las credenciales responden como un usuario inexistente", async () => {
