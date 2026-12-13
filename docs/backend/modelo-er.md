@@ -70,7 +70,8 @@ Códigos de un solo uso para recuperar la contraseña (RF-04, HU13-T02). Las reg
 | `id` | UUID | Clave primaria generada por la base de datos. |
 | `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: los códigos se borran con el usuario (RNF-06). |
 | `token_hash` | texto | Obligatorio y único (índice `password_reset_tokens_token_hash_unique`). SHA-256 del código; el código en claro solo está en el correo (RNF-02). |
-| `created_at` | fecha y hora con zona | Momento de la solicitud. |
+| (índice) | — | `password_reset_tokens_one_open_per_user`: único sobre `user_id` cuando `used_at` es nulo. Cada usuario tiene como mucho un código sin usar. |
+| `created_at` | fecha y hora con zona | Momento de la solicitud. Sirve para la espera de 60 segundos entre códigos. |
 | `expires_at` | fecha y hora con zona | Obligatorio. 30 minutos después de la solicitud. |
 | `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código vale si es nulo y `expires_at` no ha pasado. |
 

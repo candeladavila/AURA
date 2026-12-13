@@ -213,7 +213,8 @@ Todo el flujo ocurre en el comando de la paleta **AURA: Recuperar contraseña**,
 | Código | 32 bytes aleatorios en base64url (43 caracteres), como el token de sesión. Se pega en VS Code, no es un enlace. |
 | Caducidad | **30 minutos** desde la solicitud |
 | Usos | Uno. Después del cambio, el código ya no vale. |
-| Códigos por usuario | Solo vale el último: una solicitud nueva anula los códigos anteriores del usuario que no se hayan usado. |
+| Códigos por usuario | Como mucho uno sin usar: una solicitud nueva anula los anteriores, y un índice único parcial lo garantiza aunque lleguen dos solicitudes a la vez. |
+| Espera entre códigos | 60 segundos: si el usuario pidió un código hace menos, no se emite otro ni se envía correo. La respuesta es la misma. |
 | Sesiones | Al restablecer la contraseña se cierran todas las sesiones abiertas del usuario, por si alguien con la contraseña anterior tenía una. |
 | Almacenamiento | Solo el SHA-256 del código. El código en claro solo existe en el correo y en la llamada a la interfaz de envío. |
 
@@ -233,7 +234,7 @@ Pide un código de recuperación (RF-04). No exige sesión.
 
 - El correo se compara sin distinguir mayúsculas, como en el inicio de sesión.
 - La respuesta no revela si el correo está registrado: el `202` es idéntico, y el `400` solo depende del formato.
-- La ruta responde sin esperar a que termine el envío del correo, para que ni el tiempo de respuesta ni un fallo del servidor de correo delaten las cuentas que existen. Si el envío falla, se registra solo el tipo de error, como en el resto de errores internos.
+- La ruta solo busca al usuario, algo que hace en los dos casos, y responde. Emitir el código y enviar el correo ocurre después de responder, así que ni el tiempo de respuesta ni un fallo, aunque sea síncrono, delatan las cuentas que existen. Si algo falla, se registra solo el tipo de error, como en el resto de errores internos.
 
 ### `POST /auth/password-reset/confirm`
 
@@ -252,6 +253,7 @@ Fija una contraseña nueva con el código recibido (RF-04). No exige sesión: el
 
 - La [política de contraseñas](#política-de-contraseñas) es la misma que al registrarse y al cambiar la contraseña con sesión iniciada (RNF-04): de 12 a 256 caracteres, definida una sola vez en el backend.
 - La política se comprueba antes que el código, sin consultar la base de datos.
+- Antes de calcular el hash argon2 de la contraseña nueva se comprueba, con una consulta barata, que el código vale. Un código inventado o caducado no cuesta CPU. El código se gasta después de forma atómica dentro de la transacción.
 - En cualquier `400` no se cambia nada: ni la contraseña, ni el código, ni las sesiones.
 - El mensaje del código es el mismo en todos los casos, para no revelar si un código existió.
 
@@ -264,7 +266,7 @@ La tabla `password_reset_tokens` se crea con [`002_create_password_reset_tokens.
 | `id` | UUID | Clave primaria generada por la base de datos. |
 | `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: los códigos se borran al borrar el usuario (HU06, RNF-06). |
 | `token_hash` | texto | Obligatorio y único. SHA-256 del código; nunca el código en claro (RNF-02). |
-| `created_at` | fecha y hora con zona | Momento de la solicitud. |
+| `created_at` | fecha y hora con zona | Momento de la solicitud. Sirve para la espera de 60 segundos entre códigos. |
 | `expires_at` | fecha y hora con zona | Obligatorio. `created_at` más 30 minutos. |
 | `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código es válido si es nulo y `expires_at` no ha pasado. |
 
@@ -301,7 +303,7 @@ export interface PasswordResetMailer {
 
 Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
 
-- No se limita cuántas solicitudes de recuperación se pueden hacer por correo o por dirección IP. En local no tiene impacto; lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
+- Por usuario, la espera de 60 segundos limita los correos que se pueden enviar. No se limitan las solicitudes por dirección IP ni las de `/confirm`: en local no tiene impacto y lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
 - Los dos [riesgos anotados en HU08](#riesgos-anotados-para-hu13) siguen abiertos. El primero afecta a la recuperación: si alguien cambia el correo con una sesión robada, el código de recuperación llega al correo nuevo. Una medida posible es avisar al correo anterior cuando se cambia.
 
 ## Logs

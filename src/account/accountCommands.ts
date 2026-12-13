@@ -76,7 +76,8 @@ type Recovery = Pick<AccountSession, "requestPasswordReset" | "resetPassword">;
 
 /**
  * AURA: Recuperar contraseña (RF-04). Pide el código y, sin cerrar el flujo, espera a que el usuario lo pegue
- * desde su correo. Si cancela y vuelve a empezar, se pide un código nuevo y el anterior deja de valer.
+ * desde su correo. Si cancela y vuelve a empezar, se pide un código nuevo y el anterior deja de valer; antes
+ * de un minuto, el backend no emite otro y sigue valiendo el anterior.
  */
 export async function recoverPassword(session: Recovery, ui: AccountUi): Promise<void> {
   const title = "Recuperar contraseña de AURA";
