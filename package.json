@@ -84,6 +84,18 @@
         "icon": "$(trash)"
       },
       {
+        "command": "aura.history.filter",
+        "title": "Filtrar historial…",
+        "category": "AURA",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "aura.history.clearFilters",
+        "title": "Quitar filtros",
+        "category": "AURA",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "aura.account.edit",
         "title": "Modificar cuenta",
         "category": "AURA"
@@ -140,6 +152,11 @@
         "view": "aura.history",
         "contents": "No se pudo cargar el historial.\n[Reintentar](command:aura.history.refresh)",
         "when": "aura.history.loadError"
+      },
+      {
+        "view": "aura.history",
+        "contents": "Ninguna petición cumple los filtros.\n[Quitar filtros](command:aura.history.clearFilters)",
+        "when": "aura.history.noMatches"
       }
     ],
     "menus": {
@@ -155,9 +172,19 @@
           "group": "navigation@2"
         },
         {
-          "command": "aura.history.refresh",
+          "command": "aura.history.filter",
           "when": "view == aura.history",
           "group": "navigation@1"
+        },
+        {
+          "command": "aura.history.clearFilters",
+          "when": "view == aura.history && aura.history.filtered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aura.history.refresh",
+          "when": "view == aura.history",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [

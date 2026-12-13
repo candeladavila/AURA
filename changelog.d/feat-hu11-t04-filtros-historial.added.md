@@ -1,0 +1,1 @@
+- HU11-T04 (#159). Filtros de la vista **Historial** por proveedor, modelo y datos sensibles, que se combinan entre sí. La vista muestra qué filtros hay activos, avisa cuando ninguna petición los cumple y **Quitar filtros** vuelve a mostrar todo el historial. Las opciones salen de las peticiones del propio historial. Diseño en `docs/ui/hu11-historial.md` (RF-15, RNF-01 y RNF-10).
