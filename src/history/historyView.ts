@@ -2,7 +2,7 @@ import type { QuickInputButton, QuickPickItem } from "vscode";
 import type { RequestHistoryFilter } from "../persistence/requestHistory";
 import type { QuickPickLike } from "../providers/ui/providerSteps";
 import { runClearSensitiveData } from "./clearSensitiveDataFlow";
-import { describeFilter, filterOptions } from "./historyFilter";
+import { describeFilter, filterOptions, type FilterOptions } from "./historyFilter";
 import { runHistoryFilter } from "./historyFilterFlow";
 import { toHistoryItem, type HistoryItem } from "./historyItem";
 import type { ReadHistory } from "./historyReader";
@@ -34,6 +34,9 @@ export interface HistoryViewDeps {
 }
 
 export const historyViewId = "aura.history";
+
+/** Mismo texto que el estado de error de la vista (package.json, viewsWelcome). */
+const loadErrorMessage = "No se pudo cargar el historial.";
 
 const isActive = (filter: RequestHistoryFilter) => Object.keys(filter).length > 0;
 
@@ -98,16 +101,19 @@ export function registerHistoryView(host: HistoryViewHost, deps: HistoryViewDeps
   return [
     treeView,
     host.registerCommand("aura.history.refresh", refresh),
-    host.registerCommand("aura.history.filter", () => runHistoryFilter({
-      ui: host.ui,
-      // Las opciones salen de todo el historial, sin filtros: son los proveedores y modelos usados.
-      options: async () => {
+    host.registerCommand("aura.history.filter", async () => {
+      let options: FilterOptions;
+      try {
+        // Las opciones salen de todo el historial, sin filtros: son los proveedores y modelos usados.
         const [entries, catalog] = await Promise.all([deps.readHistory(), deps.catalog.listCatalog()]);
-        return filterOptions(entries, catalog);
-      },
-      current: () => filter,
-      apply: applyFilter,
-    })),
+        options = filterOptions(entries, catalog);
+      } catch {
+        // El error no se muestra ni se registra: podría contener datos sensibles (RNF-01).
+        await host.ui.showErrorMessage(loadErrorMessage);
+        return;
+      }
+      await runHistoryFilter({ ui: host.ui, options: async () => options, current: () => filter, apply: applyFilter });
+    }),
     host.registerCommand("aura.history.clearFilters", () => applyFilter({})),
     host.registerCommand("aura.history.clearSensitiveData", async (row?: unknown) => {
       if (!isRowWithChat(row)) return;
