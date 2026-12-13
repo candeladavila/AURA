@@ -33,4 +33,13 @@ describe("envío del correo de recuperación por SMTP (HU13-T03)", () => {
     expect(smtp.mails[0]?.to).toEqual(["ada@example.com"]);
     expect(smtp.mails[0]?.text).toContain("codigo-inventado-de-recuperacion");
   });
+
+  it("saluda al usuario, indica la caducidad y pide ignorarlo si no pidió el cambio", async () => {
+    await mailerFor(smtp).sendPasswordReset(MAIL);
+
+    const text = smtp.mails[0]?.text ?? "";
+    expect(text).toContain("Hola, Ada:");
+    expect(text).toContain("El código caduca el 11/12/2026 a las 10:30 (UTC).");
+    expect(text).toContain("Si no has pedido cambiar la contraseña, ignora este correo");
+  });
 });
