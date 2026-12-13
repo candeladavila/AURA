@@ -168,9 +168,9 @@ const checks: Check[] = [
     assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
   }],
 
-  ["la extensión registra los comandos de cuenta (HU01-T03)", async () => {
+  ["la extensión registra los comandos de cuenta (HU01-T03, HU06-T01)", async () => {
     const commands = await vscode.commands.getCommands(true);
-    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout"]) {
+    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout", "aura.account.delete"]) {
       assert.ok(commands.includes(command), `falta el comando ${command}`);
     }
   }],

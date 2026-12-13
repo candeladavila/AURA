@@ -72,7 +72,7 @@ Al abrir la vista se lee el historial. Mientras tanto, la vista muestra su barra
 
 **Actualizar historial** vuelve a leer el historial, con los filtros activos.
 
-La vista lee el historial desde un único punto (`src/history/historyReader.ts`), que es lo único que conoce el contrato del almacén: pide `list()` sin filtros, o `list(filtro)` con los filtros activos. El historial es local y no depende de la sesión. Mientras HU11-T02 no conecte el almacén en SQLite, la extensión registra la vista con una lectura vacía (`readRequestHistory` en `src/extension.ts`) y la vista muestra su estado vacío.
+La vista lee el historial desde un único punto (`src/history/historyReader.ts`), que es lo único que conoce el contrato del almacén. Sin filtros activos pide `list()`, y con filtros pasa los activos con `list(filtro)`. La extensión lo conecta a `ChatHistory.listRequests()` para leer el historial local en SQLite, con o sin sesión.
 
 ### Filtros
 

@@ -1,18 +1,33 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountApiError } from "./accountClient";
-import { createAccount, logIn, logOut, type AccountUi } from "./accountCommands";
+import { createAccount, deleteAccount, logIn, logOut, type AccountUi } from "./accountCommands";
 
 // Datos inventados: ninguna contraseña corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
 
 let answers: (string | undefined)[];
-let ui: AccountUi & { input: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
-let session: { register: ReturnType<typeof vi.fn>; login: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn> };
+let ui: AccountUi & {
+  input: ReturnType<typeof vi.fn>;
+  confirm: ReturnType<typeof vi.fn>;
+  info: ReturnType<typeof vi.fn>;
+  error: ReturnType<typeof vi.fn>;
+};
+let session: {
+  register: ReturnType<typeof vi.fn>;
+  login: ReturnType<typeof vi.fn>;
+  logout: ReturnType<typeof vi.fn>;
+  deleteAccount: ReturnType<typeof vi.fn>;
+};
 
 beforeEach(() => {
   answers = [];
-  ui = { input: vi.fn(async () => answers.shift()), info: vi.fn(), error: vi.fn() };
-  session = { register: vi.fn(async () => ({})), login: vi.fn(async () => undefined), logout: vi.fn(async () => undefined) };
+  ui = { input: vi.fn(async () => answers.shift()), confirm: vi.fn(async () => true), info: vi.fn(), error: vi.fn() };
+  session = {
+    register: vi.fn(async () => ({})),
+    login: vi.fn(async () => undefined),
+    logout: vi.fn(async () => undefined),
+    deleteAccount: vi.fn(async () => true),
+  };
 });
 
 describe("AURA: Iniciar sesión (CP-10)", () => {
@@ -105,5 +120,89 @@ describe("AURA: Cerrar sesión sin sesión abierta (revisión de la #100)", () =
 
     expect(ui.info).toHaveBeenCalledWith("No hay ninguna sesión abierta.");
     expect(ui.info).not.toHaveBeenCalledWith("Has cerrado sesión.");
+  });
+});
+
+describe("AURA: Eliminar cuenta (HU06-T01, T02)", () => {
+  beforeEach(() => {
+    answers = [PASSWORD];
+  });
+
+  it("pide confirmación antes de solicitar la baja", async () => {
+    await deleteAccount(session, ui);
+
+    expect(ui.confirm).toHaveBeenCalledWith(expect.stringContaining("no se puede deshacer"), "Eliminar cuenta");
+    expect(ui.confirm.mock.invocationCallOrder[0]).toBeLessThan(session.deleteAccount.mock.invocationCallOrder[0]!);
+  });
+
+  it("si el usuario cancela la confirmación, no hace nada", async () => {
+    ui.confirm.mockResolvedValueOnce(false);
+
+    await deleteAccount(session, ui);
+
+    expect(session.deleteAccount).not.toHaveBeenCalled();
+    expect(ui.info).not.toHaveBeenCalled();
+    expect(ui.error).not.toHaveBeenCalled();
+  });
+
+  it("comunica que la cuenta se ha eliminado", async () => {
+    await deleteAccount(session, ui);
+
+    expect(session.deleteAccount).toHaveBeenCalledWith(PASSWORD);
+    expect(ui.info).toHaveBeenCalledWith("Tu cuenta de AURA se ha eliminado.");
+  });
+
+  it("sin sesión abierta, pide iniciar sesión", async () => {
+    session.deleteAccount.mockResolvedValueOnce(false);
+
+    await deleteAccount(session, ui);
+
+    expect(ui.info).toHaveBeenCalledWith("No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
+  });
+
+  it("si la baja falla, muestra el mensaje del backend y no la da por hecha", async () => {
+    session.deleteAccount.mockRejectedValueOnce(new AccountApiError(401, "La sesión no es válida."));
+
+    await deleteAccount(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("La sesión no es válida.");
+    expect(ui.info).not.toHaveBeenCalled();
+  });
+
+  it("tras confirmar, pide la contraseña actual oculta (HU06-T02)", async () => {
+    await deleteAccount(session, ui);
+
+    expect(ui.input).toHaveBeenCalledWith(expect.objectContaining({ prompt: "Contraseña actual", password: true }));
+    expect(ui.confirm.mock.invocationCallOrder[0]).toBeLessThan(ui.input.mock.invocationCallOrder[0]!);
+  });
+
+  it("si el usuario cancela la contraseña, no hace nada (HU06-T02)", async () => {
+    answers = [undefined];
+
+    await deleteAccount(session, ui);
+
+    expect(session.deleteAccount).not.toHaveBeenCalled();
+    expect(ui.info).not.toHaveBeenCalled();
+    expect(ui.error).not.toHaveBeenCalled();
+  });
+
+  it("si la contraseña no es correcta, lo indica y no da la baja por hecha (HU06-T02)", async () => {
+    session.deleteAccount.mockRejectedValueOnce(new AccountApiError(403, "La contraseña actual no es correcta."));
+
+    await deleteAccount(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith("La contraseña actual no es correcta.");
+    expect(ui.info).not.toHaveBeenCalled();
+  });
+
+  it("si el backend no responde, avisa de que la sesión local se ha cerrado sin confirmar la baja (HU06-T04)", async () => {
+    session.deleteAccount.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await deleteAccount(session, ui);
+
+    expect(ui.error).toHaveBeenCalledWith(
+      "No se pudo conectar con el servidor de cuentas. Se ha cerrado la sesión en este equipo, pero puede que la cuenta no se haya eliminado: inicia sesión y vuelve a intentarlo.",
+    );
+    expect(ui.info).not.toHaveBeenCalled();
   });
 });
