@@ -6,10 +6,10 @@ it("muestra estado y acciones dentro de la tarjeta de cada proveedor", () => {
   expect(html).toMatch(/Proveedor ficticio[\s\S]*Conectado[\s\S]*Comprobar conexión[\s\S]*Editar[\s\S]*Eliminar/);
 });
 
-it("incluye Cuenta a la izquierda de Historial", () => {
+it("incluye Cuenta a la derecha de Historial", () => {
   const html = renderHome([]);
   expect(html).toContain('data-page="account"');
-  expect(html.indexOf('data-page="account"')).toBeLessThan(html.indexOf('data-page="history"'));
+  expect(html.indexOf('data-page="account"')).toBeGreaterThan(html.indexOf('data-page="history"'));
 });
 
 it("diferencia la cuenta activa del acceso sin sesión", () => {

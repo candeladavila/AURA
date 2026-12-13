@@ -85,7 +85,7 @@
       "aura": [
         {
           "id": "aura.home",
-          "name": "Inicio",
+          "name": "AURA",
           "type": "webview"
         },
         {
