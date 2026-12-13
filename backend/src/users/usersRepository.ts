@@ -59,7 +59,8 @@ export class EmailAlreadyRegisteredError extends Error {
   override readonly name = "EmailAlreadyRegisteredError";
 }
 
-const UNIQUE_VIOLATION = "23505";
+/** Código de PostgreSQL de una clave única repetida. */
+export const UNIQUE_VIOLATION = "23505";
 
 /** El único índice único de users es el del correo (users_email_unique): su violación es un correo ya registrado. */
 const toEmailConflict = (error: unknown): unknown =>

@@ -10,6 +10,7 @@ import {
 import {
   findUserByEmail,
   inTransaction,
+  UNIQUE_VIOLATION,
   revokeAllSessions,
   updatePasswordHash,
   type Database,
@@ -84,6 +85,11 @@ export function registerPasswordResetRoutes(
               await cancelPasswordResetTokens(client, user.id, requestedAt);
               await createPasswordResetToken(client, user.id, hashToken(token), requestedAt, expiresAt);
               return true;
+            }).catch((error: unknown) => {
+              // Otra solicitud simultánea ya emitió el código (índice de un código sin usar por usuario):
+              // es un resultado esperado, no un error que registrar.
+              if ((error as { code?: unknown } | null)?.code === UNIQUE_VIOLATION) return false;
+              throw error;
             });
             if (!issued) return;
             await mailer.sendPasswordReset({ to: user.email, firstName: user.firstName, token, expiresAt });
