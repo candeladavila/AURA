@@ -1,5 +1,5 @@
 import { detectionTypeLabel } from "../chat/detectionReport";
-import type { RequestHistoryEntry } from "../persistence/requestHistory";
+import { isValidDetectionCount, type RequestHistoryEntry } from "../persistence/requestHistory";
 
 /** Datos de una fila de la vista del historial, sin depender de la API de VS Code. */
 export interface HistoryItem {
@@ -47,7 +47,8 @@ function sensitiveText(count: number): string {
  */
 export function toHistoryItem(entry: RequestHistoryEntry, { providerName, chatTitle }: HistoryItemContext): HistoryItem {
   const when = sentAtText(entry.sentAt);
-  const sensitive = entry.detections.reduce((sum, { count }) => sum + count, 0);
+  const detections = entry.detections.filter(({ count }) => isValidDetectionCount(count));
+  const sensitive = detections.reduce((sum, { count }) => sum + count, 0);
   const summary = [providerName, entry.pair.model, tokensText(entry.tokens.total), sensitiveText(sensitive)];
 
   const tooltip = [
@@ -55,7 +56,8 @@ export function toHistoryItem(entry: RequestHistoryEntry, { providerName, chatTi
     tokensDetail(entry.tokens),
     ...(sensitive === 0
       ? ["Sin datos sensibles"]
-      : ["Datos sensibles:", ...entry.detections.map(({ type, count }) => `${detectionTypeLabel(type) ?? type}: ${count}`)]),
+      : ["Datos sensibles:", ...detections.map(({ type, count }) =>
+        `${detectionTypeLabel(type) ?? "Tipo no reconocido"}: ${count}`)]),
     ...(entry.pair.level === undefined ? [] : [`Elegido por el modo Auto (nivel ${entry.pair.level})`]),
   ];
 
