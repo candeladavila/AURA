@@ -91,6 +91,22 @@ it("registra cada intento que llega al proveedor y conserva el historial al reab
   expect(await reopened.listRequests()).toEqual([]);
 });
 
+it("borra todo el historial de peticiones sin borrar los chats (HU06-T05, revisión de la #204)", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Chat que se conserva");
+  await history.recordRequest({
+    id: "peticion-1", chatId: chat.id, sentAt: Date.now(), pair: { providerId: "simulado", model: "modelo" },
+    tokens: { input: 1, output: 1, total: 2 },
+  }, []);
+
+  await history.deleteAllRequests();
+
+  await deactivate();
+  const reopened = await activate(context);
+  expect(await reopened.listRequests()).toEqual([]);
+  expect(reopened.listChats().map(({ id }) => id)).toEqual([chat.id]);
+});
+
 it("entrega la respuesta aunque falle el registro de la petición", async () => {
   const history = await activate(context);
   const chat = await history.createChat("Registro fallido");
