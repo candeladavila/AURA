@@ -1,5 +1,6 @@
 import type { ChatHistory } from "../chat/chatHistory";
 import type { RequestHistoryStore } from "../persistence/requestHistory";
+import type { SecretStorageLike } from "./accountSession";
 
 /** Datos de la cuenta guardados en el equipo que se borran con la baja (HU06-T05). */
 export interface LocalAccountData {
@@ -27,4 +28,22 @@ export async function deleteLocalAccountData({ chats, history }: LocalAccountDat
   } catch {
     throw new Error(FAILED);
   }
+}
+
+/** Borrado local que queda por terminar tras una baja confirmada por el backend (HU06-T05). */
+export interface PendingLocalDeletion {
+  isPending(): Promise<boolean>;
+  mark(): Promise<void>;
+  clear(): Promise<void>;
+}
+
+const PENDING_KEY = "aura.pendingLocalDeletion";
+
+/** Guarda la marca en SecretStorage, para que sobreviva a cerrar el aviso o VS Code. */
+export function pendingLocalDeletion(secrets: SecretStorageLike): PendingLocalDeletion {
+  return {
+    isPending: async () => (await secrets.get(PENDING_KEY)) !== undefined,
+    mark: async () => { await secrets.store(PENDING_KEY, "true"); },
+    clear: async () => { await secrets.delete(PENDING_KEY); },
+  };
 }

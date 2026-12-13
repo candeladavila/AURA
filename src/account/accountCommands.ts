@@ -1,5 +1,6 @@
 import { AccountApiError } from "./accountClient";
 import type { AccountSession } from "./accountSession";
+import type { PendingLocalDeletion } from "./localAccountData";
 
 /** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
 export interface AccountUi {
@@ -75,12 +76,28 @@ const UNCONFIRMED_DELETION =
 const LOCAL_DATA_FAILED =
   "La cuenta se ha eliminado del servidor, pero no se pudieron borrar los datos guardados en este equipo.";
 
+const LOCAL_DATA_RESUME =
+  "Los datos siguen guardados en este equipo. Ejecuta «AURA: Eliminar cuenta» para terminar de borrarlos.";
+
+const NOTHING_PENDING: PendingLocalDeletion = {
+  isPending: async () => false,
+  mark: async () => undefined,
+  clear: async () => undefined,
+};
+
 /**
  * Solicita la baja de la cuenta tras pedir confirmación y la contraseña actual (RF-05, HU06). Solo si el backend
  * la confirma, borra los datos guardados en el equipo; si eso falla, ofrece reintentarlo y no da la baja por
- * terminada hasta conseguirlo (HU06-T05).
+ * terminada hasta conseguirlo (HU06-T05). El borrado queda pendiente hasta terminarlo: si el usuario deja de
+ * reintentar, el comando lo retoma la próxima vez, sin volver a llamar al backend.
  */
-export async function deleteAccount(session: Session, ui: AccountUi, deleteLocalData: () => Promise<void>): Promise<void> {
+export async function deleteAccount(
+  session: Session,
+  ui: AccountUi,
+  deleteLocalData: () => Promise<void>,
+  pending: PendingLocalDeletion = NOTHING_PENDING,
+): Promise<void> {
+  if (await pending.isPending()) return finishLocalDeletion(ui, deleteLocalData, pending);
   const confirmed = await ui.confirm(
     "¿Eliminar tu cuenta de AURA? Se borrarán tu cuenta y tus datos, y no se puede deshacer.",
     "Eliminar cuenta",
@@ -98,7 +115,23 @@ export async function deleteAccount(session: Session, ui: AccountUi, deleteLocal
     });
     if (!deleted) ui.info("No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
   });
-  if (deleted && (await deleteLocalDataWithRetry(ui, deleteLocalData))) ui.info("Tu cuenta de AURA se ha eliminado.");
+  if (!deleted) return;
+  await pending.mark();
+  await finishLocalDeletion(ui, deleteLocalData, pending);
+}
+
+/** Borra los datos locales y quita la marca de pendiente; si el usuario deja de reintentar, explica cómo retomarlo. */
+async function finishLocalDeletion(
+  ui: AccountUi,
+  deleteLocalData: () => Promise<void>,
+  pending: PendingLocalDeletion,
+): Promise<void> {
+  if (!(await deleteLocalDataWithRetry(ui, deleteLocalData))) {
+    ui.error(LOCAL_DATA_RESUME);
+    return;
+  }
+  await pending.clear();
+  ui.info("Tu cuenta de AURA se ha eliminado.");
 }
 
 /** Borra los datos locales; si falla, ofrece reintentarlo. Devuelve false si el usuario deja de reintentar. */
