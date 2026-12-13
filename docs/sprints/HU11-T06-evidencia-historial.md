@@ -32,7 +32,7 @@ Para cada uno de los 13 casos del dataset, cada valor etiquetado se busca, en te
 - los mensajes y el diálogo de confirmación del borrado, que nombra el chat;
 - el chat tras borrar su mapeo;
 - el fichero SQLite completo;
-- todo lo que se escribe en la consola durante el caso.
+- todo lo que se escribe en la consola durante el caso. Hoy la extensión no escribe en la consola ni en un canal de salida, así que esta comprobación protege frente a registros futuros (alteración M7).
 
 Las entradas tampoco pueden contener marcadores `<SECRET_…>`. El título del chat es el propio prompt, así que la vista lo muestra en el tooltip y en el diálogo: el caso crítico cubre también su enmascarado.
 
@@ -62,7 +62,7 @@ No han aparecido defectos en el código de producción.
 
 | Métrica | Valor |
 | :--- | :--- |
-| Casos críticos de privacidad del historial | **13/13 = 100 %**. Ningún valor original aparece en el historial, la vista, SQLite ni los logs. |
+| Casos críticos de privacidad del historial | **13/13 = 100 %**. Ningún valor original aparece en el historial, la vista, SQLite ni la consola. Los 8 casos con secretos son los que lo prueban; los 5 sin secretos comprueban que el historial los registra sin datos sensibles. |
 | Borrado del mapeo desde la vista | 13/13 casos: el mapeo desaparece del `SecretStorage` y el historial se conserva. |
 | Resúmenes de detección correctos | 10/10 detecciones en 8 prompts. |
 
