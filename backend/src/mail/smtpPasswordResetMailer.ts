@@ -33,12 +33,31 @@ function passwordResetText({ firstName, token, expiresAt }: PasswordResetMail): 
   ].join("\n");
 }
 
+/**
+ * Fallo del envío sin el mensaje original: los errores SMTP suelen repetir la dirección del
+ * destinatario. Solo conserva el código del transporte (por ejemplo, `ESOCKET`) para el log (RNF-02).
+ */
+export class PasswordResetMailError extends Error {
+  override readonly name = "PasswordResetMailError";
+  readonly code: string | undefined;
+
+  constructor(code: unknown) {
+    super("No se pudo enviar el correo de recuperación.");
+    // Solo códigos con forma de constante: nunca texto libre del servidor.
+    this.code = typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) ? code : undefined;
+  }
+}
+
 /** Envía el correo de recuperación por SMTP (ADR-013). */
 export function createSmtpPasswordResetMailer({ host, port, from }: SmtpMailConfig): PasswordResetMailer {
   const transport = createTransport({ host, port, secure: false });
   return {
     async sendPasswordReset(mail) {
-      await transport.sendMail({ from, to: mail.to, subject: SUBJECT, text: passwordResetText(mail) });
+      try {
+        await transport.sendMail({ from, to: mail.to, subject: SUBJECT, text: passwordResetText(mail) });
+      } catch (error: unknown) {
+        throw new PasswordResetMailError((error as { code?: unknown } | null)?.code);
+      }
     },
   };
 }
