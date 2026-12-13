@@ -1,6 +1,6 @@
 import type { ChatHistory } from "../chat/chatHistory";
 import type { RequestHistoryStore } from "../persistence/requestHistory";
-import type { SecretStorageLike } from "./accountSession";
+import type * as vscode from "vscode";
 
 /** Datos de la cuenta guardados en el equipo que se borran con la baja (HU06-T05). */
 export interface LocalAccountData {
@@ -39,11 +39,14 @@ export interface PendingLocalDeletion {
 
 const PENDING_KEY = "aura.pendingLocalDeletion";
 
-/** Guarda la marca en SecretStorage, para que sobreviva a cerrar el aviso o VS Code. */
-export function pendingLocalDeletion(secrets: SecretStorageLike): PendingLocalDeletion {
+/** `globalState` de VS Code: lo que el borrado pendiente necesita de él. */
+export type StateLike = Pick<vscode.Memento, "get" | "update">;
+
+/** Guarda la marca en `globalState`, fuera del llavero: así sobrevive a un fallo de SecretStorage y a cerrar VS Code. */
+export function pendingLocalDeletion(state: StateLike): PendingLocalDeletion {
   return {
-    isPending: async () => (await secrets.get(PENDING_KEY)) !== undefined,
-    mark: async () => { await secrets.store(PENDING_KEY, "true"); },
-    clear: async () => { await secrets.delete(PENDING_KEY); },
+    isPending: async () => state.get(PENDING_KEY) === true,
+    mark: async () => { await state.update(PENDING_KEY, true); },
+    clear: async () => { await state.update(PENDING_KEY, undefined); },
   };
 }
