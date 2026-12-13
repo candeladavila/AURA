@@ -1,0 +1,1 @@
+- HU08-T04 (#148). `PATCH /auth/me` admite el campo `email` para cambiar el correo del usuario de la sesión; exige sesión activa (RF-03, RNF-05).
