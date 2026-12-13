@@ -101,6 +101,13 @@
           "title": "AURA",
           "icon": "resources/aura.svg"
         }
+      ],
+      "panel": [
+        {
+          "id": "auraHistory",
+          "title": "Historial de AURA",
+          "icon": "resources/aura.svg"
+        }
       ]
     },
     "views": {
@@ -120,11 +127,12 @@
           "name": "Proveedores de IA",
           "visibility": "collapsed",
           "when": "false"
-        },
+        }
+      ],
+      "auraHistory": [
         {
           "id": "aura.history",
           "name": "Historial"
-
         }
       ]
     },
