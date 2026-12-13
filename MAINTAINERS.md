@@ -30,6 +30,8 @@ Las tareas que no se ven en el código tienen una persona titular y una suplente
 
 Cada módulo tiene al menos dos personas que lo conocen y pueden revisarlo, mantenerlo y explicarlo. Si un módulo se queda con una sola, se nombra otra (ver [salida de un mantenedor](GOVERNANCE.md#salida-de-un-mantenedor-y-relevo-del-conocimiento)).
 
+Quien cambia un módulo en el que no aparece se añade a su fila, y quien crea un módulo nuevo añade su fila con su nombre y el de quien revisa la pull request, como explica la [guía de contribución](CONTRIBUTING.md#documentación-requisitos-y-adrs).
+
 | Módulo | Qué hace | Personas |
 | :--- | :--- | :--- |
 | [`src/masking/`](src/masking/) | Detección y enmascaramiento de secretos | Carlos, Gonzalo, José Carlos |
