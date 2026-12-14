@@ -87,14 +87,14 @@ En ambos casos se le retira el permiso de escritura y se actualiza [MAINTAINERS.
 
 ## Salida de un mantenedor y relevo del conocimiento
 
-Para que ningún módulo dependa de una sola persona, cada módulo tiene al menos **dos personas que lo conocen**, apuntadas en [MAINTAINERS.md](MAINTAINERS.md#conocimiento-por-módulo). La segunda se mantiene al día revisando las pull requests de ese módulo. Un módulo con una sola persona es un [indicador de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) y se corrige nombrando a otra.
+Para que ningún módulo dependa de una sola persona, cada módulo debe tener al menos **dos personas que lo conocen**, apuntadas en [MAINTAINERS.md](MAINTAINERS.md#conocimiento-por-módulo). Un módulo con una sola persona es un [indicador de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) y se corrige asignándole un relevo en formación, que aprende el módulo revisando sus pull requests.
 
 Cuando un mantenedor deja el proyecto:
 
 1. Avisa con **dos semanas** de antelación.
 2. Durante ese plazo, documenta en los ADRs y en la documentación de sus módulos lo que solo él sabe.
 3. Su suplente pasa a titular del área, y se nombra un nuevo suplente.
-4. En los módulos que conocía, si quedan con una sola persona, se nombra otra.
+4. En los módulos que conocía, si quedan con una sola persona, se les asigna un relevo en formación.
 5. Se le retira el permiso de escritura y pasa a la lista de eméritos.
 
 Si se va sin avisar, su suplente asume la titularidad de inmediato y los pasos 2 a 5 los hacen los demás mantenedores.
