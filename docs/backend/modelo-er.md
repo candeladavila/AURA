@@ -92,7 +92,6 @@ Secretos interceptados en las peticiones del usuario (RF-14, HU04-T02). Cada fil
 | `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: las incidencias se borran con el usuario (RNF-06). |
 | `credential_type` | texto | Obligatorio. Uno de los [tipos de credencial](api-cuentas.md#tipos-de-credencial) del catálogo de detección; la API rechaza cualquier otro. |
 | `detected_at` | fecha y hora con zona | Obligatorio. Fecha y hora de la detección. |
-| (índice) | — | `secret_incidents_by_user`: sobre `user_id` y `detected_at`, para devolver las incidencias de un usuario por fecha (HU04-T03). |
 
 ## Baja de un usuario (HU06)
 

@@ -8,6 +8,3 @@ CREATE TABLE secret_incidents (
     credential_type TEXT NOT NULL,
     detected_at TIMESTAMPTZ NOT NULL
 );
-
--- Las incidencias se devuelven por usuario y fecha (HU04-T03).
-CREATE INDEX secret_incidents_by_user ON secret_incidents (user_id, detected_at);
