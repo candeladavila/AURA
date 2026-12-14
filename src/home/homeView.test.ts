@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 import * as extension from "../extension";
 
-it("declara Inicio visual junto a la vista nativa de proveedores", () => {
+it("declara Inicio visual y mantiene oculta la vista nativa de proveedores", () => {
   const manifest = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8"));
   expect(manifest.contributes.views.aura).toEqual(expect.arrayContaining([
     expect.objectContaining({ id: "aura.home", type: "webview" }),
-    expect.objectContaining({ id: "aura.providers" }),
+    expect.objectContaining({ id: "aura.providers", when: "false" }),
   ]));
 });
 
