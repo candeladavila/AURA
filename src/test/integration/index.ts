@@ -289,9 +289,9 @@ const checks: Check[] = [
     assert.equal(tab, undefined, "el chat no debe ocupar una pestaña del editor");
   }],
 
-  ["el contenedor AURA y la vista de proveedores se pueden abrir", async () => {
+  ["el contenedor AURA y la vista de Inicio se pueden abrir", async () => {
     await vscode.commands.executeCommand("workbench.view.extension.aura");
-    await vscode.commands.executeCommand("aura.providers.focus");
+    await vscode.commands.executeCommand("aura.home.focus");
   }],
 
   ["cada proveedor se muestra como un TreeItem real con la clave enmascarada", () => {
@@ -327,8 +327,8 @@ const checks: Check[] = [
     }
   }],
 
-  ["Actualizar recarga la vista sin errores", async () => {
-    await vscode.commands.executeCommand("aura.providers.focus");
+  ["actualizar proveedores funciona con Inicio visible", async () => {
+    await vscode.commands.executeCommand("aura.home.focus");
     await withTimeout(vscode.commands.executeCommand("aura.providers.refresh"), "Actualizar no termina");
   }],
 
