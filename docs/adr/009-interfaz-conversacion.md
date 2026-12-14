@@ -2,7 +2,7 @@
 
 ## Estado
 
-Sustituido por [ADR-014](014-markdown-conversacion.md).
+Sustituido por [ADR-015](015-markdown-conversacion.md).
 
 ## Requisitos relacionados
 
