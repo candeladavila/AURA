@@ -77,6 +77,7 @@ export function renderMarkdown(text: string): HTMLElement {
     }
     const paragraph: string[] = [];
     while (index < lines.length && lines[index]!.trim() && !/^\s*(?:`{3,}|~{3,}|#{1,6}\s|>|(?:[-*_]\s*){3,}$|[-+*]\s+|\d+[.)]\s+)/.test(lines[index]!)) paragraph.push(lines[index++]!);
+    if (paragraph.length === 0) paragraph.push(lines[index++]!);
     const p = document.createElement("p"); inline(p, paragraph.join("\n")); container.append(p);
   }
   return container;
