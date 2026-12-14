@@ -24,6 +24,7 @@ export function conversationHtml(nonce: string): string {
 <style nonce="${nonce}">
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
 main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice,.routing{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
+.conversation{display:flex;flex:1;min-width:0;flex-direction:column}#messages:empty{display:none}.empty-chat{margin:auto;padding:32px 12px;text-align:center;color:var(--vscode-descriptionForeground);line-height:1.5}.empty-chat[hidden]{display:none}.empty-chat svg{width:48px;height:48px;color:var(--vscode-textLink-foreground)}.empty-chat h2{color:var(--vscode-foreground);font-size:1.25em;margin:16px 0 8px}.empty-chat p{max-width:28em;margin:0 auto}.user{margin:16px 0 20px auto;padding:12px;border-radius:8px;max-width:90%;width:fit-content;text-align:left;background:var(--vscode-editor-inactiveSelectionBackground,var(--vscode-list-hoverBackground));border:1px solid var(--vscode-contrastBorder,transparent);overflow-wrap:anywhere}.assistant{line-height:1.5}.composer{border:1px solid var(--vscode-input-border,var(--vscode-panel-border));border-radius:8px;background:var(--vscode-input-background);padding:12px;min-width:0}.composer label[for=prompt]{display:block;margin-bottom:8px}.composer textarea{background:transparent;border:0;padding:4px 0;min-height:64px}.composer-row button{border-radius:4px}.error{border-inline-start:3px solid var(--vscode-errorForeground);padding:10px 12px;background:var(--vscode-inputValidation-errorBackground,transparent)}#retry{align-self:flex-start;border:1px solid var(--vscode-button-border,transparent);background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
 .assistant{min-width:0;white-space:normal}p.assistant,.assistant p{white-space:pre-wrap}.assistant pre{max-width:100%;overflow-x:auto;white-space:pre;background:var(--vscode-textCodeBlock-background);padding:8px;box-sizing:border-box}.assistant code{font-family:var(--vscode-editor-font-family)}.assistant a{color:var(--vscode-textLink-foreground)}.assistant a:focus-visible,.assistant pre:focus-visible{outline:1px solid var(--vscode-focusBorder)}
 .assistant blockquote{margin:12px 0;padding:0 12px;border-left:3px solid var(--vscode-textBlockQuote-border);background:var(--vscode-textBlockQuote-background)}.assistant hr{border:0;border-top:1px solid var(--vscode-panel-border, var(--vscode-contrastBorder));margin:16px 0}.assistant h1,.assistant h2,.assistant h3,.assistant h4,.assistant h5,.assistant h6{line-height:1.3;margin:16px 0 8px}
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
@@ -35,8 +36,8 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
 .comparison{white-space:normal;border-left:2px solid var(--vscode-descriptionForeground);padding:4px 8px;margin:0 0 1em}.comparison summary{cursor:pointer}.comparison figure{margin:8px 0}.comparison figcaption{font-weight:600}.comparison pre{font-family:var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.comparison p{color:var(--vscode-descriptionForeground)}
 @media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
-</style></head><body><main><h1>AURA CHAT</h1><div id="messages" role="log" aria-live="polite"></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
-<form id="form"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
+</style></head><body><main><h1>AURA CHAT</h1><div class="conversation"><div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
+<form id="form" class="composer" aria-label="Enviar mensaje"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
 <div class="composer-row"><div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
 <label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select>
 <button id="send" type="submit" disabled>Enviar</button></div>
@@ -48,6 +49,7 @@ const renderMarkdown = ${renderMarkdown.toString()};
 const usageText = new Map(${JSON.stringify(Object.entries(usageMessages))});
 const byId = (id) => document.getElementById(id);
 const messages = byId('messages');
+const emptyChat = byId('empty-chat');
 const error = byId('error');
 const retry = byId('retry');
 const prompt = byId('prompt');
@@ -181,6 +183,7 @@ window.addEventListener('message', (event) => {
   if (typeof data !== 'object' || data === null) return;
   if (data.type === 'selection') render(data);
   else if (data.type === 'accepted') {
+    emptyChat.hidden = true;
     add(typeof data.text === 'string' ? data.text : sentText, 'user');
     if (prompt.value === sentText) prompt.value = '';
     sentText = '';
@@ -195,6 +198,7 @@ window.addEventListener('message', (event) => {
   }
   else if (data.type === 'unavailable') { finish(); showNotice(data.message, false); retry.hidden = !retrying; }
   else if (data.type === 'reply') {
+    emptyChat.hidden = true;
     finish();
     if (data.report?.detections?.length > 0) addAlert(data.report);
     if (comparison) addComparison(comparison);
