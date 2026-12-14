@@ -19,7 +19,7 @@ Describe brevemente los cambios realizados.
 
 ## Trazabilidad
 
-<!-- Datos de la tarea en ClickUp. En cambios sin tarea, borra las líneas que no apliquen. -->
+<!-- Datos de la tarea en ClickUp. En cambios sin tarea, borra las líneas que no apliquen. Si contribuyes desde fuera del equipo, borra la tarea y el revisor: lo asigna Coordinación de revisiones. -->
 
 - **Tarea de ClickUp:** HUXX-TXX
 - **Requisitos del DGR:** RF-XX, RNF-XX
@@ -52,6 +52,7 @@ Closes #XX
 - [ ] El cambio se limita al problema descrito
 - [ ] No contradice los requisitos ni los ADRs existentes
 - [ ] Documentación actualizada (DGR, ADR, arquitectura, README) si procede
+- [ ] Si cambia o crea un módulo, el conocimiento por módulo de `MAINTAINERS.md` está al día
 - [ ] Entrada de changelog en un fragmento de `changelog.d/`, sin editar `CHANGELOG.md`, si procede
 - [ ] No incluye credenciales, API Keys, datos personales ni información sensible (en pruebas, solo secretos inventados)
 - [ ] Los commits siguen Conventional Commits

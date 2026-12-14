@@ -110,7 +110,7 @@ Un correo distinto solo en mayúsculas y minúsculas cuenta como un cambio y se 
 
 - Esc en un campo de dato o en un paso de la contraseña vuelve a la lista sin cambiar nada.
 - Esc en la lista, sin cambios pendientes, cierra el formulario.
-- Esc en la lista, con cambios pendientes, abre un diálogo modal (CU-C01) con **Descartar** y **Seguir editando**. **Descartar** cierra el formulario sin guardar; **Seguir editando** vuelve a la lista con los cambios.
+- Esc en la lista, con cambios pendientes, abre un diálogo modal (CU-C01) con **Descartar** y **Seguir editando**. **Descartar** cierra el formulario sin guardar; **Seguir editando** vuelve a la lista con los cambios. VS Code añade siempre **Cancelar** a un diálogo modal; se comporta como **Seguir editando**.
 
 ### Sesión caducada durante la edición
 
@@ -205,6 +205,6 @@ Como el resto de comandos de cuenta, el formulario está soportado en VS Code de
 ## Accesibilidad
 
 - Los componentes nativos se manejan con el teclado y los lee el lector de pantalla.
-- Cada dato de la lista tiene una etiqueta accesible con su nombre, su valor y, si está cambiado, «modificado»; por ejemplo: «Apellidos, Byron, modificado».
+- Los elementos de un `QuickPick` no admiten una etiqueta accesible propia: el lector de pantalla lee la etiqueta y la descripción de cada dato, con su valor y, si está cambiado, «(modificado)»; por ejemplo: «Apellidos», «Byron (modificado)».
 - El estado «(modificado)» es texto, no un color ni un icono.
 - Los errores de validación se muestran en el propio campo, y los de la operación, como notificaciones que lee el lector de pantalla.

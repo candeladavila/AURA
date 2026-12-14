@@ -4,9 +4,10 @@ import { hideApiKeys, type DetectionMetadata, type MaskedText } from "../masking
 import { optimizePrompt, type CounterFor, type OptimizationInput, type OptimizationResult } from "../optimization/optimizePrompt";
 import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
-import type { RoutingLevel } from "./pairChooser";
+import type { ModelPair, RoutingLevel } from "./pairChooser";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
 import { ProviderError, readApiKey, sendPrompt, type PromptRequest } from "./sendPrompt";
+import type { ProviderUsageNotice } from "./providerUsage";
 
 /** Aviso O-01 (docs/hu05-modulo-optimizacion.md). Es fijo para no filtrar contenido del prompt. */
 export const OPTIMIZATION_FAILED_NOTICE = "No se pudo optimizar el prompt; se ha enviado sin optimizar.";
@@ -68,6 +69,8 @@ export async function sendConversation(options: {
   route?: Route;
   /** Recibe, tras un envío correcto, el prompt enmascarado y, si se optimizó, el optimizado que se envió (HU05-T04). */
   onSent?: (sent: { original: string; optimized?: string }) => void;
+  /** Aviso de saldo o cuota asociado al destino que realmente recibe el envío. */
+  onUsage?: (pair: ModelPair, notice: ProviderUsageNotice) => void;
   /** Optimizador y contadores; las pruebas de contrato los simulan (HU05-T02). */
   optimize?: typeof optimizePrompt;
   counterFor?: CounterFor;
@@ -107,6 +110,7 @@ export async function sendConversation(options: {
   const outgoingPrompt = hideApiKeys(optimization.optimized, apiKeys);
   await options.history.saveOptimization(options.chatId, prompt.requestId,
     optimization.status === "optimized" ? outgoingPrompt : undefined);
+  const { onUsage } = options;
   let reply: string;
   try {
     reply = await sendPrompt({ provider: target.provider, model: target.model, prompt: outgoingPrompt }, {
@@ -114,7 +118,7 @@ export async function sendConversation(options: {
     }, ({ sentAt, tokens }) => options.history.recordRequest(
       { id: randomUUID(), chatId: options.chatId, sentAt, pair: sentPair, tokens },
       prompt.detections,
-    ));
+    ), onUsage && ((notice) => onUsage(pair, notice)));
   } catch (error) {
     if (error instanceof ProviderError) return { ok: false, message: error.message };
     throw error;

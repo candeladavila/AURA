@@ -25,6 +25,8 @@ export function createHistoryViewHost(api: typeof vscode): HistoryViewHost & { t
       return treeItem;
     },
     ui: {
+      createQuickPick: () => api.window.createQuickPick(),
+      backButton: api.QuickInputButtons.Back,
       showWarningMessage: (message, options, ...items) => api.window.showWarningMessage(message, options, ...items),
       showInformationMessage: (message) => api.window.showInformationMessage(message),
       showErrorMessage: (message) => api.window.showErrorMessage(message),
