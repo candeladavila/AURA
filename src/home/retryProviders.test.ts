@@ -12,7 +12,7 @@ it("permite reintentar la carga de proveedores desde el error", async () => {
   await vi.waitFor(() => expect(webview.html).toContain('data-command="aura.home.retry"'));
   expect(webview.html).toContain("No se pudieron cargar los proveedores");
   receive?.({ command: "aura.home.retry" });
-  await vi.waitFor(() => expect(webview.html).toContain("Proveedor"));
+  await vi.waitFor(() => expect(webview.html).toContain('data-provider="fake"'));
   expect(webview.html).not.toContain("No se pudieron cargar los proveedores");
   expect(listProviders).toHaveBeenCalledTimes(2);
 });
