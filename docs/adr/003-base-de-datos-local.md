@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado. Modificado por el [ADR-014](014-incidencias-en-el-backend.md) en lo que respecta a las incidencias de secreto (RF-14), que se guardan en el backend.
+Aceptado. Modificado por el [ADR-015](015-incidencias-en-el-backend.md) en lo que respecta a las incidencias de secreto (RF-14), que se guardan en el backend.
 
 ## Requisitos relacionados
 

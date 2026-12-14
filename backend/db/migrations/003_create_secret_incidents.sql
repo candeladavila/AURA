@@ -1,4 +1,4 @@
--- HU04-T02: incidencias de secretos interceptados (RF-14, ADR-014, contrato en docs/backend/api-cuentas.md).
+-- HU04-T02: incidencias de secretos interceptados (RF-14, ADR-015, contrato en docs/backend/api-cuentas.md).
 
 CREATE TABLE secret_incidents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
