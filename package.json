@@ -155,16 +155,6 @@
     },
     "viewsWelcome": [
       {
-        "view": "aura.providers",
-        "contents": "Todavía no has configurado ningún proveedor de IA. Añade uno para empezar a usar AURA.\n[Añadir proveedor](command:aura.providers.add)",
-        "when": "aura.providers.empty"
-      },
-      {
-        "view": "aura.providers",
-        "contents": "No se pudieron cargar los proveedores.\n[Reintentar](command:aura.providers.refresh)",
-        "when": "aura.providers.loadError"
-      },
-      {
         "view": "aura.history",
         "contents": "Todavía no hay peticiones en el historial. Cada petición que envíes desde el chat aparecerá aquí.",
         "when": "aura.history.empty"

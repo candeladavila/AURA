@@ -16,7 +16,7 @@ Las referencias de Inicio describen una composición de navegación, marca, esta
 
 El resumen de Inicio se representa mediante una webview en el contenedor AURA, con la estructura de las referencias y colores y tipografía del tema activo. Solo recibe el nombre y estado de cada proveedor y los títulos ya enmascarados de hasta cinco conversaciones recientes. La navegación presenta la lista de proveedores en la webview; probar, editar y eliminar siguen usando los comandos y flujos nativos del ADR-008, igual que las acciones de cuenta; ninguna credencial se introduce ni se muestra en el HTML.
 
-La vista usa política de seguridad de contenido, escapa los datos y únicamente puede solicitar una lista cerrada de comandos existentes. Las vistas de historial e incidencias se enlazarán cuando estén disponibles; Inicio no implementa esas tareas.
+La vista usa política de seguridad de contenido, escapa los datos y únicamente puede solicitar una lista cerrada de comandos existentes. El historial se abre mediante la vista nativa existente; la vista de incidencias se enlazará cuando esté disponible. Inicio no implementa esas tareas.
 
 ## Consecuencias
 
