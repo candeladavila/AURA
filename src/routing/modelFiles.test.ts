@@ -81,6 +81,6 @@ describe("archivos del modelo del nivel 1 (#122)", () => {
   ])("falla y no deja el archivo si %s", async (_case, overrides) => {
     await expect(ensureModelFiles({ directory, source, fetch: serving(overrides) })).rejects.toThrow();
 
-    expect(await listFiles(directory)).toEqual(["onnx/modelo.onnx"]);
+    expect(await listFiles(directory)).toEqual([join("onnx", "modelo.onnx")]);
   });
 });
