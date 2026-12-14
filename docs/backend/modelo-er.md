@@ -1,13 +1,14 @@
 # Modelo de datos del backend de cuentas
 
-Base de datos de usuarios del backend de cuentas (HU01-T01, [ADR-002](../adr/002-arquitectura-cliente-servidor.md)). Solo guarda datos de cuenta: los prompts, los chats y los secretos se quedan en el equipo del desarrollador.
+Base de datos de usuarios del backend de cuentas (HU01-T01, [ADR-002](../adr/002-arquitectura-cliente-servidor.md)). Solo guarda datos de cuenta y las incidencias de secreto sin valor ([ADR-014](../adr/014-incidencias-en-el-backend.md)): los prompts, los chats y los secretos se quedan en el equipo del desarrollador.
 
-El esquema se crea con las migraciones de [`backend/db/migrations/`](../../backend/db/migrations/) (`001_create_users_and_sessions.sql` y `002_create_password_reset_tokens.sql`) y lo prueba [`backend/db/schema.test.ts`](../../backend/db/schema.test.ts).
+El esquema se crea con las migraciones de [`backend/db/migrations/`](../../backend/db/migrations/) (`001_create_users_and_sessions.sql`, `002_create_password_reset_tokens.sql` y `003_create_secret_incidents.sql`) y lo prueba [`backend/db/schema.test.ts`](../../backend/db/schema.test.ts).
 
 ```mermaid
 erDiagram
     users ||--o{ sessions : "inicia"
     users ||--o{ password_reset_tokens : "pide"
+    users ||--o{ secret_incidents : "tiene"
     users {
         uuid id PK
         text first_name
@@ -32,6 +33,12 @@ erDiagram
         timestamptz created_at
         timestamptz expires_at
         timestamptz used_at "nulo mientras el código vale"
+    }
+    secret_incidents {
+        uuid id PK
+        uuid user_id FK "se borra con el usuario"
+        text credential_type "tipo del catálogo, nunca el valor"
+        timestamptz detected_at
     }
 ```
 
@@ -75,6 +82,18 @@ Códigos de un solo uso para recuperar la contraseña (RF-04, HU13-T02). Las reg
 | `expires_at` | fecha y hora con zona | Obligatorio. 30 minutos después de la solicitud. |
 | `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código vale si es nulo y `expires_at` no ha pasado. |
 
+## Incidencia de secreto (`secret_incidents`)
+
+Secretos interceptados en las peticiones del usuario (RF-14, HU04-T02). Cada fila dice qué tipo de credencial se detectó y cuándo; nunca el valor, el marcador ni el prompt (RNF-01). Las reglas de recepción están en el [contrato de las incidencias](api-cuentas.md#incidencias-de-secretos-hu04).
+
+| Campo | Tipo | Regla |
+| :--- | :--- | :--- |
+| `id` | UUID | Clave primaria generada por la base de datos. |
+| `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: las incidencias se borran con el usuario (RNF-06). |
+| `credential_type` | texto | Obligatorio. Uno de los [tipos de credencial](api-cuentas.md#tipos-de-credencial) del catálogo de detección; la API rechaza cualquier otro. |
+| `detected_at` | fecha y hora con zona | Obligatorio. Fecha y hora de la detección. |
+| (índice) | — | `secret_incidents_by_user`: sobre `user_id` y `detected_at`, para devolver las incidencias de un usuario por fecha (HU04-T03). |
+
 ## Baja de un usuario (HU06)
 
 Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/issues/140)) para la baja de la cuenta con [`DELETE /auth/me`](api-cuentas.md#baja-de-la-cuenta-hu06) (RF-05, RNF-06).
@@ -86,13 +105,14 @@ Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/i
 | `users` | Se borra la fila, con el nombre, el correo y el hash de la contraseña. | `DELETE` de la aplicación (HU06-T01). |
 | `sessions` | Se borran todas las sesiones del usuario: abiertas, caducadas y cerradas. | `DELETE` de la aplicación antes que el usuario, porque la clave ajena de `001` no tiene `ON DELETE CASCADE` (HU06-T01). |
 | `password_reset_tokens` | Se borran todos los códigos de recuperación, usados o no. | `ON DELETE CASCADE` en la migración de HU13-T02, como fija su [contrato](api-cuentas.md#datos-de-recuperación). |
+| `secret_incidents` | Se borran todas las incidencias de secreto del usuario. | `ON DELETE CASCADE` en la migración de HU04-T02 ([ADR-014](../adr/014-incidencias-en-el-backend.md)). |
 
 - **Tablas nuevas.** Toda tabla que guarde datos de un usuario debe referenciar `users (id)` con `ON DELETE CASCADE`. Si no puede, la baja debe borrar sus filas de forma explícita y esta tabla debe recogerlo. Así, cada historia que añade una tabla resuelve en su propia migración qué ocurre con ella en la baja.
 - **Sesiones.** Su clave ajena se mantiene sin `ON DELETE CASCADE`: la aplicación las borra antes que al usuario, en la misma transacción.
 - **Logs.** Los logs del backend no guardan datos del usuario, solo el método, la ruta y el código de respuesta ([Logs](api-cuentas.md#logs)). No hay nada que borrar en ellos.
 - **Atomicidad.** La baja se hace en una transacción con `inTransaction`: se borran las sesiones y después el usuario, y con él, en cascada, el resto de sus datos. Si un paso falla, se deshace todo y no se borra nada (HU06-T03).
-- **Datos en el equipo.** Los chats, los mapeos de secretos, el historial, el registro de incidencias de secreto de HU04 y la sesión se guardan en la extensión, no en el backend ([ADR-002](../adr/002-arquitectura-cliente-servidor.md) y [ADR-003](../adr/003-base-de-datos-local.md)). Los borran HU06-T04 y HU06-T05. El registro de incidencias aún no existe: cuando HU04-T02 lo cree, tendrá que añadirlo al borrado local de HU06-T05.
-- **Incidencias de secretos (HU04).** Según los ADR-002 y ADR-003, son locales, así que esta política no les afecta. Si HU04-T02 decidiera guardarlas en el backend, tendría que actualizar esos ADR, y su migración debería borrarlas en cascada con el usuario, como pide [#135](https://github.com/candeladavila/AURA/issues/135).
+- **Datos en el equipo.** Los chats, los mapeos de secretos, el historial y la sesión se guardan en la extensión, no en el backend ([ADR-002](../adr/002-arquitectura-cliente-servidor.md) y [ADR-003](../adr/003-base-de-datos-local.md)). Los borran HU06-T04 y HU06-T05.
+- **Incidencias de secretos (HU04).** Se guardan en el backend ([ADR-014](../adr/014-incidencias-en-el-backend.md)) y se borran en cascada con el usuario, sin que la extensión tenga que hacer nada.
 
 
 ## Crear la base de datos en local

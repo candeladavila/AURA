@@ -172,7 +172,7 @@ Da de baja la cuenta del usuario de la sesión. Lleva la cabecera `Authorization
 | `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de la baja no son válidos." }`, sin `field` | T02 |
 | `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` | T02 |
 
-- Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 cuando existan, se borran en cascada según la [política de borrado](modelo-er.md#baja-de-un-usuario-hu06) (T03): nada se anonimiza. Las incidencias de secretos de HU04 no están en el backend, sino en la extensión (ADR-002 y ADR-003).
+- Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 cuando existan, se borran en cascada según la [política de borrado](modelo-er.md#baja-de-un-usuario-hu06) (T03): nada se anonimiza. Las [incidencias de secretos](#incidencias-de-secretos-hu04) de HU04 también se borran en cascada ([ADR-014](../adr/014-incidencias-en-el-backend.md)).
 - La baja es atómica: se hace en una transacción y, si algo falla, responde `500` sin borrar nada (T03).
 - Después de la baja, `POST /auth/login` con esas credenciales responde `401` igual que con un correo que no existe, y cualquier token anterior recibe `401` (T04).
 - En `400`, `401` y `403` no se borra nada. Como en el cambio de contraseña, el `403` no es `401`: la sesión sigue valiendo y la extensión no la cierra por un error al escribir la contraseña.
@@ -182,9 +182,9 @@ En la extensión, el comando **AURA: Eliminar cuenta** pide confirmación en un 
 
 ### Operaciones que exigen sesión activa
 
-`/auth/logout`, `/auth/me` (`GET`, `PATCH` y `DELETE`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. La baja de la cuenta (HU06) también lo usa.
+`/auth/logout`, `/auth/me` (`GET`, `PATCH` y `DELETE`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. La baja de la cuenta (HU06) y `POST /incidents` (HU04) también lo usan.
 
-En las operaciones con cuerpo (`PATCH /auth/me`, `DELETE /auth/me` y `PUT /auth/me/password`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
+En las operaciones con cuerpo (`PATCH /auth/me`, `DELETE /auth/me`, `PUT /auth/me/password` y `POST /incidents`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
 ### Errores comunes
 
@@ -319,6 +319,53 @@ Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
 
 - Por usuario, la espera de 60 segundos limita los correos que se pueden enviar. No se limitan las solicitudes por dirección IP ni las de `/confirm`: en local no tiene impacto y lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
 - Los dos [riesgos anotados en HU08](#riesgos-anotados-para-hu13) siguen abiertos. El primero afecta a la recuperación: si alguien cambia el correo con una sesión robada, el código de recuperación llega al correo nuevo. Una medida posible es avisar al correo anterior cuando se cambia.
+
+## Incidencias de secretos (HU04)
+
+Contrato de RF-14, fijado por HU04-T02 ([#135](https://github.com/candeladavila/AURA/issues/135)). Las incidencias se guardan en el backend según el [ADR-014](../adr/014-incidencias-en-el-backend.md). HU04-T02 implementa la recepción ([`incidentRoutes.ts`](../../backend/src/incidents/incidentRoutes.ts)) y la migración. HU04-T01 ([#134](https://github.com/candeladavila/AURA/issues/134)) envía las incidencias desde la extensión, y HU04-T03 ([#136](https://github.com/candeladavila/AURA/issues/136)) las devuelve y las muestra.
+
+Una incidencia dice que en un envío se interceptó al menos un secreto de un tipo, y cuándo. **Nunca lleva el valor del secreto, el marcador ni el prompt** (RNF-01, [ADR-005](../adr/005-deteccion-y-enmascarado-de-secretos.md)): ni en la petición, ni en la base de datos, ni en los logs.
+
+### `POST /incidents`
+
+Registra una incidencia del usuario de la sesión (RF-14). Lleva la cabecera `Authorization: Bearer <token>`. La extensión envía una por cada tipo de secreto interceptado en una petición, justo después del enmascarado.
+
+```json
+{ "credentialType": "github-token", "detectedAt": "2026-12-14T10:30:00.000Z" }
+```
+
+| Campo | Validación |
+| :--- | :--- |
+| `credentialType` | Uno de los tipos del [catálogo de detección](#tipos-de-credencial). Cualquier otro texto se rechaza. |
+| `detectedAt` | Fecha y hora de la detección en formato ISO 8601 con zona horaria (`date-time`). No puede ser posterior al momento en que la recibe el backend. |
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `201` | Incidencia guardada | `{ "id", "credentialType", "detectedAt" }` |
+| `400` | Falta un campo, no es texto, el tipo no es del catálogo, la fecha no tiene formato `date-time` o es futura | `{ "message": "Los datos de la incidencia no son válidos.", "field": "<campo>" }` |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de la incidencia no son válidos." }`, sin `field` |
+| `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` |
+
+- El usuario de la incidencia es el de la sesión: el cuerpo no lo indica.
+- Primero se comprueba la sesión (`401`) y después se valida el cuerpo (`400`): `requireSession` va en `onRequest`, como en las demás [operaciones con cuerpo](#operaciones-que-exigen-sesión-activa).
+- En `400` y `401` no se guarda nada. Ninguna respuesta repite el valor recibido.
+- **Sin sesión** no se registra la incidencia. La extensión no necesita llamar a la ruta si no hay sesión, no reintenta ni guarda la incidencia para más tarde, y el prompt se envía igualmente al proveedor (HU04-T01). Lo mismo pasa si el backend no responde.
+- Dos incidencias iguales no se agrupan: cada llamada guarda una.
+
+### Tipos de credencial
+
+Son los identificadores del catálogo de detección de la extensión ([`secret-patterns.ts`](../../src/masking/secret-patterns.ts)) y `known-secret`, que es una API Key guardada en AURA. El backend tiene su propia copia en [`credentialTypes.ts`](../../backend/src/incidents/credentialTypes.ts), y una prueba de contrato comprueba que las dos listas coinciden. Si se añade un tipo al catálogo, hay que añadirlo también en el backend.
+
+### Datos de las incidencias
+
+La tabla `secret_incidents` se crea con [`003_create_secret_incidents.sql`](../../backend/db/migrations/003_create_secret_incidents.sql):
+
+| Campo | Tipo | Regla |
+| :--- | :--- | :--- |
+| `id` | UUID | Clave primaria generada por la base de datos. |
+| `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: las incidencias se borran al borrar el usuario (HU06, RNF-06). |
+| `credential_type` | texto | Obligatorio. Tipo del catálogo; nunca el valor del secreto (RNF-01). |
+| `detected_at` | fecha y hora con zona | Obligatorio. Fecha y hora de la detección. |
 
 ## Logs
 
