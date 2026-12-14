@@ -2,6 +2,7 @@ import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOpt
 import { registerAuthRoutes } from "./auth/authRoutes";
 import { registerPasswordResetRoutes } from "./auth/passwordResetRoutes";
 import { registerPasswordRoutes } from "./auth/passwordRoutes";
+import { registerIncidentRoutes } from "./incidents/incidentRoutes";
 import type { PasswordResetMailer } from "./mail/passwordResetMailer";
 import type { Database } from "./users/usersRepository";
 
@@ -77,6 +78,7 @@ export function buildApp({ pool, now = () => new Date(), logStream, https, maile
 
   registerAuthRoutes(app, { pool, now });
   registerPasswordRoutes(app, { pool, now });
+  registerIncidentRoutes(app, { pool, now });
   // Sin envío de correo configurado no hay recuperación: nunca se escribe el código en un log (RNF-02).
   if (mailer) registerPasswordResetRoutes(app, { pool, now, mailer });
 
