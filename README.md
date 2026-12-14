@@ -39,7 +39,9 @@ npm run check
 npm run compile
 ```
 
-Para usar una cuenta, arranca el backend y ejecuta **AURA: Crear cuenta** e **AURA: Iniciar sesión** desde la paleta de comandos ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+Al abrir **Inicio**, puedes iniciar sesión, crear una cuenta o continuar sin cuenta. Para usar una cuenta, arranca el backend y selecciona **Crear cuenta** o **Iniciar sesión**; también puedes utilizar los comandos de la paleta ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+
+La pestaña **Cuenta** indica si hay una sesión guardada vigente y permite iniciar o cerrar sesión. La pestaña **Proveedores** muestra el estado de conexión y las acciones disponibles; el gasto aún no está disponible ([issue #211](https://github.com/candeladavila/AURA/issues/211)).
 
 El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
 
@@ -47,7 +49,7 @@ Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la
 
 La depuración genera dos variantes con `npm run build:variants`: `dist/extension-variants/legacy` para VS Code 1.95–1.105 y `dist/extension-variants/modern` para VS Code 1.106 o superior. La configuración de depuración moderna es la predeterminada; la de compatibilidad se elige desde **Ejecutar y depurar**. La variante antigua también es compatible con versiones posteriores si se selecciona expresamente. Estas carpetas contienen la extensión y sus dependencias de ejecución; no son paquetes VSIX publicados.
 
-Para iniciar una conversación, configura un proveedor en **AURA → Proveedores de IA** y abre **AURA** en la barra lateral derecha. En VS Code anteriores a 1.106, abre **Chat** en el contenedor AURA de la barra lateral principal; puedes moverlo a la barra secundaria. También puedes ejecutar **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Al ocultarla conserva la conversación y el borrador.
+Para iniciar una conversación, configura un proveedor desde **AURA → Proveedores** y selecciona **Abrir chat** en **Inicio**. En VS Code 1.106 o posterior el chat se abre en la barra lateral derecha; en versiones anteriores aparece en el contenedor AURA de la barra lateral principal y puede moverse a la secundaria. También puedes ejecutar **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Al ocultarla conserva la conversación y el borrador. El historial completo está disponible desde la pestaña **Historial**.
 
 ## Documentación
 

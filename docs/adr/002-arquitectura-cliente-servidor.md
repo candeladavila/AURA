@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Aceptado. Modificado por el [ADR-014](014-incidencias-en-el-backend.md) en lo que respecta a la auditoría de secretos: las incidencias de secreto (RF-14) se guardan en el backend.
 
 ## Requisitos relacionados
 

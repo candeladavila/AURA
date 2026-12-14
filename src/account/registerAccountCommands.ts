@@ -8,6 +8,18 @@ import { selectTransport } from "./selectTransport";
 
 const DEFAULT_URL = "https://localhost:8443";
 
+/** Comprueba la sesión vigente sin exponer el token a la vista. */
+export async function isAccountSignedIn(vscodeApi: typeof vscode, secrets: SecretStorageLike): Promise<boolean> {
+  try {
+    const config = vscodeApi.workspace.getConfiguration("aura.accounts");
+    const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
+    const session = new AccountSession({ api: client, secrets, origin: client.origin });
+    return (await session.currentToken()) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Registra AURA: Crear cuenta, Iniciar sesión, Cerrar sesión, Modificar cuenta, Eliminar cuenta y Recuperar
  * contraseña. La dirección del backend se lee de la configuración en cada comando, para aplicar los cambios sin recargar.
