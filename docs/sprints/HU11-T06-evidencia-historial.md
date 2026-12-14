@@ -4,13 +4,13 @@ La suite envía cada prompt del dataset sintético de HU03-T05 por el flujo real
 
 ## Cobertura de los criterios de HU11
 
-Los casos pares del dataset se envían a OpenAI (`gpt-4.1-mini`) y los impares a Groq (`openai/gpt-oss-20b`), un minuto después del anterior, para que el orden y los filtros tengan qué separar.
+Los casos pares del dataset se envían a OpenAI, alternando `gpt-4.1-mini` y `gpt-4.1`, y los impares a Groq (`openai/gpt-oss-20b`), un minuto después del anterior, para que el orden y los filtros tengan qué separar. Los dos modelos de OpenAI hacen que el filtro por modelo deje fuera peticiones del mismo proveedor.
 
 | Criterio de HU11 | Qué se comprueba | Prueba |
 | :--- | :--- | :--- |
 | Cada petición queda registrada con fecha, modelo usado y resumen de lo detectado. | Las 13 peticiones quedan en SQLite con su fecha exacta, su proveedor y modelo, sus tokens y los tipos detectados con su recuento (10 detecciones en 8 prompts; la clave repetida cuenta 2). | CA1 |
 | El desarrollador puede consultar el historial ordenado por fecha desde VS Code. | Tras cerrar y volver a activar la extensión, la vista muestra las 13 filas de la más reciente a la más antigua, con su fecha, proveedor, modelo, tokens, datos sensibles, icono y resumen por tipo en el tooltip. | CA2 |
-| Se puede filtrar por modelo/proveedor y por si hubo información sensible. | Con la lista de filtros real: solo OpenAI; OpenAI, `gpt-4.1-mini` y con datos sensibles; Groq sin datos sensibles; solo sin datos sensibles, y **Quitar filtros**. Cada paso comprueba las filas y el texto «Filtrado por: …». | CA3 |
+| Se puede filtrar por modelo/proveedor y por si hubo información sensible. | Con la lista de filtros real: solo OpenAI; OpenAI y `gpt-4.1-mini`, que deja fuera las de `gpt-4.1`; OpenAI, `gpt-4.1-mini` y con datos sensibles; Groq sin datos sensibles; solo sin datos sensibles, y **Quitar filtros**. Cada paso comprueba las filas y el texto «Filtrado por: …». | CA3 |
 | El historial no muestra los datos sensibles reales, solo la versión enmascarada. | Ver [KPI 4](#dato-para-el-kpi-4). | 13 casos del KPI 4 |
 
 Además, al eliminar un chat sus peticiones desaparecen de la vista y las demás se conservan, y **Borrar datos sensibles guardados** borra el mapeo del chat del `SecretStorage` solo al confirmarlo, conserva su entrada del historial y deja el chat con marcadores (ADR-005, RNF-13).
@@ -44,7 +44,7 @@ Las entradas tampoco pueden contener marcadores `<SECRET_…>`. El título del c
 | Suite completa (`npm run check`) | 1016 correctas, 1 omitida. |
 | Pruebas en VS Code real (`npm run test:integration`, Linux) | 20 de 20 correctas, 3 de ellas de HU11. |
 
-Para comprobar que la suite detecta los fallos, se aplicaron una a una siete alteraciones temporales del código de producción. Ninguna se commiteó, y al retirarlas la suite volvió a pasar.
+Para comprobar que la suite detecta los fallos, se aplicaron una a una ocho alteraciones temporales del código de producción. Ninguna se commiteó, y al retirarlas la suite volvió a pasar.
 
 | Alteración | Pruebas que fallan |
 | :--- | :--- |
@@ -55,6 +55,7 @@ Para comprobar que la suite detecta los fallos, se aplicaron una a una siete alt
 | M5 · El título del chat se guarda sin enmascarar | Los 8 casos con secretos: «presente en las filas de la vista», la primera salida que lo muestra |
 | M6 · Borrar datos sensibles guardados no borra el mapeo | Los 13 casos del KPI 4 |
 | M7 · Un `console.debug` escribe el prompt original | Los 8 casos con secretos: «presente en los logs» |
+| M8 · El almacén ignora el filtro de modelo | CA3 |
 
 No han aparecido defectos en el código de producción.
 
