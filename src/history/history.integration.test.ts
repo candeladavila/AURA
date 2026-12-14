@@ -48,11 +48,18 @@ function summaryOf({ id, secretValues }: MaskingCase): Summary {
 }
 
 const providers = [
-  { id: "openai", name: "OpenAI", model: "gpt-4.1-mini", origin: "https://openai.invalid" },
-  { id: "groq", name: "Groq", model: "openai/gpt-oss-20b", origin: "https://groq.invalid" },
+  { id: "openai", name: "OpenAI", models: ["gpt-4.1-mini", "gpt-4.1"], origin: "https://openai.invalid" },
+  { id: "groq", name: "Groq", models: ["openai/gpt-oss-20b"], origin: "https://groq.invalid" },
 ] as const;
-/** Los casos pares van a OpenAI y los impares a Groq, para que los filtros tengan qué separar. */
+/**
+ * Los casos pares van a OpenAI y los impares a Groq, para que los filtros tengan qué separar. Dentro de
+ * OpenAI se alternan dos modelos, para que el filtro por modelo deje fuera peticiones del mismo proveedor.
+ */
 const providerOf = (index: number) => providers[index % 2]!;
+const modelOf = (index: number): string => {
+  const { models } = providerOf(index);
+  return models[Math.floor(index / 2) % models.length]!;
+};
 const minute = 60_000;
 const firstSentAt = Date.UTC(2026, 11, 10, 9, 0);
 const sentAtOf = (index: number) => firstSentAt + index * minute;
@@ -112,7 +119,7 @@ async function send(history: ChatHistory, index: number, { input }: MaskingCase)
   const chat = await history.createChat(input);
   const result = await sendConversation({
     history, chatId: chat.id, text: input,
-    provider: { id: target.id, chatCompletionsUrl: `${target.origin}/chat` }, model: target.model,
+    provider: { id: target.id, chatCompletionsUrl: `${target.origin}/chat` }, model: modelOf(index),
     readChatApiKeys: async () => new Map(providers.map(({ id }) => [id, `clave-ficticia-${id}`])),
   });
   expect(result.ok, `el envío del caso «${index}» falló`).toBe(true);
@@ -226,7 +233,8 @@ describe("HU11-T06 · historial de peticiones con el dataset sintético", () => 
     expect(entries).toHaveLength(dataset.length);
     for (const entry of entries) {
       const index = caseOfChat.get(entry.chatId)!;
-      const { id: providerId, model } = providerOf(index);
+      const { id: providerId } = providerOf(index);
+      const model = modelOf(index);
       expect(entry, `caso «${dataset[index]!.id}»`).toStrictEqual({
         id: expect.any(String),
         chatId: entry.chatId,
@@ -248,7 +256,8 @@ describe("HU11-T06 · historial de peticiones con el dataset sintético", () => 
     expect(order).toEqual(dataset.map((_, index) => index).reverse());
     for (const row of rows) {
       const index = caseOfChat.get(row.chatId)!;
-      const { name, model } = providerOf(index);
+      const { name } = providerOf(index);
+      const model = modelOf(index);
       const sensitive = summaryOf(dataset[index]!).reduce((sum, [, , count]) => sum + count, 0);
       expect(row.label).toBe(labelOf(index));
       expect(row.description).toBe([
@@ -275,8 +284,14 @@ describe("HU11-T06 · historial de peticiones con el dataset sintético", () => 
     expect(await casesShown()).toEqual(expected((index) => providerOf(index).id === "openai"));
     expect(view.message()).toBe("Filtrado por: proveedor OpenAI");
 
-    await view.filter("Modelo", "gpt-4.1-mini", "Datos sensibles", "Con datos sensibles");
-    expect(await casesShown()).toEqual(expected((index) => providerOf(index).id === "openai" && hasSecrets(index)));
+    await view.filter("Modelo", "gpt-4.1-mini");
+    expect(await casesShown()).toEqual(expected((index) => modelOf(index) === "gpt-4.1-mini"));
+    // Las peticiones de OpenAI con gpt-4.1 desaparecen: el filtro por modelo separa dentro del mismo proveedor.
+    expect((await view.rows()).some(({ description }) => description.includes(" · gpt-4.1 · "))).toBe(false);
+    expect(view.message()).toBe("Filtrado por: proveedor OpenAI · modelo gpt-4.1-mini");
+
+    await view.filter("Datos sensibles", "Con datos sensibles");
+    expect(await casesShown()).toEqual(expected((index) => modelOf(index) === "gpt-4.1-mini" && hasSecrets(index)));
     expect(view.message()).toBe("Filtrado por: proveedor OpenAI · modelo gpt-4.1-mini · con datos sensibles");
 
     await view.filter("Proveedor", "Groq", "Datos sensibles", "Sin datos sensibles");
