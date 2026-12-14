@@ -118,10 +118,22 @@
           "title": "AURA",
           "icon": "resources/aura.svg"
         }
+      ],
+      "panel": [
+        {
+          "id": "auraHistory",
+          "title": "Historial de AURA",
+          "icon": "resources/aura.svg"
+        }
       ]
     },
     "views": {
       "aura": [
+        {
+          "id": "aura.home",
+          "name": "AURA",
+          "type": "webview"
+        },
         {
           "type": "webview",
           "id": "aura.chat",
@@ -129,8 +141,12 @@
         },
         {
           "id": "aura.providers",
-          "name": "Proveedores de IA"
-        },
+          "name": "Proveedores de IA",
+          "visibility": "collapsed",
+          "when": "false"
+        }
+      ],
+      "auraHistory": [
         {
           "id": "aura.history",
           "name": "Historial"
@@ -138,16 +154,6 @@
       ]
     },
     "viewsWelcome": [
-      {
-        "view": "aura.providers",
-        "contents": "Todavía no has configurado ningún proveedor de IA. Añade uno para empezar a usar AURA.\n[Añadir proveedor](command:aura.providers.add)",
-        "when": "aura.providers.empty"
-      },
-      {
-        "view": "aura.providers",
-        "contents": "No se pudieron cargar los proveedores.\n[Reintentar](command:aura.providers.refresh)",
-        "when": "aura.providers.loadError"
-      },
       {
         "view": "aura.history",
         "contents": "Todavía no hay peticiones en el historial. Cada petición que envíes desde el chat aparecerá aquí.",

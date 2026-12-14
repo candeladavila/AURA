@@ -1,0 +1,74 @@
+import { randomUUID } from "node:crypto";
+import type * as vscode from "vscode";
+import type { ProviderView } from "../providers/providersService";
+import type { Chat } from "../persistence/chatStore";
+
+import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
+export { renderHome } from "./homeHtml";
+
+const allowed = new Set(["aura.history.focus", "aura.providers.add", "aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.edit", "aura.account.delete", "aura.account.logout"]);
+
+export function registerHomeView(api: typeof vscode, deps: { listProviders(): Promise<readonly ProviderView[]>; listChats(): Chat[]; onChanged(listener: () => void): vscode.Disposable; isSignedIn?(): Promise<boolean>; guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> } }): vscode.Disposable[] {
+  let guest = deps.guestState?.get("aura.home.guest") === true;
+  let configuring = false;
+  let configured = false;
+  let activePage: "home" | "providers" | "account" | "history" = "home";
+  let refresh: (() => void) | undefined;
+  const registration = api.window.registerWebviewViewProvider("aura.home", {
+    resolveWebviewView(view) {
+      view.webview.options = { enableScripts: true };
+      let generation = 0;
+      let providerIds = new Set<string>();
+      let signedIn = false;
+      let lastSummaries: Summary[] = [];
+      let lastChats: Chat[] = [];
+      const update = async () => {
+        const revision = ++generation;
+        try {
+          signedIn = await (deps.isSignedIn?.() ?? Promise.resolve(true));
+          if (revision !== generation) return;
+          if (!signedIn && !guest) { view.webview.html = renderAccountEntry(); return; }
+          const providers = await deps.listProviders();
+          if (revision !== generation) return;
+          providerIds = new Set(providers.map((p) => p.id));
+          const summaries: Summary[] = providers.map((p) => ({ id: p.id, name: p.name, status: p.maskedApiKey === undefined ? "missing" : p.status }));
+          lastSummaries = summaries;
+          lastChats = deps.listChats();
+          view.webview.html = renderHome(summaries, lastChats, randomUUID(), signedIn, activePage);
+        } catch {
+          if (revision === generation) view.webview.html = renderHome(lastSummaries, lastChats, randomUUID(), signedIn, activePage, true);
+        }
+      };
+      refresh = () => { void update(); };
+      view.webview.onDidReceiveMessage((message: unknown) => {
+        if (typeof message !== "object" || message === null) return;
+        const page = Reflect.get(message, "page");
+        if (page === "home" || page === "providers" || page === "account" || page === "history") { activePage = page; return; }
+        const command = Reflect.get(message, "command");
+        if (command === "aura.home.retry") { refresh?.(); return; }
+        if (command === "aura.home.guest") { guest = true; void Promise.resolve(deps.guestState?.update("aura.home.guest", true)).finally(() => refresh?.()); return; }
+        if (command === "aura.home.setup") {
+          configuring = true; configured = false;
+          void Promise.resolve(api.commands.executeCommand("aura.providers.add")).finally(() => {
+            configuring = false;
+            if (configured) { guest = true; void deps.guestState?.update("aura.home.guest", true); }
+            refresh?.();
+          });
+          return;
+        }
+        if (typeof command !== "string" || !allowed.has(command)) return;
+        const needsProvider = ["aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete"].includes(command);
+        const provider = Reflect.get(message, "provider");
+        if (needsProvider && (typeof provider !== "string" || !providerIds.has(provider))) return;
+        void Promise.resolve(needsProvider ? api.commands.executeCommand(command, { id: provider }) : api.commands.executeCommand(command)).finally(() => {
+          if (command === "aura.account.logout") guest = false;
+          if (command.startsWith("aura.account.")) refresh?.();
+        });
+      });
+      view.onDidChangeVisibility(() => { if (view.visible) refresh?.(); });
+      view.onDidDispose(() => { refresh = undefined; generation++; });
+      refresh();
+    },
+  });
+  return [registration, deps.onChanged(() => { if (configuring) configured = true; refresh?.(); })];
+}

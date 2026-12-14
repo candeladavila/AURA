@@ -1,7 +1,8 @@
 import { join } from "node:path";
+import { registerHomeView } from "./home/homeView";
 import type * as vscode from "vscode";
+import { isAccountSignedIn, registerAccountCommands } from "./account/registerAccountCommands";
 import { localAccountDataOf } from "./account/localAccountData";
-import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
 import { ChatSelections } from "./chat/chatSelections";
@@ -87,6 +88,11 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         service, checkableProviders,
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
       }));
+      context.subscriptions.push(...registerHomeView(vscode, {
+        listProviders: () => service.listProviders(), listChats: () => history.listChats(), onChanged: onProvidersChanged,
+        isSignedIn: () => isAccountSignedIn(vscode, context.secrets),
+        guestState: context.globalState,
+      }));
       context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
         readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
         chats: history,
@@ -106,7 +112,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
-            openProviders: () => vscode.commands.executeCommand("aura.providers.focus"),
+            openProviders: () => vscode.commands.executeCommand("aura.home.focus"),
             webview,
           }),
           (message) => vscode.window.showErrorMessage(message),
