@@ -1,0 +1,2 @@
+- Documentos de proyecto abierto: gobernanza, mantenedores y responsables de área, código de conducta, soporte, política de seguridad, sostenibilidad (indicadores de deterioro y modelo de negocio) y guía de la primera hora para contribuidores externos.
+- Licencia Apache-2.0 para la extensión y el backend de cuentas.
