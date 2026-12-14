@@ -153,4 +153,41 @@ describe("esquema de la base de datos de usuarios", () => {
       ]);
     });
   });
+
+  describe("incidencias de secretos (HU04-T02)", () => {
+    const insertIncident = (userId: string, credentialType = "github-token") =>
+      db.public.none(
+        `INSERT INTO secret_incidents (user_id, credential_type, detected_at)
+         VALUES ('${userId}', '${credentialType}', '2026-12-14T10:30:00.000Z')`,
+      );
+
+    it("crea la tabla de incidencias vinculada al usuario, con el tipo y la fecha y hora", () => {
+      const userId = insertUser(db);
+
+      insertIncident(userId);
+
+      const [incident] = db.public.many(`SELECT * FROM secret_incidents WHERE user_id = '${userId}'`);
+      expect(incident).toMatchObject({ credential_type: "github-token" });
+      expect(incident.id).toEqual(expect.any(String));
+      expect(incident.detected_at).toEqual(new Date("2026-12-14T10:30:00.000Z"));
+    });
+
+    it("no admite una incidencia sin usuario existente", () => {
+      expect(() => insertIncident(randomUUID())).toThrow(/foreign key/i);
+    });
+
+    it("borra las incidencias del usuario al borrar el usuario, sin dejar huérfanas", () => {
+      const userId = insertUser(db);
+      const otherId = insertUser(db, { email: "otra@example.com" });
+      insertIncident(userId);
+      insertIncident(userId, "jwt");
+      insertIncident(otherId, "openai-api-key");
+
+      db.public.none(`DELETE FROM users WHERE id = '${userId}'`);
+
+      expect(db.public.many("SELECT user_id, credential_type FROM secret_incidents")).toEqual([
+        { user_id: otherId, credential_type: "openai-api-key" },
+      ]);
+    });
+  });
 });
