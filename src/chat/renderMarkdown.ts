@@ -2,7 +2,7 @@ import type { Document, HTMLElement } from "happy-dom" with { "resolution-mode":
 declare const document: Document;
 /** Builds only known DOM elements; provider content is never interpreted as HTML. */
 export function renderMarkdown(text: string): HTMLElement {
-  if (!/(?:`|\*|_|\[|^\s*(?:#{1,6}\s|>|[-+]\s|[-*_]{3,}\s*$|\d+[.)]\s)|\n\s*\n)/m.test(text)) {
+  if (!/(?:`|~{3,}|\*|_|\[|^\s*(?:#{1,6}\s|>|[-+]\s|[-*_]{3,}\s*$|\d+[.)]\s)|\n\s*\n)/m.test(text)) {
     const plain = document.createElement("p"); plain.className = "assistant"; plain.textContent = text; return plain;
   }
   const container = document.createElement("div");
@@ -59,7 +59,11 @@ export function renderMarkdown(text: string): HTMLElement {
     const fence = lines[index]!.match(/^\s*(`{3,}|~{3,})/);
     if (fence) {
       const marker = fence[1]!; const codeLines: string[] = []; index++;
-      while (index < lines.length && !lines[index]!.trimStart().startsWith(marker)) codeLines.push(lines[index++]!);
+      while (index < lines.length) {
+        const closing = lines[index]!.trim();
+        if (closing.length >= marker.length && [...closing].every((character) => character === marker[0])) break;
+        codeLines.push(lines[index++]!);
+      }
       if (index < lines.length) index++;
       const pre = document.createElement("pre"); const code = document.createElement("code");
       pre.setAttribute("tabindex", "0"); pre.setAttribute("aria-label", "Bloque de código desplazable");
