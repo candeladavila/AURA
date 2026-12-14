@@ -19,4 +19,14 @@ describe("punto único de lectura del historial (HU11-T03)", () => {
     await expect(read()).resolves.toEqual([newer, older]);
     expect(store.list).toHaveBeenCalledExactlyOnceWith();
   });
+
+  it("pasa el filtro tal cual al almacén (HU11-T04)", async () => {
+    const store = { list: vi.fn(async () => [newer]) };
+    const filter = { providerId: "openai", model: "gpt-4.1-mini", hasDetections: false };
+
+    const read = readerFor(store);
+
+    await expect(read(filter)).resolves.toEqual([newer]);
+    expect(store.list).toHaveBeenCalledExactlyOnceWith(filter);
+  });
 });

@@ -1,6 +1,8 @@
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyServerOptions } from "fastify";
 import { registerAuthRoutes } from "./auth/authRoutes";
+import { registerPasswordResetRoutes } from "./auth/passwordResetRoutes";
 import { registerPasswordRoutes } from "./auth/passwordRoutes";
+import type { PasswordResetMailer } from "./mail/passwordResetMailer";
 import type { Database } from "./users/usersRepository";
 
 export interface AppOptions {
@@ -12,6 +14,8 @@ export interface AppOptions {
   logStream?: NodeJS.WritableStream;
   /** Certificado y clave TLS. Con ellos, el servidor solo acepta HTTPS. */
   https?: { cert: string; key: string };
+  /** Envío del correo de recuperación (ADR-013). Sin él, no se registran las rutas de recuperación. */
+  mailer?: PasswordResetMailer;
 }
 
 /** Campo del cuerpo que no supera la validación, sin incluir nunca su valor. */
@@ -43,7 +47,7 @@ function safeLogger(stream: NodeJS.WritableStream): NonNullable<FastifyServerOpt
 }
 
 /** Crea la API del backend de cuentas (ADR-002). */
-export function buildApp({ pool, now = () => new Date(), logStream, https }: AppOptions): FastifyInstance {
+export function buildApp({ pool, now = () => new Date(), logStream, https, mailer }: AppOptions): FastifyInstance {
   // Con `https`, Fastify crea un servidor https.Server; la API de rutas es la misma.
   const app = Fastify({
     // Sin conversión de tipos: un número no se acepta como correo ni como contraseña.
@@ -73,6 +77,8 @@ export function buildApp({ pool, now = () => new Date(), logStream, https }: App
 
   registerAuthRoutes(app, { pool, now });
   registerPasswordRoutes(app, { pool, now });
+  // Sin envío de correo configurado no hay recuperación: nunca se escribe el código en un log (RNF-02).
+  if (mailer) registerPasswordResetRoutes(app, { pool, now, mailer });
 
   return app;
 }

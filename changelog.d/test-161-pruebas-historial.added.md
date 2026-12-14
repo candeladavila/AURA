@@ -1,0 +1,1 @@
+- HU11-T06 (#161). Pruebas de integración del historial con el dataset sintético: registro, orden, filtros, borrado del mapeo y ausencia de valores originales en el historial, la vista, SQLite y los logs. Evidencia para el KPI 4 de TG03: 13/13 casos (RF-15, RNF-01, RNF-13).

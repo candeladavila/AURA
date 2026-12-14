@@ -24,10 +24,18 @@ export interface RequestHistoryEntry {
   readonly detections: readonly RequestDetectionCount[];
 }
 
-const detectionTypes = new Set<DetectionMetadata["type"]>([
+const detectionTypes = new Set<string>([
   ...SECRET_PATTERNS.map(({ id }) => id),
   "known-secret",
 ]);
+
+export function isRequestDetectionType(type: string): type is DetectionMetadata["type"] {
+  return detectionTypes.has(type);
+}
+
+export function isValidDetectionCount(count: unknown): count is number {
+  return typeof count === "number" && Number.isSafeInteger(count) && count > 0;
+}
 
 /** Proyecta los metadatos del envío antes de guardarlos o exponerlos a la vista. */
 export function createRequestHistoryEntry(
@@ -37,7 +45,7 @@ export function createRequestHistoryEntry(
   const { id, chatId, sentAt, pair, tokens } = metadata;
   const counts = new Map<DetectionMetadata["type"], number>();
   for (const { type } of detections) {
-    if (detectionTypes.has(type)) counts.set(type, (counts.get(type) ?? 0) + 1);
+    if (isRequestDetectionType(type)) counts.set(type, (counts.get(type) ?? 0) + 1);
   }
   return {
     id,

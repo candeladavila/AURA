@@ -2,11 +2,12 @@
 
 Base de datos de usuarios del backend de cuentas (HU01-T01, [ADR-002](../adr/002-arquitectura-cliente-servidor.md)). Solo guarda datos de cuenta: los prompts, los chats y los secretos se quedan en el equipo del desarrollador.
 
-El esquema se crea con [`backend/db/migrations/001_create_users_and_sessions.sql`](../../backend/db/migrations/001_create_users_and_sessions.sql) y lo prueba [`backend/db/schema.test.ts`](../../backend/db/schema.test.ts).
+El esquema se crea con las migraciones de [`backend/db/migrations/`](../../backend/db/migrations/) (`001_create_users_and_sessions.sql` y `002_create_password_reset_tokens.sql`) y lo prueba [`backend/db/schema.test.ts`](../../backend/db/schema.test.ts).
 
 ```mermaid
 erDiagram
     users ||--o{ sessions : "inicia"
+    users ||--o{ password_reset_tokens : "pide"
     users {
         uuid id PK
         text first_name
@@ -23,6 +24,14 @@ erDiagram
         timestamptz created_at
         timestamptz expires_at
         timestamptz revoked_at "nulo mientras la sesión está activa"
+    }
+    password_reset_tokens {
+        uuid id PK
+        uuid user_id FK "se borra con el usuario"
+        text token_hash UK
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz used_at "nulo mientras el código vale"
     }
 ```
 
@@ -52,6 +61,20 @@ Sesiones abiertas al iniciar sesión (RF-02). Permiten comprobar que la sesión 
 | `expires_at` | fecha y hora con zona | Obligatorio. Fin de validez del token de corta duración. |
 | `revoked_at` | fecha y hora con zona | Se rellena al cerrar sesión. Una sesión está activa si es nulo y `expires_at` no ha pasado. |
 
+## Código de recuperación (`password_reset_tokens`)
+
+Códigos de un solo uso para recuperar la contraseña (RF-04, HU13-T02). Las reglas de uso están en el [contrato de la recuperación](api-cuentas.md#datos-de-recuperación).
+
+| Campo | Tipo | Regla |
+| :--- | :--- | :--- |
+| `id` | UUID | Clave primaria generada por la base de datos. |
+| `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: los códigos se borran con el usuario (RNF-06). |
+| `token_hash` | texto | Obligatorio y único (índice `password_reset_tokens_token_hash_unique`). SHA-256 del código; el código en claro solo está en el correo (RNF-02). |
+| (índice) | — | `password_reset_tokens_one_open_per_user`: único sobre `user_id` cuando `used_at` es nulo. Cada usuario tiene como mucho un código sin usar. |
+| `created_at` | fecha y hora con zona | Momento de la solicitud. Sirve para la espera de 60 segundos entre códigos. |
+| `expires_at` | fecha y hora con zona | Obligatorio. 30 minutos después de la solicitud. |
+| `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código vale si es nulo y `expires_at` no ha pasado. |
+
 ## Baja de un usuario (HU06)
 
 Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/issues/140)) para la baja de la cuenta con [`DELETE /auth/me`](api-cuentas.md#baja-de-la-cuenta-hu06) (RF-05, RNF-06).
@@ -71,9 +94,6 @@ Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/i
 - **Datos en el equipo.** Los chats, los mapeos de secretos, el historial, el registro de incidencias de secreto de HU04 y la sesión se guardan en la extensión, no en el backend ([ADR-002](../adr/002-arquitectura-cliente-servidor.md) y [ADR-003](../adr/003-base-de-datos-local.md)). Los borran HU06-T04 y HU06-T05. El registro de incidencias aún no existe: cuando HU04-T02 lo cree, tendrá que añadirlo al borrado local de HU06-T05.
 - **Incidencias de secretos (HU04).** Según los ADR-002 y ADR-003, son locales, así que esta política no les afecta. Si HU04-T02 decidiera guardarlas en el backend, tendría que actualizar esos ADR, y su migración debería borrarlas en cascada con el usuario, como pide [#135](https://github.com/candeladavila/AURA/issues/135).
 
-## Pendiente en otras historias
-
-- Los datos para la recuperación de contraseña (RF-04) se añaden en HU13-T02 con una migración nueva. La tabla prevista, `password_reset_tokens`, está en el [contrato de la recuperación](api-cuentas.md#datos-de-recuperación).
 
 ## Crear la base de datos en local
 

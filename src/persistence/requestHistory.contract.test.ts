@@ -91,4 +91,19 @@ describe("contrato del historial local de peticiones (HU11-T01)", () => {
     expectTypeOf<keyof RequestHistoryEntry["tokens"]>().toEqualTypeOf<"input" | "output" | "total">();
     expectTypeOf<keyof RequestHistoryEntry["detections"][number]>().toEqualTypeOf<"type" | "count">();
   });
+
+  it("descarta campos adicionales y tipos ajenos al catálogo antes de guardar en SQLite", async () => {
+    const secret = "valor-sensible-sintetico";
+    const unexpected = { type: secret, count: 1 } as unknown as RequestHistoryEntry["detections"][number];
+    const allowed = { type: "known-secret" as const, count: 2, original: secret, marker: "<SECRET_1>" };
+    await store.save({ ...first, detections: [unexpected, allowed] });
+    const entries = await store.list();
+    expect(entries.find(({ id }) => id === first.id)?.detections).toStrictEqual([{ type: "known-secret", count: 2 }]);
+  });
+
+  it("descarta recuentos inválidos antes de guardar en SQLite", async () => {
+    const invalid = { type: "known-secret", count: "valor-sensible-sintetico" } as unknown as RequestHistoryEntry["detections"][number];
+    await store.save({ ...first, detections: [invalid, { type: "known-secret", count: -1 }, ...first.detections] });
+    expect((await store.list()).find(({ id }) => id === first.id)?.detections).toStrictEqual(first.detections);
+  });
 });
