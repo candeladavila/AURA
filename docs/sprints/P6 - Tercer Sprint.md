@@ -17,7 +17,7 @@ El Sprint 3 es el último, así que entra todo lo que queda del backlog: las cin
 | Miembro | Disponibilidad | Capacidad |
 | :---- | :---- | :---- |
 | Miguel Alba Ruiz | 15h | 13h |
-| Gonzalo Pantín de Miguel | 13h | 11h |
+| Gonzalo Pantín de Miguel | 16h | 14h |
 | Carlos García Guzmán | 17h | 15h |
 | José Javier Gutiérrez Berastain | 14h | 12h |
 | Ignacio Freijeiro Tapia | 14h | 12h |
@@ -25,7 +25,7 @@ El Sprint 3 es el último, así que entra todo lo que queda del backlog: las cin
 | José Carlos Durán Nuño | 18h | 13h |
 | Candela Dávila Moreno | 15h | 13h |
 
-La disponibilidad sube 1 h para todos respecto al Sprint 2, como se avisó en sus riesgos, y 3 h para Miguel, que asume más revisiones para descargar al resto. Con la capacidad del Sprint 2 (90 h), las 85 h de este Sprint supondrían un 94 % y no se cumpliría el tope del 90 %.
+La disponibilidad sube 1 h para todos respecto al Sprint 2, como se avisó en sus riesgos, y 3 h para Miguel, que asume más revisiones para descargar al resto. Con la capacidad del Sprint 2 (90 h), las 85 h de este Sprint supondrían un 94 % y no se cumpliría el tope del 90 %. El 14/12/2026 la disponibilidad de Gonzalo subió 3 h más (ver [Reajuste del 14/12/2026](#reajuste-del-14122026)).
 
 # Tareas y Esfuerzo
 
@@ -74,15 +74,26 @@ En ClickUp, las tareas de HU13 se llaman T01.1, T01.2 y T01.3. Aquí se numeran 
 | Alumno | Capacidad | Tareas | Revisiones (0,5 h c/u) | Carga total |
 | :---- | :---- | :---- | :---- | :---- |
 | Miguel Alba Ruiz | 13h | HU08-T03, HU08-T04, HU08-T05, HU08-T08, TG03, TG04 (9,5h) | 4 (2h) | 11,5h (88%) |
-| Gonzalo Pantín de Miguel | 11h | HU08-T10, HU11-T06, HU13-T03 (6,5h) | 5 (2,5h) | 9h (82%) |
+| Gonzalo Pantín de Miguel | 14h | HU04-T02, HU08-T10, HU11-T06, HU13-T03 (9,5h) | 5 (2,5h) | 12h (86%) |
 | Carlos García Guzmán | 15h | HU06-T01 a HU06-T06 (10h) | 5 (2,5h) | 12,5h (83%) |
 | José Javier Gutiérrez Berastain | 12h | HU08-T01, HU08-T02, HU08-T09, HU11-T03, HU11-T04 (8h) | 5 (2,5h) | 10,5h (88%) |
 | Ignacio Freijeiro Tapia | 12h | HU08-T06, HU08-T07, HU13-T01, HU13-T02 (8h) | 5 (2,5h) | 10,5h (88%) |
 | Fernando Luis Pinilla Molina | 11h | HU09-T12, HU09-T13, HU12 #130 (8h) | 3 (1,5h) | 9,5h (86%) |
 | José Carlos Durán Nuño | 13h | HU04-T01, HU11-T01, HU11-T02, HU11-T05 (8h) | 5 (2,5h) | 10,5h (81%) |
-| Candela Dávila Moreno | 13h | HU04-T02, HU04-T03, TG01, TG02 (9,5h) | 3 (1,5h) | 11h (85%) |
+| Candela Dávila Moreno | 13h | HU04-T03, TG01, TG02 (6,5h) | 3 (1,5h) | 8h (62%) |
 
-Total asignado: 85 h de 100 h de capacidad (85 %): 59 h de desarrollo, 8,5 h de tareas de gestión y 17,5 h de revisión. Ningún miembro supera el tope del 90 % del acuerdo de trabajo.
+Total asignado: 85 h de 103 h de capacidad (83 %): 59 h de desarrollo, 8,5 h de tareas de gestión y 17,5 h de revisión. Ningún miembro supera el tope del 90 % del acuerdo de trabajo.
+
+## Reajuste del 14/12/2026
+
+A mitad de Sprint, Candela abrió cuatro tareas de UX que no estaban en este plan: [#176](https://github.com/candeladavila/AURA/issues/176), [#177](https://github.com/candeladavila/AURA/issues/177), [#191](https://github.com/candeladavila/AURA/issues/191) y [#211](https://github.com/candeladavila/AURA/issues/211), las cuatro dentro de [#174](https://github.com/candeladavila/AURA/issues/174). Con ellas, su carga superaba su capacidad. Para que quepa todo, el equipo acordó:
+
+* **HU04-T02 pasa de Candela a Gonzalo.** El revisor sigue siendo Ignacio. Gonzalo empieza por el contrato, que va con retraso y bloquea HU04-T01.
+* **Gonzalo sube 3 h su disponibilidad, de 13 h a 16 h, para poder entregar.** Su capacidad pasa a 14 h y su carga queda en 12 h (86 %).
+* **Candela queda en 8 h (62 %) sin contar las tareas de UX.** Puede dedicar a esas tareas hasta 3,7 h sin pasar del tope del 90 %, unos 55 min por tarea, compensando entre ellas si alguna lleva más. Contando ese margen, el total asignado sería de 88,7 h de 103 h (86 %).
+* Las revisiones de las PR de UX (0,5 h cada una) se reparten entre quienes estén por debajo del 85 % de carga.
+
+Con este cambio, HU04-T03 deja de estar en la misma cadena que HU04-T02 y Candela espera a la implementación de Gonzalo.
 
 Las tareas de gestión rotan: ni los responsables ni los revisores de TG01-TG04 repiten respecto al Sprint 2 (José Carlos, Fernando y Gonzalo), y nadie vuelve a llevar una tarea de gestión que ya llevó en el Sprint 1.
 
@@ -99,7 +110,7 @@ En el Sprint 2, el [TG02](TG02-indicadores-sprint2.md) midió una espera de 94 h
 | Tarea | Responsable | Revisor |
 | ----- | :---: | :---: |
 | HU04-T01 Módulo de envío de incidencias | José Carlos | Miguel |
-| HU04-T02 Módulo de recepción de incidencias | Candela | Ignacio |
+| HU04-T02 Módulo de recepción de incidencias | Gonzalo | Ignacio |
 | HU04-T03 Módulo de respuesta y vista de incidencias | Candela | José Javier |
 | HU06-T01 Solicitud de eliminación de cuenta | Carlos | Ignacio |
 | HU06-T02 Validar identidad/sesión del usuario | Carlos | Ignacio |
@@ -139,7 +150,7 @@ En el Sprint 2, el [TG02](TG02-indicadores-sprint2.md) midió una espera de 94 h
 | Tarea | Depende de | ¿Misma persona? |
 | ----- | :---: | :---: |
 | HU04-T01 Envío de incidencias | Contrato de HU04-T02 | No (solo el contrato) |
-| HU04-T03 Respuesta y vista de incidencias | HU04-T02 | Sí |
+| HU04-T03 Respuesta y vista de incidencias | HU04-T02 | No (desde el 14/12/2026) |
 | HU06-T02 a T05 | HU06-T01 | Sí |
 | HU06-T03 Eliminar o anonimizar datos asociados | Migración de HU04-T02 | No (solo la migración) |
 | HU06-T05 Gestionar chats/datos relacionados | Contrato de HU11-T01 | No (solo el contrato) |
