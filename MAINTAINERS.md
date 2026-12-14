@@ -43,7 +43,7 @@ Cómo se mantiene esta tabla al día al cambiar o crear un módulo está en la [
 | [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos | |
 | [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio | Miguel |
 | [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, José Javier, Carlos | |
-| [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel, Carlos | |
+| [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel, Carlos, Gonzalo | |
 
 ## Mantenedores eméritos
 
