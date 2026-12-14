@@ -51,7 +51,7 @@ El proceso completo de ramas, commits y pull requests está en la [guía de cont
 
 Cuando hay un desacuerdo sobre un cambio o una decisión, se resuelve en este orden:
 
-1. **Consenso tácito:** se discute en la issue o la pull request. Una propuesta se considera aceptada si ningún mantenedor se opone en 72 horas.
+1. **Discusión:** se discute en la issue o la pull request durante un máximo de 72 horas. Si en ese plazo se llega a un acuerdo, el cambio sigue el proceso normal de [aceptación](#cómo-se-acepta-un-cambio).
 2. **Reunión de sprint:** si alguien se opone y la discusión no llega a acuerdo, el tema se trata en la siguiente reunión de sprint.
 3. **Votación:** si sigue sin haber acuerdo, se vota por mayoría simple de los mantenedores. **En caso de empate, se mantiene lo que había** y el cambio no se aplica.
 

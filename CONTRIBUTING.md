@@ -62,14 +62,14 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
    Ejecuta los [comandos de verificación](#comandos-de-verificación) antes de publicar.
 
 5. **Sube la rama y abre una pull request contra `develop`**
-   Rellena la plantilla, enlaza la issue (`Closes #N`) e indica la tarea de ClickUp y el revisor asignado. Antes de integrar, actualiza la rama con `develop` y comprueba que la CI pasa.
+   Rellena la plantilla, enlaza la issue (`Closes #N`) e indica la tarea de ClickUp y el revisor asignado. Si contribuyes desde fuera del equipo, no tienes tarea de ClickUp: deja esas líneas vacías y la persona titular de Coordinación de revisiones ([MAINTAINERS.md](MAINTAINERS.md#responsables-de-área)) te asignará un revisor. Antes de integrar, actualiza la rama con `develop` y comprueba que la CI pasa.
 
    ```bash
    git push -u origin feat/descripcion-corta
    ```
 
 6. **Revisión y merge**
-   El revisor asignado a la tarea en ClickUp debe aprobar la pull request antes de integrarla en `develop`. El revisor siempre es una persona distinta de quien la ha escrito. Solo se integra con la CI en verde. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
+   El revisor asignado (a la tarea en ClickUp o, en una contribución externa, por Coordinación de revisiones) debe aprobar la pull request antes de integrarla en `develop`. El revisor siempre es una persona distinta de quien la ha escrito. Solo se integra con la CI en verde. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
 
 ### Cambios menores
 
