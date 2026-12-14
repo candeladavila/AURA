@@ -349,8 +349,28 @@ Registra una incidencia del usuario de la sesión (RF-14). Lleva la cabecera `Au
 - El usuario de la incidencia es el de la sesión: el cuerpo no lo indica.
 - Primero se comprueba la sesión (`401`) y después se valida el cuerpo (`400`): `requireSession` va en `onRequest`, como en las demás [operaciones con cuerpo](#operaciones-que-exigen-sesión-activa).
 - En `400` y `401` no se guarda nada. Ninguna respuesta repite el valor recibido.
-- **Sin sesión** no se registra la incidencia. La extensión no necesita llamar a la ruta si no hay sesión, no reintenta ni guarda la incidencia para más tarde, y el prompt se envía igualmente al proveedor (HU04-T01). Lo mismo pasa si el backend no responde.
+- **Sin sesión** no se registra la incidencia. La extensión no necesita llamar a la ruta si no hay sesión, y no la guarda para más tarde.
+- **Si el backend no responde**, la extensión guarda la incidencia en su [cola local](#cola-local-de-la-extensión) y la envía después.
+- En ningún caso se retiene el prompt: se envía igualmente al proveedor (HU04-T01).
 - Dos incidencias iguales no se agrupan: cada llamada guarda una.
+
+### Cola local de la extensión
+
+Contrato de la cola que implementa HU04-T01, acordado con su responsable. Guarda las incidencias que no se han podido entregar porque el backend no respondía ([ADR-014](../adr/014-incidencias-en-el-backend.md)).
+
+| Regla | Valor |
+| :--- | :--- |
+| Qué guarda | Por cada incidencia, el `credentialType` y el `detectedAt` que se iban a enviar. Nunca el valor del secreto, el marcador ni el prompt (RNF-01). |
+| Dónde | En el SQLite de la extensión, a través del módulo de persistencia ([ADR-003](../adr/003-base-de-datos-local.md)). |
+| Cuándo se encola | Solo si hay sesión y el backend no responde: error de red, tiempo de espera agotado o respuesta `5xx`. |
+| Cuándo no se encola | Sin sesión, con `400` (los datos no van a ser válidos después) o con `401` (la sesión ya no vale). |
+| Cuándo se vacía | En el siguiente intento de enviar una incidencia con conexión, y al arrancar la extensión con sesión. Se envían en el orden en que se detectaron, con el mismo `detectedAt`. Cada una sale de la cola al recibir `201` o `400`. Con otro fallo de conexión, la cola se conserva para la siguiente vez. |
+| A qué sesión pertenece | A la sesión abierta cuando se detectó. Si esa sesión se cierra, caduca o cambia por otra antes de vaciarse, o si llega un `401`, la cola se borra sin enviar: así nunca se atribuye una incidencia a otra cuenta. |
+| Baja de la cuenta | El borrado local de HU06-T05 también vacía la cola. |
+
+- Las incidencias de la cola se envían con `POST /incidents`, igual que las demás. El backend no las distingue.
+- `detectedAt` es la fecha de la detección, no la del envío, así que una incidencia de la cola llega con una fecha pasada, y eso es válido.
+- Si se pierde la respuesta de un envío que el backend sí guardó, al reintentarlo queda duplicada: el backend no agrupa incidencias iguales. Es un caso raro y se acepta.
 
 ### Tipos de credencial
 
