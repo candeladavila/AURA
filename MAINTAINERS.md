@@ -39,7 +39,7 @@ Cómo se mantiene esta tabla al día al cambiar o crear un módulo está en la [
 | [`src/routing/`](src/routing/) | Enrutamiento al modelo adecuado | Carlos | José Javier |
 | [`src/providers/`](src/providers/) | Proveedores de IA y modelos | José Javier, Candela, José Carlos, Fernando, Ignacio | |
 | [`src/chat/`](src/chat/) | Vista de chat | Fernando, Candela, José Javier, Carlos, Miguel, José Carlos | |
-| [`src/history/`](src/history/) | Historial y auditoría | José Javier | José Carlos |
+| [`src/history/`](src/history/) | Historial y auditoría | José Javier, Gonzalo | José Carlos |
 | [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos | |
 | [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio | Miguel |
 | [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, José Javier, Carlos | |
