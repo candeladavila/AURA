@@ -61,4 +61,4 @@ Para iniciar una conversación, configura un proveedor en **AURA → Proveedores
 
 ## Licencia
 
-AURA se distribuye bajo la licencia [Apache-2.0](LICENSE).
+AURA se distribuye bajo la licencia [Apache-2.0](LICENSE). Copyright 2026 los autores de AURA; el aviso de copyright está en [NOTICE](NOTICE).

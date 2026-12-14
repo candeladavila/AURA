@@ -62,14 +62,14 @@ git remote -v   # origin  https://github.com/candeladavila/AURA.git
    Ejecuta los [comandos de verificación](#comandos-de-verificación) antes de publicar.
 
 5. **Sube la rama y abre una pull request contra `develop`**
-   Rellena la plantilla, enlaza la issue (`Closes #N`) e indica la tarea de ClickUp y el revisor asignado. Antes de integrar, actualiza la rama con `develop` y comprueba que la CI pasa.
+   Rellena la plantilla, enlaza la issue (`Closes #N`) e indica la tarea de ClickUp y el revisor asignado. Si contribuyes desde fuera del equipo, no tienes tarea de ClickUp: deja esas líneas vacías y la persona titular de Coordinación de revisiones ([MAINTAINERS.md](MAINTAINERS.md#responsables-de-área)) te asignará un revisor. Antes de integrar, actualiza la rama con `develop` y comprueba que la CI pasa.
 
    ```bash
    git push -u origin feat/descripcion-corta
    ```
 
 6. **Revisión y merge**
-   El revisor asignado a la tarea en ClickUp debe aprobar la pull request antes de integrarla en `develop`. El revisor siempre es una persona distinta de quien la ha escrito. Solo se integra con la CI en verde. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
+   El revisor asignado (a la tarea en ClickUp o, en una contribución externa, por Coordinación de revisiones) debe aprobar la pull request antes de integrarla en `develop`. El revisor siempre es una persona distinta de quien la ha escrito. Solo se integra con la CI en verde. Responde a los comentarios con commits nuevos en la misma rama. Una vez aprobada, haz merge en GitHub y borra la rama.
 
 ### Cambios menores
 
@@ -101,8 +101,8 @@ fix: keep the masking map after the provider times out
 - Actualiza el README, la arquitectura o el changelog en la misma pull request que el cambio que les afecta. Los cambios relevantes se anotan en un [fragmento de changelog](#changelog), no directamente en el [CHANGELOG](CHANGELOG.md).
 - El DGR es la referencia del alcance. Si un cambio añade, modifica o elimina un requisito, actualiza el DGR en la misma pull request y conserva los identificadores existentes: un requisito eliminado no libera su número.
 - Mantén al día el [conocimiento por módulo](MAINTAINERS.md#conocimiento-por-módulo) de `MAINTAINERS.md` en la misma pull request:
-  - Si cambias un módulo y no apareces en su fila, añádete.
-  - Si creas un módulo nuevo, añade su fila con lo que hace y con dos personas: tú y quien revise la pull request, que ya conoce el código al revisarlo.
+  - Si cambias un módulo y, con tu pull request, llegas a 3 commits en él, añádete a «Lo conocen» (y quítate de «Relevo en formación» si estabas ahí).
+  - Si creas un módulo nuevo, añade su fila con lo que hace, con tu nombre en «Lo conocen» y con quien revise la pull request en «Relevo en formación».
 - Cuando una decisión afecte a la arquitectura, copia [`docs/adr/template.md`](docs/adr/template.md) a `docs/adr/NNN-slug.md`, donde `NNN` es el siguiente número libre de tres cifras y `slug` un resumen corto separado por guiones (por ejemplo `001-stack-backend.md`). Explica el contexto, las opciones consideradas, la decisión y sus consecuencias, y enlaza los requisitos relacionados.
 
 ### Changelog

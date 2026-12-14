@@ -28,22 +28,22 @@ Las tareas que no se ven en el código tienen una persona titular y una suplente
 
 ## Conocimiento por módulo
 
-Cada módulo tiene al menos dos personas que lo conocen y pueden revisarlo, mantenerlo y explicarlo. Si un módulo se queda con una sola, se nombra otra (ver [salida de un mantenedor](GOVERNANCE.md#salida-de-un-mantenedor-y-relevo-del-conocimiento)).
+Para que ningún módulo dependa de una sola persona, cada uno debe tener al menos dos personas en **Lo conocen**: quienes tienen al menos 3 commits integrados en `develop` en ese módulo. Mientras un módulo tenga una sola, se le asigna un **relevo en formación**, que aprende el módulo revisando sus pull requests y pasa a «Lo conocen» cuando llega a 3 commits en él. Un módulo con una sola persona en «Lo conocen» activa el [indicador de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) de conocimiento concentrado (ver también [salida de un mantenedor](GOVERNANCE.md#salida-de-un-mantenedor-y-relevo-del-conocimiento)).
 
-Quien cambia un módulo en el que no aparece se añade a su fila, y quien crea un módulo nuevo añade su fila con su nombre y el de quien revisa la pull request, como explica la [guía de contribución](CONTRIBUTING.md#documentación-requisitos-y-adrs).
+Cómo se mantiene esta tabla al día al cambiar o crear un módulo está en la [guía de contribución](CONTRIBUTING.md#documentación-requisitos-y-adrs).
 
-| Módulo | Qué hace | Personas |
-| :--- | :--- | :--- |
-| [`src/masking/`](src/masking/) | Detección y enmascaramiento de secretos | Carlos, Gonzalo, José Carlos |
-| [`src/optimization/`](src/optimization/) | Optimización de prompts | Carlos, Gonzalo |
-| [`src/routing/`](src/routing/) | Enrutamiento al modelo adecuado | Carlos, José Javier |
-| [`src/providers/`](src/providers/) | Proveedores de IA y modelos | José Javier, Candela, José Carlos |
-| [`src/chat/`](src/chat/) | Vista de chat | Fernando, Candela, José Javier |
-| [`src/history/`](src/history/) | Historial y auditoría | José Javier, José Carlos, Gonzalo |
-| [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos |
-| [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio, Miguel |
-| [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, Carlos, Gonzalo |
-| [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel, Gonzalo |
+| Módulo | Qué hace | Lo conocen | Relevo en formación |
+| :--- | :--- | :--- | :--- |
+| [`src/masking/`](src/masking/) | Detección y enmascaramiento de secretos | Carlos, Gonzalo, José Carlos, Fernando | |
+| [`src/optimization/`](src/optimization/) | Optimización de prompts | Carlos | Gonzalo |
+| [`src/routing/`](src/routing/) | Enrutamiento al modelo adecuado | Carlos | José Javier |
+| [`src/providers/`](src/providers/) | Proveedores de IA y modelos | José Javier, Candela, José Carlos, Fernando, Ignacio | |
+| [`src/chat/`](src/chat/) | Vista de chat | Fernando, Candela, José Javier, Carlos, Miguel, José Carlos | |
+| [`src/history/`](src/history/) | Historial y auditoría | José Javier, Gonzalo | José Carlos |
+| [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos | |
+| [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio | Miguel |
+| [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, José Javier, Carlos | |
+| [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel, Carlos, Gonzalo | |
 
 ## Mantenedores eméritos
 

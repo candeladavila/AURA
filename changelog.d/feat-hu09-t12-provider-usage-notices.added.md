@@ -1,0 +1,1 @@
+- HU09-T12 (#166). El chat muestra avisos de saldo, límites y datos desconocidos para la pareja de proveedor y modelo que procesó cada petición (RF-16).

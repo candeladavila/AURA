@@ -51,7 +51,7 @@ El proceso completo de ramas, commits y pull requests está en la [guía de cont
 
 Cuando hay un desacuerdo sobre un cambio o una decisión, se resuelve en este orden:
 
-1. **Consenso tácito:** se discute en la issue o la pull request. Una propuesta se considera aceptada si ningún mantenedor se opone en 72 horas.
+1. **Discusión:** se discute en la issue o la pull request durante un máximo de 72 horas. Si en ese plazo se llega a un acuerdo, el cambio sigue el proceso normal de [aceptación](#cómo-se-acepta-un-cambio).
 2. **Reunión de sprint:** si alguien se opone y la discusión no llega a acuerdo, el tema se trata en la siguiente reunión de sprint.
 3. **Votación:** si sigue sin haber acuerdo, se vota por mayoría simple de los mantenedores. **En caso de empate, se mantiene lo que había** y el cambio no se aplica.
 
@@ -87,14 +87,14 @@ En ambos casos se le retira el permiso de escritura y se actualiza [MAINTAINERS.
 
 ## Salida de un mantenedor y relevo del conocimiento
 
-Para que ningún módulo dependa de una sola persona, cada módulo tiene al menos **dos personas que lo conocen**, apuntadas en [MAINTAINERS.md](MAINTAINERS.md#conocimiento-por-módulo). La segunda se mantiene al día revisando las pull requests de ese módulo. Un módulo con una sola persona es un [indicador de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) y se corrige nombrando a otra.
+Para que ningún módulo dependa de una sola persona, cada módulo debe tener al menos **dos personas que lo conocen**, apuntadas en [MAINTAINERS.md](MAINTAINERS.md#conocimiento-por-módulo). Un módulo con una sola persona es un [indicador de deterioro](docs/sostenibilidad.md#indicadores-de-deterioro) y se corrige asignándole un relevo en formación, que aprende el módulo revisando sus pull requests.
 
 Cuando un mantenedor deja el proyecto:
 
 1. Avisa con **dos semanas** de antelación.
 2. Durante ese plazo, documenta en los ADRs y en la documentación de sus módulos lo que solo él sabe.
 3. Su suplente pasa a titular del área, y se nombra un nuevo suplente.
-4. En los módulos que conocía, si quedan con una sola persona, se nombra otra.
+4. En los módulos que conocía, si quedan con una sola persona, se les asigna un relevo en formación.
 5. Se le retira el permiso de escritura y pasa a la lista de eméritos.
 
 Si se va sin avisar, su suplente asume la titularidad de inmediato y los pasos 2 a 5 los hacen los demás mantenedores.

@@ -7,6 +7,7 @@ import { sendConversation, type Route } from "./conversation";
 import { conversationHtml } from "./conversationHtml";
 import type { DetectionReport } from "./detectionReport";
 import { resolveAutoPair, type ChoosePair, type ModelPair } from "./pairChooser";
+import type { ProviderUsageNotice } from "./providerUsage";
 import { parseSelectorMessage } from "./selectorMessages";
 import type { ChatEndpoint } from "./sendPrompt";
 
@@ -147,6 +148,7 @@ async function send(
   const router = activeRouter(session);
   let report: DetectionReport | undefined;
   let sent: { original: string; optimized?: string } | undefined;
+  let usage: { usedPair: ModelPair; notice: ProviderUsageNotice } | undefined;
   const result = await sendConversation({
     history: session.history, chatId: session.chatId,
     text, model: pair.model, provider,
@@ -165,7 +167,14 @@ async function send(
     },
     onReport: (value) => { report = value; },
     onSent: (value) => { sent = value; },
+    onUsage: (usedPair, notice) => { usage = { usedPair, notice }; },
   });
+  if (usage) {
+    await session.postMessage({
+      type: "providerUsage", providerName: providerName(session, usage.usedPair.providerId),
+      model: usage.usedPair.model, notice: usage.notice,
+    });
+  }
   if (!result.ok) {
     await session.postMessage({
       type: "error", message: result.message,

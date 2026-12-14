@@ -72,6 +72,11 @@
         "category": "AURA"
       },
       {
+        "command": "aura.account.recoverPassword",
+        "title": "Recuperar contraseña",
+        "category": "AURA"
+      },
+      {
         "command": "aura.history.refresh",
         "title": "Actualizar historial",
         "category": "AURA",

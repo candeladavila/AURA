@@ -59,7 +59,8 @@ export class EmailAlreadyRegisteredError extends Error {
   override readonly name = "EmailAlreadyRegisteredError";
 }
 
-const UNIQUE_VIOLATION = "23505";
+/** Código de PostgreSQL de una clave única repetida. */
+export const UNIQUE_VIOLATION = "23505";
 
 /** El único índice único de users es el del correo (users_email_unique): su violación es un correo ya registrado. */
 const toEmailConflict = (error: unknown): unknown =>
@@ -187,6 +188,21 @@ export async function findPasswordHashById(db: Queryable, userId: string): Promi
   return rows[0]?.password_hash;
 }
 
+/** Busca al usuario por su correo, sin distinguir mayúsculas. */
+export async function findUserByEmail(db: Queryable, email: string): Promise<User | undefined> {
+  const { rows } = await db.query<UserRow>("SELECT id, first_name, last_name, email FROM users WHERE lower(email) = lower($1)", [email]);
+  const row = rows[0];
+  return row && toUser(row);
+}
+
+/** Cierra en el instante `now` todas las sesiones abiertas del usuario. */
+export async function revokeAllSessions(db: Queryable, userId: string, now: Date): Promise<void> {
+  await db.query(
+    "UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > $2",
+    [userId, now],
+  );
+}
+
 /**
  * Sustituye el hash solo si sigue siendo `expectedHash`, el que se verificó. PostgreSQL bloquea la fila al
  * actualizarla y vuelve a evaluar la condición, así que de dos cambios simultáneos solo prospera uno.
@@ -213,4 +229,9 @@ export async function isSessionActive(db: Queryable, sessionId: string, now: Dat
     [sessionId, now],
   );
   return rows.length > 0;
+}
+
+/** Sustituye el hash de la contraseña del usuario y anota la fecha de modificación (recuperación, HU13-T02). */
+export async function updatePasswordHash(db: Queryable, userId: string, passwordHash: string, now: Date): Promise<void> {
+  await db.query("UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1", [userId, passwordHash, now]);
 }

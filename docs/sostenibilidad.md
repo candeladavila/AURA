@@ -8,8 +8,8 @@ La persona titular de Coordinación de revisiones ([MAINTAINERS.md](../MAINTAINE
 
 | # | Indicador | Umbral | Cómo se mide |
 | :--- | :--- | :--- | :--- |
-| 1 | Pull requests sin revisar | Alguna sin primera revisión tras más de 5 días laborables | `gh pr list --search "review:none"` |
-| 2 | Preguntas sin respuesta | Alguna issue `question` sin respuesta tras más de 3 días laborables | `gh issue list --label question --search "comments:0"` |
+| 1 | Pull requests sin revisar | Alguna sin primera revisión tras más de 5 días laborables | `gh pr list --search "draft:false review:none created:<$(date -d '7 days ago' +%F)"` (5 días laborables ≈ 7 naturales) |
+| 2 | Preguntas sin respuesta | Alguna issue `question` sin respuesta tras más de 3 días laborables | `gh issue list --label question --json number,author,comments,createdAt --jq '.[] \| select(.createdAt < (now - 5*86400 \| todate)) \| select(([.comments[].author.login] - [.author.login]) \| length == 0) \| .number'` (sin comentarios de nadie más que su autor; 3 días laborables ≈ 5 naturales) |
 | 3 | CI rota | `develop` en rojo durante más de 24 horas | `gh run list --branch develop` |
 | 4 | Conocimiento concentrado | Algún módulo con una sola persona que lo conozca | [Conocimiento por módulo](../MAINTAINERS.md#conocimiento-por-módulo) |
 | 5 | Actividad concentrada | Más del 50 % de los commits del último mes son de una sola persona | `git shortlog -sn --no-merges --since="1 month ago" origin/develop` |
