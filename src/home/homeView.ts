@@ -28,6 +28,8 @@ const allowed = new Set(["aura.history.focus", "aura.providers.add", "aura.provi
 
 export function registerHomeView(api: typeof vscode, deps: { listProviders(): Promise<readonly ProviderView[]>; listChats(): Chat[]; onChanged(listener: () => void): vscode.Disposable; isSignedIn?(): Promise<boolean>; guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> } }): vscode.Disposable[] {
   let guest = deps.guestState?.get("aura.home.guest") === true;
+  let configuring = false;
+  let configured = false;
   let activePage: "home" | "providers" | "account" | "history" = "home";
   let refresh: (() => void) | undefined;
   const registration = api.window.registerWebviewViewProvider("aura.home", {
@@ -65,8 +67,12 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
         const command = Reflect.get(message, "command");
         if (command === "aura.home.guest") { guest = true; void Promise.resolve(deps.guestState?.update("aura.home.guest", true)).finally(() => refresh?.()); return; }
         if (command === "aura.home.setup") {
-          guest = true;
-          void Promise.resolve(api.commands.executeCommand("aura.providers.add")).finally(() => refresh?.());
+          configuring = true; configured = false;
+          void Promise.resolve(api.commands.executeCommand("aura.providers.add")).finally(() => {
+            configuring = false;
+            if (configured) { guest = true; void deps.guestState?.update("aura.home.guest", true); }
+            refresh?.();
+          });
           return;
         }
         if (typeof command !== "string" || !allowed.has(command)) return;
@@ -83,5 +89,5 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
       refresh();
     },
   });
-  return [registration, deps.onChanged(() => refresh?.())];
+  return [registration, deps.onChanged(() => { if (configuring) configured = true; refresh?.(); })];
 }
