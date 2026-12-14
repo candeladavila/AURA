@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Sustituido por [ADR-016](016-markdown-conversacion.md).
 
 ## Requisitos relacionados
 
