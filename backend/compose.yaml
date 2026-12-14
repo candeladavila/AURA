@@ -1,4 +1,4 @@
-# Base de datos de usuarios del backend de cuentas en local (ADR-002).
+# Servicios del backend de cuentas en local (ADR-002).
 # Las migraciones de db/migrations se aplican en orden al crear el volumen vacío.
 services:
   accounts-db:
@@ -12,6 +12,14 @@ services:
     volumes:
       - accounts-db-data:/var/lib/postgresql/data
       - ./db/migrations:/docker-entrypoint-initdb.d:ro
+
+  # Servidor de correo de pruebas (ADR-013): captura los correos de recuperación sin enviarlos fuera.
+  # SMTP en 1025 y la web para leerlos en http://127.0.0.1:8025, solo en el equipo local.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   accounts-db-data:

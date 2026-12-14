@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "Backend de cuentas de AURA: usuarios y sesiones sobre PostgreSQL (ADR-002, ADR-010).",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=20"
   },
@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "pg-mem": "^3.0.14",
     "selfsigned": "^5.5.0",
@@ -25,6 +26,7 @@
   "dependencies": {
     "argon2": "^0.45.2",
     "fastify": "^5.12.8",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1"
   }
 }

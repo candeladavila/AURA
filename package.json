@@ -4,7 +4,7 @@
   "description": "Proxy entre el desarrollador y los proveedores de IA: enmascara secretos, optimiza prompts y enruta cada consulta.",
   "version": "0.0.1",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "engines": {
     "vscode": "^1.95.0",
     "node": ">=20"
@@ -72,6 +72,11 @@
         "category": "AURA"
       },
       {
+        "command": "aura.account.recoverPassword",
+        "title": "Recuperar contraseña",
+        "category": "AURA"
+      },
+      {
         "command": "aura.history.refresh",
         "title": "Actualizar historial",
         "category": "AURA",
@@ -82,6 +87,18 @@
         "title": "Borrar datos sensibles guardados",
         "category": "AURA",
         "icon": "$(trash)"
+      },
+      {
+        "command": "aura.history.filter",
+        "title": "Filtrar historial…",
+        "category": "AURA",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "aura.history.clearFilters",
+        "title": "Quitar filtros",
+        "category": "AURA",
+        "icon": "$(clear-all)"
       },
       {
         "command": "aura.account.edit",
@@ -140,6 +157,11 @@
         "view": "aura.history",
         "contents": "No se pudo cargar el historial.\n[Reintentar](command:aura.history.refresh)",
         "when": "aura.history.loadError"
+      },
+      {
+        "view": "aura.history",
+        "contents": "Ninguna petición cumple los filtros.\n[Quitar filtros](command:aura.history.clearFilters)",
+        "when": "aura.history.noMatches"
       }
     ],
     "menus": {
@@ -155,9 +177,19 @@
           "group": "navigation@2"
         },
         {
-          "command": "aura.history.refresh",
+          "command": "aura.history.filter",
           "when": "view == aura.history",
           "group": "navigation@1"
+        },
+        {
+          "command": "aura.history.clearFilters",
+          "when": "view == aura.history && aura.history.filtered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aura.history.refresh",
+          "when": "view == aura.history",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [

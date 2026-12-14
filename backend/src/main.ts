@@ -5,7 +5,14 @@ import { loadConfig, startServer } from "./server";
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const pool = new Pool({ connectionString: config.databaseUrl });
-  const app = await startServer({ pool, tls: config.tls, host: config.host, port: config.port, logStream: process.stdout });
+  const app = await startServer({
+    pool,
+    tls: config.tls,
+    host: config.host,
+    port: config.port,
+    logStream: process.stdout,
+    ...(config.mail ? { mail: config.mail } : {}),
+  });
   const close = () => void app.close().then(() => pool.end());
   process.once("SIGINT", close);
   process.once("SIGTERM", close);

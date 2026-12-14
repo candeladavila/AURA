@@ -1,7 +1,10 @@
 import type * as vscode from "vscode";
 import { AccountApiError, isDateText, type Account, type AccountClient, type NewAccount, type SessionToken } from "./accountClient";
 
-export type AccountApi = Pick<AccountClient, "register" | "login" | "logout" | "deleteAccount">;
+export type AccountApi = Pick<
+  AccountClient,
+  "register" | "login" | "logout" | "deleteAccount" | "requestPasswordReset" | "confirmPasswordReset"
+>;
 export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "delete">;
 
 const SESSION_KEY = "aura.session";
@@ -9,6 +12,15 @@ const SESSION_KEY = "aura.session";
 /** Sesión guardada: el token, su caducidad y el origen HTTPS del servidor que la emitió. */
 interface StoredSession extends SessionToken {
   origin: string;
+}
+
+/** La baja se ha hecho en el backend, pero no se ha podido borrar la sesión guardada en el equipo (HU06-T05). */
+export class LocalSessionNotForgottenError extends Error {
+  readonly accountDeleted = true;
+
+  constructor() {
+    super("La cuenta se ha eliminado del servidor, pero no se pudo cerrar la sesión en este equipo.");
+  }
 }
 
 /** Sesión de la cuenta en la extensión: el token solo vive cifrado en SecretStorage (ADR-004). */
@@ -62,6 +74,20 @@ export class AccountSession {
     return true;
   }
 
+  /** Pide un código de recuperación de la contraseña (HU13-T02). */
+  requestPasswordReset(email: string): Promise<void> {
+    return this.api.requestPasswordReset(email);
+  }
+
+  /**
+   * Fija la contraseña nueva con el código. El backend cierra todas las sesiones del usuario,
+   * así que la local se borra; si el backend rechaza el código, se conserva.
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await this.api.confirmPasswordReset(token, newPassword);
+    await this.secrets.delete(SESSION_KEY);
+  }
+
   /**
    * Solicita al backend la baja de la cuenta de la sesión con la contraseña actual (HU06) y borra la sesión local.
    * Devuelve false si no había una sesión vigente. Si el backend no responde, la sesión local se borra igualmente
@@ -76,8 +102,16 @@ export class AccountSession {
       if (error instanceof AccountApiError && error.status === 0) await this.secrets.delete(SESSION_KEY);
       throw error;
     }
-    await this.secrets.delete(SESSION_KEY);
+    // La baja ya está hecha: si falla el borrado local, el error lo dice para que se pueda retomar la limpieza.
+    await this.forget().catch(() => {
+      throw new LocalSessionNotForgottenError();
+    });
     return true;
+  }
+
+  /** Borra la sesión guardada en el equipo sin llamar al backend, como parte de la limpieza tras la baja. */
+  async forget(): Promise<void> {
+    await this.secrets.delete(SESSION_KEY);
   }
 
   /**
