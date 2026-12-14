@@ -5,6 +5,7 @@ import type { Pool } from "pg";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
+import { CREDENTIAL_TYPES } from "./credentialTypes";
 
 // Datos inventados: ni la contraseña ni el «secreto» corresponden a nada real.
 const PASSWORD = "contraseña-inventada-segura";
@@ -98,6 +99,10 @@ describe("recepción de incidencias de secretos (HU04-T02)", () => {
     expect((await storedIncidents()).map(({ credential_type }) => credential_type).sort()).toEqual(
       [...catalogTypes].sort(),
     );
+  });
+
+  it("admite exactamente los tipos del catálogo de detección, ni uno más ni uno menos", () => {
+    expect([...CREDENTIAL_TYPES].sort()).toEqual([...catalogTypes].sort());
   });
 
   it("sin sesión activa responde 401 y no guarda nada, aunque el cuerpo no sea válido", async () => {
