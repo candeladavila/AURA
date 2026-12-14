@@ -1,0 +1,1 @@
+- HU06-T06 (#143). Pruebas de integración de la baja de la cuenta en el backend y en el equipo, con los casos correctos, la cancelación, la sesión no válida y los fallos a mitad del proceso. La evidencia para el KPI 4 de TG03 está en `docs/sprints/HU06-T06-evidencia-baja.md`: 18 de 18 casos (RF-05, RNF-05, RNF-06, RNF-13).

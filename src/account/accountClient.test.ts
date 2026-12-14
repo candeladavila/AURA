@@ -62,6 +62,18 @@ describe("llamadas a la API de cuentas", () => {
     });
   });
 
+  it("solicita la baja de la cuenta con el token de la sesión y la contraseña actual (HU06-T01, T02)", async () => {
+    const { client, transport } = clientAnswering(204, undefined);
+
+    await expect(client.deleteAccount(TOKEN, PASSWORD)).resolves.toBeUndefined();
+    expect(transport).toHaveBeenCalledWith({
+      method: "DELETE",
+      url: new URL("https://localhost:8443/auth/me"),
+      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: PASSWORD }),
+    });
+  });
+
   it.each([
     [409, { message: "Ya existe una cuenta con ese correo." }, "Ya existe una cuenta con ese correo."],
     [401, { message: "Correo o contraseña incorrectos." }, "Correo o contraseña incorrectos."],

@@ -35,6 +35,7 @@ beforeEach(() => {
     logout: vi.fn(async () => undefined),
     requestPasswordReset: vi.fn(async () => undefined),
     confirmPasswordReset: vi.fn(async () => undefined),
+    deleteAccount: vi.fn(async () => undefined),
   };
   session = new AccountSession({ api: api as unknown as AccountApi, secrets, origin: ORIGIN, now: () => clock });
 });
@@ -85,6 +86,60 @@ describe("cerrar sesión (CP-07)", () => {
     await session.logout();
 
     expect(api.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe("solicitar la baja de la cuenta (HU06-T01, T02)", () => {
+  it("la solicita al backend con el token de la sesión y la contraseña actual, y devuelve true", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await expect(session.deleteAccount(PASSWORD)).resolves.toBe(true);
+
+    expect(api.deleteAccount).toHaveBeenCalledWith(TOKEN, PASSWORD);
+  });
+
+  it("sin sesión vigente no llama al backend y devuelve false", async () => {
+    await expect(session.deleteAccount(PASSWORD)).resolves.toBe(false);
+
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("si el backend rechaza la baja, propaga el error", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.deleteAccount.mockRejectedValueOnce(new AccountApiError(500, "El servidor de cuentas ha devuelto un error inesperado."));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe("sesión local tras la baja (HU06-T04)", () => {
+  it("borra la sesión local cuando el backend confirma la baja", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await session.deleteAccount(PASSWORD);
+
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it("borra la sesión local aunque el backend no responda, y propaga el error", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    api.deleteAccount.mockRejectedValueOnce(new AccountApiError(0, "No se pudo conectar con el servidor de cuentas."));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ status: 0 });
+
+    expect(secrets.entries.size).toBe(0);
+  });
+
+  it.each([
+    [403, "La contraseña actual no es correcta."],
+    [500, "El servidor de cuentas ha devuelto un error inesperado."],
+  ])("conserva la sesión local si el backend responde %i", async (status, message) => {
+    await session.login("ada@example.com", PASSWORD);
+    api.deleteAccount.mockRejectedValueOnce(new AccountApiError(status, message));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ status });
+
+    await expect(session.currentToken()).resolves.toBe(TOKEN);
   });
 });
 
@@ -244,5 +299,25 @@ describe("recuperar la contraseña (HU13-T02)", () => {
 
     await expect(session.resetPassword(CODE, NEW_PASSWORD)).rejects.toThrow("El código no es válido o ha caducado.");
     await expect(session.currentToken()).resolves.toBe(TOKEN);
+  });
+});
+
+describe("baja confirmada con fallo en la limpieza local (HU06-T05, revisión de la #204)", () => {
+  it("si el backend confirma la baja pero no se puede borrar la sesión, lo indica en el error", async () => {
+    await session.login("ada@example.com", PASSWORD);
+    vi.spyOn(secrets, "delete").mockRejectedValueOnce(new Error("fallo simulado del llavero"));
+
+    await expect(session.deleteAccount(PASSWORD)).rejects.toMatchObject({ accountDeleted: true });
+
+    expect(api.deleteAccount).toHaveBeenCalledOnce();
+  });
+
+  it("forget() borra la sesión guardada sin llamar al backend", async () => {
+    await session.login("ada@example.com", PASSWORD);
+
+    await session.forget();
+
+    expect(secrets.entries.size).toBe(0);
+    expect(api.logout).not.toHaveBeenCalled();
   });
 });

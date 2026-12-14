@@ -1,4 +1,6 @@
 import { hideApiKey, type MaskedText } from "../masking/mask-secrets";
+import type { RequestTokenUsage } from "../persistence/requestHistory";
+import { readProviderUsage, type ProviderUsageNotice } from "./providerUsage";
 
 export type { MaskedText } from "../masking/mask-secrets";
 
@@ -60,13 +62,25 @@ function parseEndpoint(address: string): URL {
   return endpoint;
 }
 
-function readReplyText(body: string, protocol: ChatEndpoint["protocol"]): string {
-  let payload: { choices?: unknown; content?: unknown } | null;
+function readReplyPayload(body: string): { choices?: unknown; content?: unknown; usage?: unknown } | null {
   try {
-    payload = JSON.parse(body);
+    return JSON.parse(body);
   } catch {
     throw new ProviderError("PROVIDER");
   }
+}
+
+function readUsage(usage: unknown): RequestTokenUsage {
+  const fields = usage !== null && typeof usage === "object" ? usage as Record<string, unknown> : {};
+  const count = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+  return {
+    input: count(fields.prompt_tokens ?? fields.input_tokens),
+    output: count(fields.completion_tokens ?? fields.output_tokens),
+    total: count(fields.total_tokens),
+  };
+}
+
+function readReplyText(payload: ReturnType<typeof readReplyPayload>, protocol: ChatEndpoint["protocol"]): string {
   if (protocol === "anthropic-messages") {
     const blocks = payload?.content;
     if (!Array.isArray(blocks)) throw new ProviderError("PROVIDER");
@@ -87,9 +101,12 @@ function readReplyText(body: string, protocol: ChatEndpoint["protocol"]): string
   return text;
 }
 
+/** Avisa de cada intento HTTP completado, incluso si falla, con metadatos aptos para el historial. */
 export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
   credentials: CredentialReader,
+  onAttempt?: (attempt: { sentAt: number; tokens: RequestTokenUsage }) => void | Promise<void>,
+  onUsage?: (notice: ProviderUsageNotice) => void,
 ): Promise<string> {
   const protocol = "protocol" in provider ? provider.protocol : "chat-completions";
   const endpoint = parseEndpoint("url" in provider ? provider.url : provider.chatCompletionsUrl);
@@ -105,25 +122,48 @@ export async function sendPrompt(
     headers.Authorization = `Bearer ${key}`;
     body = JSON.stringify(request);
   }
-  const response = await fetch(endpoint, {
-    redirect: "error",
-    method: "POST",
-    headers,
-    body,
-  }).catch(() => {
-    throw new ProviderError("NETWORK");
-  });
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => {});
-    const authRejected = response.status === 401 || response.status === 403;
-    throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
+  const sentAt = Date.now();
+  let tokens = readUsage(undefined);
+  const reportUsage = async (response: Response) => {
+    if (onUsage === undefined) return;
+    try {
+      const notice = await readProviderUsage(provider.id, endpoint, response, key);
+      if (notice !== undefined) onUsage(notice);
+    } catch {
+      // El aviso es informativo y nunca sustituye el resultado del envío.
+    }
+  };
+  try {
+    const response = await fetch(endpoint, {
+      redirect: "error",
+      method: "POST",
+      headers,
+      body,
+    }).catch(() => {
+      throw new ProviderError("NETWORK");
+    });
+    if (!response.ok) {
+      await reportUsage(response);
+      if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
+      const authRejected = response.status === 401 || response.status === 403;
+      throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
+    }
+    const replyBody = await response.text().catch(() => {
+      throw new ProviderError("NETWORK");
+    });
+    const payload = readReplyPayload(replyBody);
+    tokens = readUsage(payload?.usage);
+    const reply = readReplyText(payload, protocol);
+    if (reply.includes(key)) throw new ProviderError("PROVIDER");
+    await reportUsage(response);
+    return reply;
+  } finally {
+    try {
+      await onAttempt?.({ sentAt, tokens });
+    } catch {
+      // Un fallo de registro no sustituye la respuesta ni el error del proveedor.
+    }
   }
-  const replyBody = await response.text().catch(() => {
-    throw new ProviderError("NETWORK");
-  });
-  const reply = readReplyText(replyBody, protocol);
-  if (reply.includes(key)) throw new ProviderError("PROVIDER");
-  return reply;
 }
 
 export async function validateConnectivity(

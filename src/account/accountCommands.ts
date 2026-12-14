@@ -1,14 +1,19 @@
 import { AccountApiError } from "./accountClient";
-import type { AccountSession } from "./accountSession";
+import { LocalSessionNotForgottenError, type AccountSession } from "./accountSession";
+import type { PendingLocalDeletion } from "./localAccountData";
 
 /** Lo que los comandos necesitan de la interfaz de VS Code, inyectado para probarlos. */
 export interface AccountUi {
   input(options: { title: string; prompt: string; password?: boolean }): PromiseLike<string | undefined>;
+  /** Pide confirmación con un diálogo modal; true solo si el usuario pulsa `action`. */
+  confirm(message: string, action: string): PromiseLike<boolean>;
+  /** Muestra un error con una acción; true solo si el usuario la pulsa. */
+  errorWithAction(message: string, action: string): PromiseLike<boolean>;
   info(message: string): void;
   error(message: string): void;
 }
 
-type Session = Pick<AccountSession, "register" | "login" | "logout">;
+type Session = Pick<AccountSession, "register" | "login" | "logout" | "deleteAccount">;
 
 /** Pide los datos en orden; si el usuario cancela alguno, devuelve undefined. */
 async function ask(ui: AccountUi, title: string, fields: { prompt: string; password?: boolean }[]) {
@@ -74,7 +79,8 @@ type Recovery = Pick<AccountSession, "requestPasswordReset" | "resetPassword">;
 
 /**
  * AURA: Recuperar contraseña (RF-04). Pide el código y, sin cerrar el flujo, espera a que el usuario lo pegue
- * desde su correo. Si cancela y vuelve a empezar, se pide un código nuevo y el anterior deja de valer.
+ * desde su correo. Si cancela y vuelve a empezar, se pide un código nuevo y el anterior deja de valer; antes
+ * de un minuto, el backend no emite otro y sigue valiendo el anterior.
  */
 export async function recoverPassword(session: Recovery, ui: AccountUi): Promise<void> {
   const title = "Recuperar contraseña de AURA";
@@ -101,4 +107,90 @@ export async function recoverPassword(session: Recovery, ui: AccountUi): Promise
     await session.resetPassword(token, newPassword);
     ui.info("Contraseña cambiada. Inicia sesión con la contraseña nueva.");
   });
+}
+
+const UNCONFIRMED_DELETION =
+  "Se ha cerrado la sesión en este equipo, pero puede que la cuenta no se haya eliminado: inicia sesión y vuelve a intentarlo.";
+
+const LOCAL_DATA_FAILED =
+  "La cuenta se ha eliminado del servidor, pero no se pudieron borrar los datos guardados en este equipo.";
+
+const LOCAL_DATA_RESUME =
+  "Los datos siguen guardados en este equipo. Ejecuta «AURA: Eliminar cuenta» para terminar de borrarlos.";
+
+const LOCAL_DATA_NOT_RESUMABLE =
+  "Los datos siguen guardados en este equipo y no se pudo guardar el borrado pendiente para retomarlo más tarde.";
+
+const NOTHING_PENDING: PendingLocalDeletion = {
+  isPending: async () => false,
+  mark: async () => undefined,
+  clear: async () => undefined,
+};
+
+/**
+ * Solicita la baja de la cuenta tras pedir confirmación y la contraseña actual (RF-05, HU06). Solo si el backend
+ * la confirma, borra los datos guardados en el equipo; si eso falla, ofrece reintentarlo y no da la baja por
+ * terminada hasta conseguirlo (HU06-T05). El borrado queda pendiente hasta terminarlo: si el usuario deja de
+ * reintentar, el comando lo retoma la próxima vez, sin volver a llamar al backend.
+ */
+export async function deleteAccount(
+  session: Session,
+  ui: AccountUi,
+  deleteLocalData: () => Promise<void>,
+  pending: PendingLocalDeletion = NOTHING_PENDING,
+): Promise<void> {
+  if (await pending.isPending()) return finishLocalDeletion(ui, deleteLocalData, pending);
+  const confirmed = await ui.confirm(
+    "¿Eliminar tu cuenta de AURA? Se borrarán tu cuenta y tus datos, y no se puede deshacer.",
+    "Eliminar cuenta",
+  );
+  if (!confirmed) return;
+  const values = await ask(ui, "Eliminar cuenta de AURA", [{ prompt: "Contraseña actual", password: true }]);
+  if (!values) return;
+  const [currentPassword = ""] = values;
+  let deleted = false;
+  await run(ui, async () => {
+    // Sin respuesta del backend, la sesión local ya se ha cerrado, pero la baja no está confirmada (HU06-T04).
+    deleted = await session.deleteAccount(currentPassword).catch((error: unknown) => {
+      // La baja está confirmada aunque no se haya podido borrar la sesión: la limpieza local la vuelve a intentar.
+      if (error instanceof LocalSessionNotForgottenError) return true;
+      const noResponse = error instanceof AccountApiError && error.status === 0;
+      throw noResponse ? new AccountApiError(0, `${error.message} ${UNCONFIRMED_DELETION}`) : error;
+    });
+    if (!deleted) ui.info("No hay ninguna sesión abierta. Inicia sesión para eliminar tu cuenta.");
+  });
+  if (!deleted) return;
+  // Si no se puede guardar la marca, la limpieza se intenta igualmente: la cuenta ya no existe en el servidor.
+  const marked = await pending.mark().then(() => true, () => false);
+  await finishLocalDeletion(ui, deleteLocalData, pending, marked);
+}
+
+/**
+ * Borra los datos locales y quita la marca de pendiente. Si el usuario deja de reintentar, explica cómo retomarlo,
+ * o avisa de que no se podrá si no se guardó la marca.
+ */
+async function finishLocalDeletion(
+  ui: AccountUi,
+  deleteLocalData: () => Promise<void>,
+  pending: PendingLocalDeletion,
+  marked = true,
+): Promise<void> {
+  if (!(await deleteLocalDataWithRetry(ui, deleteLocalData))) {
+    ui.error(marked ? LOCAL_DATA_RESUME : LOCAL_DATA_NOT_RESUMABLE);
+    return;
+  }
+  await pending.clear();
+  ui.info("Tu cuenta de AURA se ha eliminado.");
+}
+
+/** Borra los datos locales; si falla, ofrece reintentarlo. Devuelve false si el usuario deja de reintentar. */
+async function deleteLocalDataWithRetry(ui: AccountUi, deleteLocalData: () => Promise<void>): Promise<boolean> {
+  for (;;) {
+    try {
+      await deleteLocalData();
+      return true;
+    } catch {
+      if (!(await ui.errorWithAction(LOCAL_DATA_FAILED, "Reintentar"))) return false;
+    }
+  }
 }

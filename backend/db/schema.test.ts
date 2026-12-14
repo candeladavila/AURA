@@ -125,6 +125,21 @@ describe("esquema de la base de datos de usuarios", () => {
       expect(() => insertResetToken(userId)).toThrow(/duplicate key/i);
     });
 
+    it("no admite dos códigos sin usar del mismo usuario (revisión de la #207)", () => {
+      const userId = insertUser(db);
+      insertResetToken(userId);
+
+      expect(() => insertResetToken(userId, "hash-de-otro-codigo")).toThrow(/duplicate key/i);
+    });
+
+    it("admite un código nuevo cuando el anterior ya está usado o anulado (revisión de la #207)", () => {
+      const userId = insertUser(db);
+      insertResetToken(userId);
+      db.public.none("UPDATE password_reset_tokens SET used_at = now()");
+
+      expect(() => insertResetToken(userId, "hash-de-otro-codigo")).not.toThrow();
+    });
+
     it("borra los códigos del usuario al borrar el usuario (M-02)", () => {
       const userId = insertUser(db);
       const otherId = insertUser(db, { email: "otra@example.com" });

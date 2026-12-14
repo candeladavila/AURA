@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type * as vscode from "vscode";
+import { localAccountDataOf } from "./account/localAccountData";
 import { registerAccountCommands } from "./account/registerAccountCommands";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
@@ -14,16 +15,9 @@ import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
 import { createProvidersViewHost } from "./providers/ui/vscodeHost";
-import type { ReadHistory } from "./history/historyReader";
+import { readerFor } from "./history/historyReader";
 import { registerHistoryView } from "./history/historyView";
 import { createHistoryViewHost } from "./history/vscodeHost";
-
-/**
- * Lectura del historial de peticiones que usa su vista (HU11-T03). Hasta que HU11-T02 conecte el
- * almacén en SQLite no hay nada que leer, así que la vista muestra su estado vacío. HU11-T02 solo
- * tiene que sustituir esta función por `readerFor(almacén)` de `history/historyReader.ts`.
- */
-const readRequestHistory: ReadHistory = async () => [];
 
 const cleanupIntervalMs = 60 * 60 * 1000;
 /** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
@@ -50,7 +44,10 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     // El módulo `vscode` solo existe para `require` dentro de VS Code: un `import()` dinámico falla
     // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
     const vscode: typeof import("vscode") = require("vscode");
-    context.subscriptions.push(...registerAccountCommands(vscode, context.secrets));
+    // La marca de borrado pendiente de la baja vive en `globalState`, que VS Code siempre proporciona (HU06-T05).
+    if (context.globalState) {
+      context.subscriptions.push(...registerAccountCommands(vscode, context.secrets, localAccountDataOf(history), context.globalState));
+    }
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({
         secrets: context.secrets,
@@ -91,7 +88,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
       }));
       context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
-        readHistory: readRequestHistory,
+        readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
         chats: history,
         catalog: service,
       }));

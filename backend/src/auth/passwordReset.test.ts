@@ -1,11 +1,18 @@
 import { Writable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase } from "../../test/testDatabase";
 import { buildApp } from "../app";
 import { hashToken } from "./tokens";
 import type { PasswordResetMail, PasswordResetMailer } from "../mail/passwordResetMailer";
+import { hashPassword } from "./passwords";
+
+// hashPassword real, envuelto para contar cuántas veces se calcula un hash argon2.
+vi.mock("./passwords", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./passwords")>();
+  return { ...original, hashPassword: vi.fn(original.hashPassword) };
+});
 
 // Datos inventados: ninguna contraseña ni código corresponde a una cuenta real.
 const PASSWORD = "contraseña-inventada-segura";
@@ -22,6 +29,9 @@ const recordingMailer: PasswordResetMailer = {
     mails.push(mail);
   },
 };
+
+/** Deja terminar el trabajo en segundo plano de la solicitud antes de comprobar que no se envió nada. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const requestReset = (payload: unknown) =>
   app.inject({ method: "POST", url: "/auth/password-reset/request", payload: payload as Record<string, unknown> });
@@ -74,7 +84,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual(REQUESTED);
-    expect(mails).toHaveLength(1);
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
     const [mail] = mails;
     expect(mail).toEqual({
       to: "ada@example.com",
@@ -92,6 +102,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual(REQUESTED);
+    await settle();
     expect(mails).toEqual([]);
     expect(await storedCodes()).toEqual([]);
   });
@@ -100,7 +111,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     const response = await requestReset({ email: "ADA@Example.com" });
 
     expect(response.statusCode).toBe(202);
-    expect(mails.map(({ to }) => to)).toEqual(["ada@example.com"]);
+    await vi.waitFor(() => expect(mails.map(({ to }) => to)).toEqual(["ada@example.com"]));
   });
 
   it.each([
@@ -114,14 +125,17 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ message: "Los datos de recuperación no son válidos.", ...field });
+    await settle();
     expect(mails).toEqual([]);
   });
 
   it("una solicitud nueva anula los códigos anteriores sin usar (R-05)", async () => {
     await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
     clock = new Date("2026-12-11T10:05:00.000Z");
 
     await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(2));
 
     const [first, second] = mails;
     const usedAt = async (token: string) =>
@@ -130,6 +144,58 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
       ])).rows[0]!.used_at;
     expect(await usedAt(first!.token)).toEqual(clock);
     expect(await usedAt(second!.token)).toBeNull();
+  });
+
+  it("dos solicitudes simultáneas no dejan dos códigos válidos (revisión de la #207)", async () => {
+    await Promise.all([requestReset({ email: "ada@example.com" }), requestReset({ email: "ada@example.com" })]);
+    await vi.waitFor(() => expect(mails.length).toBeGreaterThan(0));
+    await settle();
+
+    const valid = (await storedCodes()).filter(({ used_at }) => used_at === null);
+    expect(valid).toHaveLength(1);
+    expect(valid[0]!.token_hash).toBe(hashToken(mails.at(-1)!.token));
+  });
+
+  it("no emite otro código si el usuario pidió uno hace menos de 60 segundos (revisión de la #207)", async () => {
+    await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    clock = new Date("2026-12-11T10:00:59.000Z");
+
+    const response = await requestReset({ email: "ada@example.com" });
+    await settle();
+
+    expect(response.json()).toEqual(REQUESTED);
+    expect(mails).toHaveLength(1);
+    const valid = (await storedCodes()).filter(({ used_at }) => used_at === null);
+    expect(valid.map(({ token_hash }) => token_hash)).toEqual([hashToken(mails[0]!.token)]);
+  });
+
+  it("a partir de 60 segundos emite un código nuevo (revisión de la #207)", async () => {
+    await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    clock = new Date("2026-12-11T10:01:00.000Z");
+
+    await requestReset({ email: "ada@example.com" });
+
+    await vi.waitFor(() => expect(mails).toHaveLength(2));
+  });
+
+  it("si dos solicitudes simultáneas chocan, la que pierde no se registra como error (revisión de la #207)", async () => {
+    let logs = "";
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      mailer: recordingMailer,
+      logStream: new Writable({ write(chunk, _encoding, done) { logs += chunk.toString(); done(); } }),
+    });
+
+    await Promise.all([requestReset({ email: "ada@example.com" }), requestReset({ email: "ada@example.com" })]);
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    await settle();
+
+    expect(logs).not.toContain("No se pudo enviar el correo de recuperación");
+    expect(logs).not.toContain("23505");
   });
 
   it("si el envío falla, responde 202 y el log solo registra el tipo de error (R-06)", async () => {
@@ -149,7 +215,7 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     });
 
     const response = await requestReset({ email: "ada@example.com" });
-    await new Promise((resolve) => setImmediate(resolve));
+    await vi.waitFor(() => expect(logs).toContain("No se pudo enviar el correo de recuperación"));
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual(REQUESTED);
@@ -157,6 +223,39 @@ describe("solicitud de un código (POST /auth/password-reset/request)", () => {
     expect(logs).not.toContain("ada@example.com");
     expect(logs).not.toContain(sentToken);
     expect(logs).not.toContain("Fallo SMTP");
+  });
+
+  it("responde sin esperar a emitir el código, para que el tiempo no revele si el correo existe (revisión de la #207)", async () => {
+    await app.close();
+    // La base de datos no llega a abrir la transacción del código: si la ruta la esperase, no respondería.
+    const stalledPool = { query: pool.query.bind(pool), connect: () => new Promise(() => {}) } as unknown as Pool;
+    app = buildApp({ pool: stalledPool, now: () => clock, mailer: recordingMailer });
+
+    const response = await Promise.race([
+      requestReset({ email: "ada@example.com" }),
+      new Promise<"sin respuesta">((resolve) => setTimeout(() => resolve("sin respuesta"), 1000)),
+    ]);
+
+    expect(response).not.toBe("sin respuesta");
+    expect(response !== "sin respuesta" && response.json()).toEqual(REQUESTED);
+  });
+
+  it("si el envío lanza un error síncrono, responde igual que con un correo no registrado (revisión de la #207)", async () => {
+    await app.close();
+    app = buildApp({
+      pool,
+      now: () => clock,
+      mailer: {
+        sendPasswordReset: () => {
+          throw new Error("configuración SMTP no válida");
+        },
+      },
+    });
+
+    const response = await requestReset({ email: "ada@example.com" });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual(REQUESTED);
   });
 
   it("responde sin esperar a que termine el envío (R-07)", async () => {
@@ -177,7 +276,9 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
   const NEW_PASSWORD = "otra-contraseña-inventada";
 
   async function requestCode(): Promise<string> {
+    const sent = mails.length;
     await requestReset({ email: "ada@example.com" });
+    await vi.waitFor(() => expect(mails).toHaveLength(sent + 1));
     return mails.at(-1)!.token;
   }
 
@@ -242,7 +343,12 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
 
   it.each([
     ["caducado", async () => { const token = await requestCode(); clock = new Date("2026-12-11T10:31:00.000Z"); return token; }],
-    ["anulado por una solicitud posterior", async () => { const token = await requestCode(); await requestCode(); return token; }],
+    ["anulado por una solicitud posterior", async () => {
+      const token = await requestCode();
+      clock = new Date("2026-12-11T10:01:00.000Z");
+      await requestCode();
+      return token;
+    }],
     ["inventado", async () => "codigo-inventado-que-no-existe-en-la-base-de-datos"],
   ])("rechaza un código %s con 400 y no cambia nada (C-03)", async (_case, codeFor) => {
     const session = (await login(PASSWORD)).json().token;
@@ -321,7 +427,8 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
       const { response, statements } = await resetWith(false);
 
       expect(response.statusCode).toBe(204);
-      expect(statements).toEqual([
+      // Las lecturas previas a la transacción (como comprobar el código antes del hash) no cuentan.
+      expect(statements.filter((text) => !text.startsWith("SELECT"))).toEqual([
         "BEGIN", "UPDATE password_reset_tokens", "UPDATE users", "UPDATE sessions", "COMMIT",
       ]);
     });
@@ -361,5 +468,18 @@ describe("restablecimiento con el código (POST /auth/password-reset/confirm)", 
     }
     expect(stored).not.toContain(token);
     expect(stored).toContain(hashToken(token));
+  });
+
+  it.each([
+    ["inventado", async () => "codigo-inventado-que-no-existe-en-la-base-de-datos"],
+    ["caducado", async () => { const token = await requestCode(); clock = new Date("2026-12-11T10:31:00.000Z"); return token; }],
+  ])("con un código %s no calcula el hash de la contraseña nueva (revisión de la #207)", async (_case, codeFor) => {
+    const token = await codeFor();
+    vi.mocked(hashPassword).mockClear();
+
+    const response = await confirmReset({ token, newPassword: NEW_PASSWORD });
+
+    expect(response.statusCode).toBe(400);
+    expect(hashPassword).not.toHaveBeenCalled();
   });
 });

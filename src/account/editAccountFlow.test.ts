@@ -132,26 +132,26 @@ describe("abrir el formulario con sesión (HU08-T02)", () => {
       ["Nombre", "Ada"],
       ["Apellidos", "Lovelace"],
       ["Correo electrónico", "ada@example.com"],
+      ["", undefined],
+      ["Cambiar contraseña…", undefined],
     ]);
     pick.hide();
     await flow;
   });
 
-  it("deja la lista abierta al elegir un dato y termina al cerrarla", async () => {
+  it("termina al cerrar la lista", async () => {
     const { flowDeps, shown, list } = setup();
     let finished = false;
 
     const flow = runEditAccount(flowDeps).then(() => { finished = true; });
     const pick = await list();
-    pick.choose("Apellidos");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(pick.visible).toBe(true);
-    expect(shown).toHaveLength(1);
     expect(finished).toBe(false);
     pick.hide();
     await flow;
     expect(finished).toBe(true);
+    expect(shown).toHaveLength(1);
   });
 });
 

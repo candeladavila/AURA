@@ -97,6 +97,7 @@ Modifica el nombre, los apellidos o el correo del usuario de la sesión (HU08-T0
 
 - Si hay varios campos no válidos, `field` indica uno solo, el primero que falla.
 - En `400` y `409` no se guarda ningún campo, aunque los demás fueran válidos.
+- Los cambios se guardan en PostgreSQL con una sola sentencia `UPDATE` (HU08-T08): se aplican todos o ninguno, y se leen igual tras reiniciar el backend.
 - Los valores se guardan tal como llegan, como en el registro: no se recortan espacios ni se cambian mayúsculas.
 - El usuario puede guardar su propio correo cambiando solo mayúsculas y minúsculas: no es «de otra cuenta», y se guarda con las mayúsculas nuevas.
 - Enviar los mismos valores que ya tiene la cuenta no es un error: responde `200`.
@@ -151,11 +152,39 @@ No se resuelven en HU08; se revisan en HU13, porque el correo es el canal de rec
 - `PATCH /auth/me` no pide la contraseña para cambiar el correo. Con una sesión robada se podría cambiar el correo y recuperar después la contraseña con él.
 - `PUT /auth/me/password` no limita los intentos con la contraseña actual. Lo frena el coste de argon2id, pero no lo impide.
 
+### Baja de la cuenta (HU06)
+
+Contrato de la baja de la cuenta (RF-05, RNF-05, RNF-06). Lo fija HU06-T01 ([#138](https://github.com/candeladavila/AURA/issues/138)) y lo completan HU06-T02 a T05. La columna **Tarea** indica qué parte implementa cada una.
+
+#### `DELETE /auth/me`
+
+Da de baja la cuenta del usuario de la sesión. Lleva la cabecera `Authorization: Bearer <token>` y, para confirmar la identidad, la contraseña actual:
+
+```json
+{ "currentPassword": "contraseña-inventada-segura" }
+```
+
+| Respuesta | Cuándo | Cuerpo | Tarea |
+| :--- | :--- | :--- | :--- |
+| `204` | Cuenta eliminada | — | T01 |
+| `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` | T01 |
+| `400` | Falta `currentPassword`, no es texto o pasa de 256 caracteres | `{ "message": "Los datos de la baja no son válidos.", "field": "currentPassword" }` | T02 |
+| `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de la baja no son válidos." }`, sin `field` | T02 |
+| `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` | T02 |
+
+- Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 cuando existan, se borran en cascada según la [política de borrado](modelo-er.md#baja-de-un-usuario-hu06) (T03): nada se anonimiza. Las incidencias de secretos de HU04 no están en el backend, sino en la extensión (ADR-002 y ADR-003).
+- La baja es atómica: se hace en una transacción y, si algo falla, responde `500` sin borrar nada (T03).
+- Después de la baja, `POST /auth/login` con esas credenciales responde `401` igual que con un correo que no existe, y cualquier token anterior recibe `401` (T04).
+- En `400`, `401` y `403` no se borra nada. Como en el cambio de contraseña, el `403` no es `401`: la sesión sigue valiendo y la extensión no la cierra por un error al escribir la contraseña.
+- Primero se comprueba la sesión (`401`), después se valida el cuerpo (`400`) y, al final, la contraseña actual (`403`). `requireSession` se registra en `onRequest` por el motivo que se explica en [Operaciones que exigen sesión activa](#operaciones-que-exigen-sesión-activa) (T02).
+
+En la extensión, el comando **AURA: Eliminar cuenta** pide confirmación en un diálogo modal (T01) y después la contraseña actual, en un campo que la oculta (T02). Si se cancela cualquiera de los dos pasos, no hace nada. Si la baja termina, lo comunica, y si falla, muestra el mensaje del backend o uno genérico; con la contraseña incorrecta, «La contraseña actual no es correcta.» (T01 y T02). Tras una baja correcta, borra la sesión guardada en `aura.session` (T04). Si el backend no responde, también la borra y avisa de que puede que la cuenta no se haya eliminado, para que el usuario inicie sesión y lo vuelva a intentar. Con cualquier respuesta de error del backend, como el `403`, conserva la sesión (T04). Solo cuando el backend confirma la baja, borra los datos guardados en el equipo: todos los chats de SQLite, sus mapeos de secretos de `SecretStorage` (RNF-13) y el historial de peticiones de HU11 (T05). Si ese borrado falla, avisa de que la cuenta se ha eliminado del servidor pero no los datos del equipo, ofrece **Reintentar** y no da la baja por terminada hasta conseguirlo. El borrado queda marcado como pendiente en `globalState` (`aura.pendingLocalDeletion`), fuera del llavero para que un fallo de `SecretStorage` no impida retomarlo, desde que el backend confirma la baja hasta que termina. Si el usuario cierra el aviso sin conseguirlo, o cierra VS Code a medias, el comando le indica que vuelva a ejecutarlo. La siguiente ejecución retoma el borrado sin pedir confirmación ni contraseña y sin llamar al backend, porque la cuenta ya no existe. Si el backend confirma la baja pero no se puede borrar `aura.session`, la baja se da por hecha y la sesión se vuelve a borrar dentro de la limpieza local, con su reintento. Si no se puede guardar la marca de pendiente, la limpieza se intenta igualmente; si además el usuario deja de reintentar, el aviso indica que no se podrá retomar. El historial de peticiones se borra con `ChatHistory.deleteAllRequests()`, sobre el almacén en SQLite de HU11-T02. Si el backend rechaza la baja o no responde, no borra ningún dato local.
+
 ### Operaciones que exigen sesión activa
 
-`/auth/logout`, `/auth/me` (`GET` y `PATCH`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. Las operaciones de cuenta de otras historias (HU06) deben usarlo también.
+`/auth/logout`, `/auth/me` (`GET`, `PATCH` y `DELETE`) y `/auth/me/password` pasan por el pre-handler `requireSession` ([`requireSession.ts`](../../backend/src/auth/requireSession.ts)): sin una sesión que exista, no haya caducado y no esté cerrada, responden `401` y no ejecutan la operación. La baja de la cuenta (HU06) también lo usa.
 
-En las operaciones con cuerpo (`PATCH /auth/me` y `PUT /auth/me/password`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
+En las operaciones con cuerpo (`PATCH /auth/me`, `DELETE /auth/me` y `PUT /auth/me/password`), `requireSession` se registra en `onRequest`, no en `preHandler`: Fastify valida el cuerpo antes del `preHandler`, y así una petición sin sesión responde `401` aunque su cuerpo no sea válido.
 
 ### Errores comunes
 
@@ -184,7 +213,8 @@ Todo el flujo ocurre en el comando de la paleta **AURA: Recuperar contraseña**,
 | Código | 32 bytes aleatorios en base64url (43 caracteres), como el token de sesión. Se pega en VS Code, no es un enlace. |
 | Caducidad | **30 minutos** desde la solicitud |
 | Usos | Uno. Después del cambio, el código ya no vale. |
-| Códigos por usuario | Solo vale el último: una solicitud nueva anula los códigos anteriores del usuario que no se hayan usado. |
+| Códigos por usuario | Como mucho uno sin usar: una solicitud nueva anula los anteriores, y un índice único parcial lo garantiza aunque lleguen dos solicitudes a la vez. La solicitud que pierde no emite código ni se registra como error. |
+| Espera entre códigos | 60 segundos: si el usuario pidió un código hace menos, no se emite otro ni se envía correo. La respuesta es la misma. |
 | Sesiones | Al restablecer la contraseña se cierran todas las sesiones abiertas del usuario, por si alguien con la contraseña anterior tenía una. |
 | Almacenamiento | Solo el SHA-256 del código. El código en claro solo existe en el correo y en la llamada a la interfaz de envío. |
 
@@ -204,7 +234,7 @@ Pide un código de recuperación (RF-04). No exige sesión.
 
 - El correo se compara sin distinguir mayúsculas, como en el inicio de sesión.
 - La respuesta no revela si el correo está registrado: el `202` es idéntico, y el `400` solo depende del formato.
-- La ruta responde sin esperar a que termine el envío del correo, para que ni el tiempo de respuesta ni un fallo del servidor de correo delaten las cuentas que existen. Si el envío falla, se registra solo el tipo de error, como en el resto de errores internos.
+- La ruta solo busca al usuario, algo que hace en los dos casos, y responde. Emitir el código y enviar el correo ocurre después de responder, así que ni el tiempo de respuesta ni un fallo, aunque sea síncrono, delatan las cuentas que existen. Si algo falla, se registra solo el tipo de error, como en el resto de errores internos.
 
 ### `POST /auth/password-reset/confirm`
 
@@ -223,6 +253,7 @@ Fija una contraseña nueva con el código recibido (RF-04). No exige sesión: el
 
 - La [política de contraseñas](#política-de-contraseñas) es la misma que al registrarse y al cambiar la contraseña con sesión iniciada (RNF-04): de 12 a 256 caracteres, definida una sola vez en el backend.
 - La política se comprueba antes que el código, sin consultar la base de datos.
+- Antes de calcular el hash argon2 de la contraseña nueva se comprueba, con una consulta barata, que el código vale. Un código inventado o caducado no cuesta CPU. El código se gasta después de forma atómica dentro de la transacción.
 - En cualquier `400` no se cambia nada: ni la contraseña, ni el código, ni las sesiones.
 - El mensaje del código es el mismo en todos los casos, para no revelar si un código existió.
 
@@ -235,7 +266,7 @@ La tabla `password_reset_tokens` se crea con [`002_create_password_reset_tokens.
 | `id` | UUID | Clave primaria generada por la base de datos. |
 | `user_id` | UUID | Obligatorio. Clave ajena a `users` con `ON DELETE CASCADE`: los códigos se borran al borrar el usuario (HU06, RNF-06). |
 | `token_hash` | texto | Obligatorio y único. SHA-256 del código; nunca el código en claro (RNF-02). |
-| `created_at` | fecha y hora con zona | Momento de la solicitud. |
+| `created_at` | fecha y hora con zona | Momento de la solicitud. Sirve para la espera de 60 segundos entre códigos. |
 | `expires_at` | fecha y hora con zona | Obligatorio. `created_at` más 30 minutos. |
 | `used_at` | fecha y hora con zona | Se rellena al usar el código o al anularlo una solicitud posterior. Un código es válido si es nulo y `expires_at` no ha pasado. |
 
@@ -286,7 +317,7 @@ HU13-T03 implementa la interfaz por SMTP con `nodemailer` ([ADR-013](../adr/013-
 
 Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
 
-- No se limita cuántas solicitudes de recuperación se pueden hacer por correo o por dirección IP. En local no tiene impacto; lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
+- Por usuario, la espera de 60 segundos limita los correos que se pueden enviar. No se limitan las solicitudes por dirección IP ni las de `/confirm`: en local no tiene impacto y lo decidirá el ADR de un despliegue público ([ADR-013](../adr/013-envio-de-correo.md)).
 - Los dos [riesgos anotados en HU08](#riesgos-anotados-para-hu13) siguen abiertos. El primero afecta a la recuperación: si alguien cambia el correo con una sesión robada, el código de recuperación llega al correo nuevo. Una medida posible es avisar al correo anterior cuando se cambia.
 
 ## Logs
@@ -323,7 +354,7 @@ Necesitas Docker con Compose y [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Usar la cuenta desde la extensión
 
-Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión**, **AURA: Modificar cuenta** y **AURA: Recuperar contraseña** ([`src/account/`](../../src/account/)). **AURA: Modificar cuenta** sigue el [diseño del formulario](../ui/hu08-modificacion-cuenta.md). Por ahora muestra los datos actuales de la cuenta con `GET /auth/me` (HU08-T02); editarlos y guardarlos llega con HU08-T09. Sin sesión, o con la sesión caducada, lo indica con **Iniciar sesión** y no abre el formulario. Un `401` al cargar no borra la sesión local.
+Comandos de la paleta: **AURA: Crear cuenta**, **AURA: Iniciar sesión**, **AURA: Cerrar sesión**, **AURA: Modificar cuenta**, **AURA: Eliminar cuenta** y **AURA: Recuperar contraseña** ([`src/account/`](../../src/account/)). **AURA: Eliminar cuenta** se explica en [Baja de la cuenta](#baja-de-la-cuenta-hu06). **AURA: Modificar cuenta** sigue el [diseño del formulario](../ui/hu08-modificacion-cuenta.md). Carga los datos actuales con `GET /auth/me` (HU08-T02), guarda el nombre, los apellidos y el correo con `PATCH /auth/me`, enviando solo los que han cambiado, y cambia la contraseña con `PUT /auth/me/password` (HU08-T09). Cada respuesta de error se muestra con su mensaje del diseño, sin el texto del servidor. Sin sesión, o con la sesión caducada, lo indica con **Iniciar sesión**: al cargar no abre el formulario y al guardar lo cierra. Un `401` no borra la sesión local.
 
 - La dirección del backend se configura en `aura.accounts.url` (por defecto `https://localhost:8443`). Solo se admite HTTPS.
 - El token de sesión y su caducidad se guardan cifrados en el `SecretStorage` de VS Code (`aura.session`), nunca en la configuración ni en los logs. Al cerrar sesión se borran aunque el backend no responda.

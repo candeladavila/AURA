@@ -168,9 +168,9 @@ const checks: Check[] = [
     assert.ok(commands.includes("aura.chat.open"), "falta el comando aura.chat.open");
   }],
 
-  ["la extensión registra los comandos de cuenta (HU01-T03)", async () => {
+  ["la extensión registra los comandos de cuenta (HU01-T03, HU06-T01)", async () => {
     const commands = await vscode.commands.getCommands(true);
-    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout"]) {
+    for (const command of ["aura.account.create", "aura.account.login", "aura.account.logout", "aura.account.delete"]) {
       assert.ok(commands.includes(command), `falta el comando ${command}`);
     }
   }],
@@ -372,6 +372,30 @@ const checks: Check[] = [
     }
     await withTimeout(vscode.commands.executeCommand("aura.history.refresh"), "Actualizar no termina");
     await withTimeout(vscode.commands.executeCommand("aura.history.clearSensitiveData"), "Borrar sin fila no termina");
+  }],
+
+  ["HU11-T04: los filtros del historial están en la barra de título de la vista y Quitar filtros funciona", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    for (const command of ["aura.history.filter", "aura.history.clearFilters"]) {
+      assert.ok(commands.includes(command), `falta el comando ${command}`);
+    }
+    const contributes = manifest.contributes as {
+      commands: { command: string; title: string }[];
+      menus: Record<string, { command: string; when?: string }[]>;
+      viewsWelcome: { view: string; contents: string; when: string }[];
+    };
+    const titles = new Map(contributes.commands.map(({ command, title }) => [command, title]));
+    assert.equal(titles.get("aura.history.filter"), "Filtrar historial…");
+    assert.equal(titles.get("aura.history.clearFilters"), "Quitar filtros");
+    const titleBar = contributes.menus["view/title"] ?? [];
+    assert.ok(titleBar.some(({ command, when }) => command === "aura.history.filter" && when === "view == aura.history"),
+      "Filtrar historial… no está en la barra de título de la vista");
+    assert.ok(titleBar.some(({ command, when }) => command === "aura.history.clearFilters" && when === "view == aura.history && aura.history.filtered"),
+      "Quitar filtros no está en la barra de título solo con filtros activos");
+    assert.ok(contributes.viewsWelcome.some(({ view, when, contents }) =>
+      view === "aura.history" && when === "aura.history.noMatches" && contents.startsWith("Ninguna petición cumple los filtros.")),
+    "falta el mensaje de la vista sin resultados");
+    await withTimeout(vscode.commands.executeCommand("aura.history.clearFilters"), "Quitar filtros no termina");
   }],
 
   ["HU11-T03: cada petición del historial se muestra como un TreeItem real", () => {
