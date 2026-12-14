@@ -92,6 +92,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       context.subscriptions.push(...registerHomeView(vscode, {
         listProviders: () => service.listProviders(), listChats: () => history.listChats(), onChanged: onProvidersChanged,
         isSignedIn: () => isAccountSignedIn(vscode, context.secrets),
+        guestState: context.globalState,
       }));
       context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
         readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
