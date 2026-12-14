@@ -1,7 +1,7 @@
 /**
  * Tipos de credencial que admite una incidencia (RF-14): los identificadores del catálogo de detección de la
  * extensión (`src/masking/secret-patterns.ts`) y `known-secret`, una API Key guardada en AURA. Solo se acepta
- * uno de estos: así nunca se guarda un texto libre que pudiera ser el valor de un secreto (RNF-01, ADR-014).
+ * uno de estos: así nunca se guarda un texto libre que pudiera ser el valor de un secreto (RNF-01, ADR-015).
  * Si el catálogo añade un tipo, hay que añadirlo aquí; la prueba de contrato lo comprueba.
  */
 export const CREDENTIAL_TYPES = [

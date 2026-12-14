@@ -172,7 +172,7 @@ Da de baja la cuenta del usuario de la sesión. Lleva la cabecera `Authorization
 | `400` | El cuerpo no es un objeto JSON o trae otro campo ([Campos de más](#campos-de-más)) | `{ "message": "Los datos de la baja no son válidos." }`, sin `field` | T02 |
 | `403` | La contraseña actual no es correcta | `{ "message": "La contraseña actual no es correcta." }` | T02 |
 
-- Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 cuando existan, se borran en cascada según la [política de borrado](modelo-er.md#baja-de-un-usuario-hu06) (T03): nada se anonimiza. Las [incidencias de secretos](#incidencias-de-secretos-hu04) de HU04 también se borran en cascada ([ADR-014](../adr/014-incidencias-en-el-backend.md)).
+- Se borran el usuario, con el hash de su contraseña, y todas sus sesiones, abiertas o no (T01). Los demás datos del usuario en el backend, como los códigos de recuperación de HU13 cuando existan, se borran en cascada según la [política de borrado](modelo-er.md#baja-de-un-usuario-hu06) (T03): nada se anonimiza. Las [incidencias de secretos](#incidencias-de-secretos-hu04) de HU04 también se borran en cascada ([ADR-015](../adr/015-incidencias-en-el-backend.md)).
 - La baja es atómica: se hace en una transacción y, si algo falla, responde `500` sin borrar nada (T03).
 - Después de la baja, `POST /auth/login` con esas credenciales responde `401` igual que con un correo que no existe, y cualquier token anterior recibe `401` (T04).
 - En `400`, `401` y `403` no se borra nada. Como en el cambio de contraseña, el `403` no es `401`: la sesión sigue valiendo y la extensión no la cierra por un error al escribir la contraseña.
@@ -322,7 +322,7 @@ Ningún criterio de HU13 los resuelve. Quedan anotados para una historia futura:
 
 ## Incidencias de secretos (HU04)
 
-Contrato de RF-14, fijado por HU04-T02 ([#135](https://github.com/candeladavila/AURA/issues/135)). Las incidencias se guardan en el backend según el [ADR-014](../adr/014-incidencias-en-el-backend.md). HU04-T02 implementa la recepción ([`incidentRoutes.ts`](../../backend/src/incidents/incidentRoutes.ts)) y la migración. HU04-T01 ([#134](https://github.com/candeladavila/AURA/issues/134)) envía las incidencias desde la extensión, y HU04-T03 ([#136](https://github.com/candeladavila/AURA/issues/136)) las devuelve y las muestra.
+Contrato de RF-14, fijado por HU04-T02 ([#135](https://github.com/candeladavila/AURA/issues/135)). Las incidencias se guardan en el backend según el [ADR-015](../adr/015-incidencias-en-el-backend.md). HU04-T02 implementa la recepción ([`incidentRoutes.ts`](../../backend/src/incidents/incidentRoutes.ts)) y la migración. HU04-T01 ([#134](https://github.com/candeladavila/AURA/issues/134)) envía las incidencias desde la extensión, y HU04-T03 ([#136](https://github.com/candeladavila/AURA/issues/136)) las devuelve y las muestra.
 
 Una incidencia dice que en un envío se interceptó al menos un secreto de un tipo, y cuándo. **Nunca lleva el valor del secreto, el marcador ni el prompt** (RNF-01, [ADR-005](../adr/005-deteccion-y-enmascarado-de-secretos.md)): ni en la petición, ni en la base de datos, ni en los logs.
 
@@ -356,7 +356,7 @@ Registra una incidencia del usuario de la sesión (RF-14). Lleva la cabecera `Au
 
 ### Cola local de la extensión
 
-Contrato de la cola que implementa HU04-T01, acordado con su responsable. Guarda las incidencias que no se han podido entregar porque el backend no respondía ([ADR-014](../adr/014-incidencias-en-el-backend.md)).
+Contrato de la cola que implementa HU04-T01, acordado con su responsable. Guarda las incidencias que no se han podido entregar porque el backend no respondía ([ADR-015](../adr/015-incidencias-en-el-backend.md)).
 
 | Regla | Valor |
 | :--- | :--- |

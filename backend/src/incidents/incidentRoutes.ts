@@ -23,7 +23,7 @@ const incidentSchema = {
   },
 } as const;
 
-/** Recepción de las incidencias de secretos interceptados (RF-14, HU04-T02, ADR-014). */
+/** Recepción de las incidencias de secretos interceptados (RF-14, HU04-T02, ADR-015). */
 export function registerIncidentRoutes(app: FastifyInstance, { pool, now }: { pool: Database; now: () => Date }): void {
   app.post<{ Body: IncidentBody }>(
     "/incidents",

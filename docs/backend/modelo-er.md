@@ -1,6 +1,6 @@
 # Modelo de datos del backend de cuentas
 
-Base de datos de usuarios del backend de cuentas (HU01-T01, [ADR-002](../adr/002-arquitectura-cliente-servidor.md)). Solo guarda datos de cuenta y las incidencias de secreto sin valor ([ADR-014](../adr/014-incidencias-en-el-backend.md)): los prompts, los chats y los secretos se quedan en el equipo del desarrollador.
+Base de datos de usuarios del backend de cuentas (HU01-T01, [ADR-002](../adr/002-arquitectura-cliente-servidor.md)). Solo guarda datos de cuenta y las incidencias de secreto sin valor ([ADR-015](../adr/015-incidencias-en-el-backend.md)): los prompts, los chats y los secretos se quedan en el equipo del desarrollador.
 
 El esquema se crea con las migraciones de [`backend/db/migrations/`](../../backend/db/migrations/) (`001_create_users_and_sessions.sql`, `002_create_password_reset_tokens.sql` y `003_create_secret_incidents.sql`) y lo prueba [`backend/db/schema.test.ts`](../../backend/db/schema.test.ts).
 
@@ -104,14 +104,14 @@ Política de borrado de HU06-T03 ([#140](https://github.com/candeladavila/AURA/i
 | `users` | Se borra la fila, con el nombre, el correo y el hash de la contraseña. | `DELETE` de la aplicación (HU06-T01). |
 | `sessions` | Se borran todas las sesiones del usuario: abiertas, caducadas y cerradas. | `DELETE` de la aplicación antes que el usuario, porque la clave ajena de `001` no tiene `ON DELETE CASCADE` (HU06-T01). |
 | `password_reset_tokens` | Se borran todos los códigos de recuperación, usados o no. | `ON DELETE CASCADE` en la migración de HU13-T02, como fija su [contrato](api-cuentas.md#datos-de-recuperación). |
-| `secret_incidents` | Se borran todas las incidencias de secreto del usuario. | `ON DELETE CASCADE` en la migración de HU04-T02 ([ADR-014](../adr/014-incidencias-en-el-backend.md)). |
+| `secret_incidents` | Se borran todas las incidencias de secreto del usuario. | `ON DELETE CASCADE` en la migración de HU04-T02 ([ADR-015](../adr/015-incidencias-en-el-backend.md)). |
 
 - **Tablas nuevas.** Toda tabla que guarde datos de un usuario debe referenciar `users (id)` con `ON DELETE CASCADE`. Si no puede, la baja debe borrar sus filas de forma explícita y esta tabla debe recogerlo. Así, cada historia que añade una tabla resuelve en su propia migración qué ocurre con ella en la baja.
 - **Sesiones.** Su clave ajena se mantiene sin `ON DELETE CASCADE`: la aplicación las borra antes que al usuario, en la misma transacción.
 - **Logs.** Los logs del backend no guardan datos del usuario, solo el método, la ruta y el código de respuesta ([Logs](api-cuentas.md#logs)). No hay nada que borrar en ellos.
 - **Atomicidad.** La baja se hace en una transacción con `inTransaction`: se borran las sesiones y después el usuario, y con él, en cascada, el resto de sus datos. Si un paso falla, se deshace todo y no se borra nada (HU06-T03).
 - **Datos en el equipo.** Los chats, los mapeos de secretos, el historial y la sesión se guardan en la extensión, no en el backend ([ADR-002](../adr/002-arquitectura-cliente-servidor.md) y [ADR-003](../adr/003-base-de-datos-local.md)). Los borran HU06-T04 y HU06-T05.
-- **Incidencias de secretos (HU04).** Se guardan en el backend ([ADR-014](../adr/014-incidencias-en-el-backend.md)) y se borran en cascada con el usuario, sin que la extensión tenga que hacer nada.
+- **Incidencias de secretos (HU04).** Se guardan en el backend ([ADR-015](../adr/015-incidencias-en-el-backend.md)) y se borran en cascada con el usuario, sin que la extensión tenga que hacer nada.
 
 
 ## Crear la base de datos en local
