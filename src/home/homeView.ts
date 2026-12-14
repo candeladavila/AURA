@@ -35,19 +35,26 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
       view.webview.options = { enableScripts: true };
       let generation = 0;
       let providerIds = new Set<string>();
+      let signedIn = false;
+      let lastSummaries: Summary[] = [];
+      let lastChats: Chat[] = [];
       const update = async () => {
         const revision = ++generation;
         try {
-          const signedIn = await (deps.isSignedIn?.() ?? Promise.resolve(true));
+          signedIn = await (deps.isSignedIn?.() ?? Promise.resolve(true));
           if (revision !== generation) return;
           if (!signedIn && !guest) { view.webview.html = renderAccountEntry(); return; }
           const providers = await deps.listProviders();
           if (revision !== generation) return;
           providerIds = new Set(providers.map((p) => p.id));
           const summaries: Summary[] = providers.map((p) => ({ id: p.id, name: p.name, status: p.maskedApiKey === undefined ? "missing" : p.status }));
-          view.webview.html = renderHome(summaries, deps.listChats(), randomUUID(), signedIn, activePage);
+          lastSummaries = summaries;
+          lastChats = deps.listChats();
+          view.webview.html = renderHome(summaries, lastChats, randomUUID(), signedIn, activePage);
         } catch {
-          if (revision === generation) view.webview.html = renderHome([], deps.listChats());
+          if (revision === generation) view.webview.html = renderHome(lastSummaries, lastChats, randomUUID(), signedIn, activePage)
+            .replaceAll("Todavía no has configurado ningún proveedor.", "No se pudieron cargar los proveedores.")
+            .replace("</main>", '<p role="alert">No se pudieron cargar los proveedores. Vuelve a abrir la vista para reintentar.</p></main>');
         }
       };
       refresh = () => { void update(); };
