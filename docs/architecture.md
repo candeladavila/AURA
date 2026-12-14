@@ -158,7 +158,7 @@ La prueba de contrato verifica la petición y la respuesta de los cinco destinos
 
 Registra los secretos interceptados (RF-14) y cada petición procesada con fecha, modelo, tokens y resumen de detecciones, con filtros (RF-15).
 
-Las incidencias de secreto (RF-14) se guardan en el backend de cuentas, con el usuario de la sesión, el tipo de credencial y la fecha y hora, nunca con el valor ([ADR-014](adr/014-incidencias-en-el-backend.md), [contrato](backend/api-cuentas.md#incidencias-de-secretos-hu04)). El historial de peticiones es local.
+Las incidencias de secreto (RF-14) se guardan en el backend de cuentas, con el usuario de la sesión, el tipo de credencial y la fecha y hora, nunca con el valor ([ADR-015](adr/015-incidencias-en-el-backend.md), [contrato](backend/api-cuentas.md#incidencias-de-secretos-hu04)). El historial de peticiones es local.
 
 #### Modelo y contrato del historial de peticiones (HU11-T01)
 

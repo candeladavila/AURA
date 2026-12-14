@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Aceptado. El [ADR-014](014-inicio-visual.md) modifica la presentación de proveedores: la lista y los accesos se muestran en la webview de Inicio, mientras los formularios, confirmaciones y operaciones siguen siendo nativos.
 
 ## Requisitos relacionados
 
