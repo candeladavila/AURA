@@ -30,6 +30,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h
 textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
 select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
 .composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
+.composer-row{gap:8px}.composer-row label[for=provider],.composer-row label[for=model]{font-size:.9em;color:var(--vscode-descriptionForeground)}.composer-row select{min-width:0;flex:1 1 110px;border-radius:4px;padding:6px}.mode{width:100%;gap:12px}.mode label{display:inline-flex;align-items:center;gap:4px}.hint{flex-basis:100%}.composer-row button{margin-inline-start:auto}
 .usage-notice{border-inline-start:2px solid var(--vscode-editorWarning-foreground);padding-inline-start:8px}
 #api-billing p{margin:8px 0 0;overflow-wrap:anywhere}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
@@ -39,7 +40,7 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 </style></head><body><main><h1>AURA CHAT</h1><div class="conversation"><div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
 <form id="form" class="composer" aria-label="Enviar mensaje"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
 <div class="composer-row"><div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
-<label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select>
+<label for="provider">Proveedor</label><select id="provider" disabled><option value="" disabled selected>Cargando proveedores…</option></select><label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select>
 <button id="send" type="submit" disabled>Enviar</button></div>
 <div id="api-billing" role="status" aria-atomic="true"></div>
 <div class="composer-row"><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
@@ -53,6 +54,7 @@ const emptyChat = byId('empty-chat');
 const error = byId('error');
 const retry = byId('retry');
 const prompt = byId('prompt');
+const provider = byId('provider');
 const model = byId('model');
 const send = byId('send');
 const notice = byId('notice');
@@ -101,7 +103,8 @@ function addComparison(data) {
 function clearStatus() { if (status) status.remove(); status = undefined; }
 function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
 function isAuto() { return autoMode.checked && !autoMode.disabled; }
-function refresh() { model.disabled = busy || pairs.length === 0 || isAuto(); send.disabled = !canSend(); }
+function refresh() { provider.disabled = busy || pairs.length === 0 || isAuto(); model.disabled = busy || pairs.length === 0 || isAuto(); send.disabled = !canSend(); }
+function showProviderGroups() { for (const group of model.querySelectorAll('optgroup')) group.hidden = group.dataset.provider !== provider.value; }
 function updateMode() {
   if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
   else autoReason.textContent = isAuto() ? 'Lo elige AURA. Si no decide, usa el modelo elegido.' : '';
@@ -138,12 +141,17 @@ function render(data) {
   if (autoMode.disabled && autoMode.checked) manualMode.checked = true;
   updateMode();
   const groups = new Map();
+  const providerOptions = new Map();
   for (const pair of pairs) {
-    if (!groups.has(pair.providerName)) { const group = document.createElement('optgroup'); group.label = pair.providerName; groups.set(pair.providerName, group); }
-    groups.get(pair.providerName).appendChild(option(pair.available ? pair.model : pair.model + ' — ' + pair.reason, keyOf(pair), !pair.available));
+    if (!groups.has(pair.providerId)) { const group = document.createElement('optgroup'); group.label = pair.providerName; group.dataset.provider = pair.providerId; groups.set(pair.providerId, group); providerOptions.set(pair.providerId, option(pair.providerName, pair.providerId, true)); }
+    if (pair.available) providerOptions.get(pair.providerId).disabled = false;
+    groups.get(pair.providerId).appendChild(option(pair.available ? pair.model : pair.model + ' — ' + pair.reason, keyOf(pair), !pair.available));
   }
+  provider.replaceChildren(option('Elige un proveedor', '', true), ...providerOptions.values());
+  provider.value = selected ? selected.providerId : '';
   model.replaceChildren(option('Elige un modelo', '', true), ...groups.values());
   model.value = selected ? keyOf(selected) : '';
+  showProviderGroups();
   updateNotice();
   updateBilling();
   refresh();
@@ -160,10 +168,19 @@ function submit() {
 function finish() { clearStatus(); busy = false; refresh(); }
 byId('form').addEventListener('submit', (event) => { event.preventDefault(); submit(); });
 prompt.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } });
+provider.addEventListener('change', () => {
+  const pair = pairs.find((item) => item.providerId === provider.value && item.available);
+  if (!pair) return;
+  selected = { providerId: pair.providerId, model: pair.model };
+  model.value = keyOf(selected);
+  showProviderGroups(); updateNotice(); updateBilling(); refresh();
+  vscode.postMessage({ type: 'select', providerId: selected.providerId, model: selected.model });
+});
 model.addEventListener('change', () => {
   const pair = pairs.find((item) => keyOf(item) === model.value);
   if (!pair || !pair.available) return;
   selected = { providerId: pair.providerId, model: pair.model };
+  provider.value = pair.providerId; showProviderGroups();
   updateNotice();
   updateBilling();
   refresh();

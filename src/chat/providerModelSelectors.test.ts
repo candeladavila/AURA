@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import type { Window } from "happy-dom" with { "resolution-mode": "import" };
+import type { HTMLSelectElement, Window } from "happy-dom" with { "resolution-mode": "import" };
 import { conversationHtml } from "./conversationHtml";
 
 let page: Window | undefined;
