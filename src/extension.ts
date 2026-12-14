@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { registerHomeView } from "./home/homeView";
-export { registerHomeView, renderHome } from "./home/homeView";
 import type * as vscode from "vscode";
 import { isAccountSignedIn, registerAccountCommands } from "./account/registerAccountCommands";
 import { localAccountDataOf } from "./account/localAccountData";
@@ -98,7 +97,6 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
         chats: history,
         catalog: service,
-
       }));
       const selections = new ChatSelections(context.globalState);
       // Modo Auto (HU12-T02): los ajustes se leen en cada envío, así que un cambio vale sin reabrir el chat.

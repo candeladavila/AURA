@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
-import * as extension from "../extension";
+import { registerHomeView } from "./homeView";
 
 it("declara Inicio visual y mantiene oculta la vista nativa de proveedores", () => {
   const manifest = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8"));
@@ -12,7 +12,7 @@ it("declara Inicio visual y mantiene oculta la vista nativa de proveedores", () 
 });
 
 it("conecta solo las acciones permitidas y actualiza los datos sin enviar credenciales", async () => {
-  const register = Reflect.get(extension, "registerHomeView");
+  const register = registerHomeView;
   expect(register).toBeTypeOf("function");
   if (typeof register !== "function") return;
   let provider: { resolveWebviewView(view: unknown): void } | undefined;
@@ -23,7 +23,7 @@ it("conecta solo las acciones permitidas y actualiza los datos sin enviar creden
     provider = value; return { dispose() {} };
   }) }, commands: { executeCommand } };
   const listProviders = vi.fn(async () => [{ name: "Proveedor", status: "valid", maskedApiKey: "••••••••abcd" }]);
-  register(api, { listProviders, listChats: () => [], onChanged: (fn: () => void) => { changed = fn; return { dispose() {} }; } });
+  register(api as never, { listProviders: listProviders as never, listChats: () => [], onChanged: (fn: () => void) => { changed = fn; return { dispose() {} }; } });
   const webview = { options: {}, html: "", onDidReceiveMessage: (fn: typeof onMessage) => { onMessage = fn; } };
   provider?.resolveWebviewView({ webview, visible: true, onDidChangeVisibility() {}, onDidDispose() {} });
   await vi.waitFor(() => expect(webview.html).toContain("Proveedor"));
