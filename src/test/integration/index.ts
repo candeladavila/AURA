@@ -206,7 +206,7 @@ const checks: Check[] = [
         selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
         openProviders: () => undefined,
       });
-      assert.match(panel.webview.html, /AURA CHAT/);
+      assert.match(panel.webview.html, /Chat de AURA/);
       assert.match(panel.webview.html, /Content-Security-Policy/);
       listener.dispose();
     } finally {

@@ -7,6 +7,7 @@ async function withChat(run: (view: {
   receive(data: unknown): void;
   posted: unknown[];
   input(prompt: HTMLTextAreaElement): void;
+  openMenu(button: HTMLButtonElement): void;
 }) => void) {
   const page = await load();
   try {
@@ -20,6 +21,9 @@ async function withChat(run: (view: {
       posted,
       receive: (data) => { page.dispatchEvent(new page.MessageEvent("message", { data })); },
       input: (prompt) => { prompt.dispatchEvent(new page.Event("input")); },
+      openMenu: (button) => {
+        button.dispatchEvent(new page.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      },
     });
   } finally { await page.happyDOM.close(); }
 }
@@ -68,13 +72,22 @@ it("amplía y reduce la altura del campo según el texto", async () => {
   });
 });
 
-it("envía las acciones de renombrar y eliminar sobre el chat elegido", async () => {
-  await withChat(({ document, receive, posted }) => {
+it("mantiene el logo visible y ofrece renombrar y eliminar solo en el menú contextual", async () => {
+  await withChat(({ document, receive, posted, openMenu }) => {
     receive({ type: "chatHistory", canManage: true, chats: [{ id: "local", title: "Chat guardado", lastActivityAt: "2026-12-15T12:00:00Z" }] });
-    const buttons = [...document.querySelectorAll<HTMLButtonElement>("#chat-history button")];
-    buttons.find((button) => button.textContent === "Renombrar")?.click();
-    buttons.find((button) => button.textContent === "Eliminar")?.click();
+    const row = document.querySelector<HTMLButtonElement>("#chat-history button")!;
+    const menu = document.querySelector<HTMLElement>('[role="menu"]');
+    expect(menu?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("#empty-chat")?.hidden).toBe(false);
+    expect(document.querySelector("#empty-chat svg")).not.toBeNull();
+    expect(document.querySelector("#chat-history")?.textContent).not.toContain("Renombrar");
+    openMenu(row);
+    expect(menu?.hidden).toBe(false);
+    menu?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.click();
     expect(posted).toContainEqual({ type: "renameChat", chatId: "local" });
+    expect(menu?.hidden).toBe(true);
+    openMenu(row);
+    menu?.querySelector<HTMLButtonElement>('[role="menuitem"]:last-child')?.click();
     expect(posted).toContainEqual({ type: "deleteChat", chatId: "local" });
   });
 });

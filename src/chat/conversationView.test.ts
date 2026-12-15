@@ -264,7 +264,7 @@ it("abre la conversación con un proveedor y modelo configurados", async () => {
   await receive({ type: "ready" });
   await receive({ type: "send", text: "Hola", providerId: "openai", model: "modelo-simulado" });
   expect(postMessage).toHaveBeenCalledWith({ type: "reply", text: "Respuesta" });
-  expect(webview.html).toContain("AURA CHAT");
+  expect(webview.html).toContain("Chat de AURA");
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain("clave-ficticia");
   expect(JSON.stringify(postMessage.mock.calls)).not.toContain("a1b2");
   expect(webview.html).not.toContain("clave-ficticia");

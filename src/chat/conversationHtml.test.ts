@@ -86,7 +86,7 @@ describe("página de la conversación", () => {
   it("restringe los recursos con la CSP y el nonce, y conserva el título y el reintento", () => {
     const html = conversationHtml("nonce-de-prueba");
     expect(html).toContain("default-src 'none'; style-src 'nonce-nonce-de-prueba'; script-src 'nonce-nonce-de-prueba'");
-    expect(html).toContain("AURA CHAT");
+    expect(html).toContain("Chat de AURA");
     expect(html).toContain("Reintentar");
   });
 
