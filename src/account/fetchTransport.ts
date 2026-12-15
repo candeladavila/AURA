@@ -15,7 +15,7 @@ export function fetchTransport(): Transport {
         method,
         headers,
         redirect: "error",
-        signal: signal ?? controller?.signal,
+        signal: signal ?? controller?.signal ?? null,
         ...(body === undefined ? {} : { body }),
       });
       const text = await response.text();
