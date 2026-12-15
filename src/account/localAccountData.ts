@@ -8,6 +8,7 @@ export interface LocalAccountData {
   chats: Pick<ChatHistory, "listChats" | "deleteChat">;
   /** Historial de peticiones de HU11, con el borrado de su contrato (HU11-T01). */
   history: Pick<RequestHistoryStore, "deleteAll">;
+  clearPendingIncidents?: () => Promise<void>;
 }
 
 /** Datos locales de la cuenta sobre el historial de SQLite: sus chats y su historial de peticiones (HU11-T02). */
@@ -21,10 +22,11 @@ const FAILED = "No se pudieron borrar los datos guardados en este equipo.";
  * Borra todos los chats, con sus mapeos de secretos, y todo el historial de peticiones. Si algo falla, lanza un
  * error fijo: el original podría incluir datos sensibles (RNF-01). Repetirlo es seguro.
  */
-export async function deleteLocalAccountData({ chats, history }: LocalAccountData): Promise<void> {
+export async function deleteLocalAccountData({ chats, history, clearPendingIncidents }: LocalAccountData): Promise<void> {
   try {
     for (const { id } of chats.listChats()) await chats.deleteChat(id);
     await history.deleteAll();
+    await clearPendingIncidents?.();
   } catch {
     throw new Error(FAILED);
   }

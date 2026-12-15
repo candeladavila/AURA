@@ -63,6 +63,7 @@ export async function sendConversation(options: {
   readChatApiKeys: () => Promise<ReadonlyMap<string, string>>;
   preparedPrompt?: PreparedPrompt;
   onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
+  reportIncidents?: (types: readonly DetectionMetadata["type"][], detectedAt: string) => Promise<void>;
   /** Recibe el informe de la petición si el prompt tenía alguna detección. */
   onReport?: (report: DetectionReport) => void;
   /** Solo en modo automático: elige la pareja con el original enmascarado ya guardado. */
@@ -92,6 +93,12 @@ export async function sendConversation(options: {
   const redactedText = hideApiKeys(options.text, apiKeys);
   const prompt = options.preparedPrompt
     ?? await options.history.savePromptWithDetections(options.chatId, options.text, apiKeys);
+  if (!options.preparedPrompt && options.reportIncidents && prompt.detections.length > 0) {
+    const report = options.reportIncidents;
+    const types = [...new Set(prompt.detections.map(({ type }) => type))];
+    const detectedAt = new Date().toISOString();
+    void Promise.resolve().then(() => report(types, detectedAt)).catch(() => undefined);
+  }
   await options.onPrepared?.(prompt, redactedText);
   const maskedPrompt = options.preparedPrompt ? hideApiKeys(prompt.content, apiKeys) : prompt.content;
   const target = await routeSafely(options.route, maskedPrompt, { provider: options.provider, model: options.model });

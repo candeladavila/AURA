@@ -8,12 +8,16 @@ import { selectTransport } from "./selectTransport";
 
 const DEFAULT_URL = "https://localhost:8443";
 
+export function connectAccount(vscodeApi: typeof vscode, secrets: SecretStorageLike) {
+  const config = vscodeApi.workspace.getConfiguration("aura.accounts");
+  const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
+  return { client, session: new AccountSession({ api: client, secrets, origin: client.origin }) };
+}
+
 /** Comprueba la sesión vigente sin exponer el token a la vista. */
 export async function isAccountSignedIn(vscodeApi: typeof vscode, secrets: SecretStorageLike): Promise<boolean> {
   try {
-    const config = vscodeApi.workspace.getConfiguration("aura.accounts");
-    const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
-    const session = new AccountSession({ api: client, secrets, origin: client.origin });
+    const { session } = connectAccount(vscodeApi, secrets);
     return (await session.currentToken()) !== undefined;
   } catch {
     return false;
@@ -41,10 +45,8 @@ export function registerAccountCommands(
 
   /** Cliente y sesión con la configuración actual, o undefined si la configuración no es válida (ya avisado). */
   function currentAccount(): { client: AccountClient; session: AccountSession } | undefined {
-    const config = vscodeApi.workspace.getConfiguration("aura.accounts");
     try {
-      const client = new AccountClient(config.get<string>("url", DEFAULT_URL), selectTransport(vscodeApi.workspace.getConfiguration("http")));
-      return { client, session: new AccountSession({ api: client, secrets, origin: client.origin }) };
+      return connectAccount(vscodeApi, secrets);
     } catch (error) {
       // Mensaje fijo del cliente: la dirección debe usar HTTPS.
       ui.error((error as Error).message);

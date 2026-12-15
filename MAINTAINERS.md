@@ -42,7 +42,7 @@ Cómo se mantiene esta tabla al día al cambiar o crear un módulo está en la [
 | [`src/history/`](src/history/) | Historial y auditoría | José Javier, Gonzalo | José Carlos |
 | [`src/persistence/`](src/persistence/) | Base de datos local | José Carlos, Miguel, Carlos | |
 | [`src/credentials/`](src/credentials/) | Almacenamiento cifrado de credenciales | Ignacio | Miguel |
-| [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, José Javier, Carlos | |
+| [`src/account/`](src/account/) | Cuenta de usuario en la extensión | Ignacio, José Javier, Carlos, José Carlos | |
 | [`backend/`](backend/) | Backend de cuentas | Ignacio, Miguel, Carlos, Gonzalo | |
 
 ## Mantenedores eméritos

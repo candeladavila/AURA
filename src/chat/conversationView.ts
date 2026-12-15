@@ -16,6 +16,7 @@ type PreparedPrompt = NonNullable<SendOptions["preparedPrompt"]>;
 
 /** Lo que necesita la conversación con selector, sin claves: solo las lee `readChatApiKeys` al enviar. */
 export interface ConversationDeps {
+  reportIncidents?: SendOptions["reportIncidents"];
   history: SendOptions["history"];
   providers: {
     listProviders(): Promise<readonly ProviderView[]>;
@@ -153,6 +154,7 @@ async function send(
     history: session.history, chatId: session.chatId,
     text, model: pair.model, provider,
     readChatApiKeys: () => session.providers.readChatApiKeys(),
+    ...(session.reportIncidents ? { reportIncidents: session.reportIncidents } : {}),
     ...(pending ? { preparedPrompt: pending } : {}),
     ...(session.optimize ? { optimize: session.optimize } : {}),
     ...(mode === "auto" && router ? { route: autoRoute(session, router, pair, provider) } : {}),
