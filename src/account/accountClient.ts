@@ -1,3 +1,5 @@
+import type { SecretIncident } from "./secretIncidents";
+
 /** Respuesta del backend de cuentas ya leída. */
 export interface HttpResponse {
   status: number;
@@ -120,6 +122,12 @@ export class AccountClient {
   /** Datos de la cuenta de la sesión (HU08-T02). */
   async me(token: string): Promise<Account> {
     return expected(await this.send<Account>("GET", "/auth/me", { authorization: `Bearer ${token}` }), isFullAccount);
+  }
+
+  /** El cuerpo solo contiene los metadatos de RF-14; el usuario lo determina el token. */
+  async recordIncident(token: string, { credentialType, detectedAt }: SecretIncident): Promise<void> {
+    const { status } = await this.request("POST", "/incidents", { authorization: `Bearer ${token}` }, { credentialType, detectedAt });
+    if (status !== 201) throw new AccountApiError(status, INVALID_RESPONSE);
   }
 
   private async send<T>(

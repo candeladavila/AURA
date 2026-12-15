@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { registerHomeView } from "./home/homeView";
 import type * as vscode from "vscode";
-import { isAccountSignedIn, registerAccountCommands } from "./account/registerAccountCommands";
+import { connectAccount, isAccountSignedIn, registerAccountCommands } from "./account/registerAccountCommands";
+import { createIncidentReporter } from "./account/secretIncidents";
 import { localAccountDataOf } from "./account/localAccountData";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
@@ -24,6 +25,7 @@ const cleanupIntervalMs = 60 * 60 * 1000;
 /** Direcciones de chat de los proveedores con los que la conversación sabe hablar. */
 let chatHistory: ChatHistory | undefined;
 let cleanupTimer: NodeJS.Timeout | undefined;
+let incidentReporter: ReturnType<typeof createIncidentReporter> | undefined;
 
 type ActivationContext = {
   globalStorageUri: Pick<vscode.Uri, "fsPath">;
@@ -45,9 +47,18 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     // El módulo `vscode` solo existe para `require` dentro de VS Code: un `import()` dinámico falla
     // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
     const vscode: typeof import("vscode") = require("vscode");
+    const incidents = createIncidentReporter(chatStore.incidentQueue, async () => {
+      const { client, session } = connectAccount(vscode, context.secrets);
+      const token = await session.currentToken();
+      return token ? { token, send: (incident) => client.recordIncident(token, incident) } : undefined;
+    });
+    incidentReporter = incidents;
+    void incidents.retry();
     // La marca de borrado pendiente de la baja vive en `globalState`, que VS Code siempre proporciona (HU06-T05).
     if (context.globalState) {
-      context.subscriptions.push(...registerAccountCommands(vscode, context.secrets, localAccountDataOf(history), context.globalState));
+      context.subscriptions.push(...registerAccountCommands(vscode, context.secrets, {
+        ...localAccountDataOf(history), clearPendingIncidents: incidents.clear,
+      }, context.globalState));
     }
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({
@@ -111,6 +122,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           vscode.window,
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
+            reportIncidents: incidents.report,
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
             openProviders: () => vscode.commands.executeCommand("aura.home.focus"),
             webview,
@@ -233,6 +245,8 @@ export async function openConversationPanel<W>(
 }
 
 export async function deactivate(): Promise<void> {
+  await incidentReporter?.drain();
+  incidentReporter = undefined;
   clearInterval(cleanupTimer);
   cleanupTimer = undefined;
   const history = chatHistory;
