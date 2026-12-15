@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import type { HTMLSelectElement } from "happy-dom" with { "resolution-mode": "import" };
 import { conversationHtml } from "./conversationHtml";
 
 it("solo ofrece modelos del proveedor seleccionado", async () => {

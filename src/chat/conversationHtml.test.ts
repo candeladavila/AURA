@@ -51,6 +51,11 @@ async function load() {
     retry: element<HTMLButtonElement>("retry"),
     messages: element<HTMLElement>("messages"),
     error: element<HTMLElement>("error"),
+    chooseProvider(value: string) {
+      const provider = element<HTMLSelectElement>("provider");
+      provider.value = value;
+      provider.dispatchEvent(new page.Event("change"));
+    },
     keydown(init: { key: string; ctrlKey?: boolean; metaKey?: boolean }) {
       element<HTMLTextAreaElement>("prompt").dispatchEvent(
         new page.KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }),
@@ -103,18 +108,17 @@ describe("página de la conversación", () => {
     expect(view.document.querySelector("[role='radiogroup']")?.getAttribute("aria-label")).toBe("Modo");
   });
 
-  it("muestra las parejas agrupadas por proveedor, con la elegida y las no disponibles en gris con su motivo", async () => {
+  it("muestra solo los modelos del proveedor elegido y avisa si otro proveedor no está disponible", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [openai, openaiMini, anthropic], selected: { providerId: "openai", model: "gpt-4.1-mini" }, auto });
 
     const groups = [...view.model.querySelectorAll("optgroup")].map((group) => group.getAttribute("label"));
-    expect(groups).toEqual(["OpenAI", "Anthropic"]);
+    expect(groups).toEqual(["OpenAI"]);
     expect(view.document.querySelector("label[for='model']")?.textContent).toBe("Modelo");
     const options = [...view.model.querySelectorAll("optgroup option")] as HTMLOptionElement[];
     expect(options.map((option) => [option.textContent, option.disabled])).toEqual([
       ["gpt-4.1", false],
       ["gpt-4.1-mini", false],
-      ["claude-sonnet-5 — clave inválida, revísala en Proveedores", true],
     ]);
     expect(view.model.disabled).toBe(false);
     expect(view.model.selectedOptions[0]?.textContent).toBe("gpt-4.1-mini");
@@ -136,18 +140,18 @@ describe("página de la conversación", () => {
     expect(billing?.textContent).toContain("ChatGPT");
     expect(billing?.textContent).not.toContain("Claude Console");
 
-    view.choose(JSON.stringify([claude.providerId, claude.model]));
+    view.chooseProvider(claude.providerId);
     expect(billing?.textContent).toContain("Claude Console");
     expect(billing?.textContent).toContain("Max, Ultra o Team");
     expect(billing?.textContent).not.toContain("OpenAI Platform");
 
-    view.choose(JSON.stringify([gemini.providerId, gemini.model]));
+    view.chooseProvider(gemini.providerId);
     expect(billing?.textContent).toContain("proyecto de Google Cloud");
     expect(billing?.textContent).toContain("cuota gratuita");
     expect(billing?.textContent).not.toContain("Claude Console");
     expect(view.posted).not.toContainEqual(expect.objectContaining({ type: "send" }));
 
-    view.choose(JSON.stringify([groq.providerId, groq.model]));
+    view.chooseProvider(groq.providerId);
     expect(billing?.textContent).toBe("");
   });
 

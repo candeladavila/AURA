@@ -104,8 +104,7 @@ function addComparison(data) {
 function clearStatus() { if (status) status.remove(); status = undefined; }
 function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
 function isAuto() { return autoMode.checked && !autoMode.disabled; }
-function refresh() { provider.disabled = busy || pairs.length === 0 || isAuto(); model.disabled = busy || pairs.length === 0 || isAuto(); send.disabled = !canSend(); }
-function showProviderGroups() { for (const group of model.querySelectorAll('optgroup')) group.hidden = group.dataset.provider !== provider.value; }
+function refresh() { provider.disabled = busy || pairs.length === 0 || isAuto(); model.disabled = busy || !provider.value || isAuto(); send.disabled = !canSend(); }
 function updateMode() {
   if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
   else autoReason.textContent = isAuto() ? 'Lo elige AURA. Si no decide, usa el modelo elegido.' : '';
@@ -134,6 +133,25 @@ function updateNotice() {
   else showNotice(reason, reason !== '');
 }
 function option(text, value, disabled) { const item = document.createElement('option'); item.textContent = text; item.value = value; item.disabled = disabled; return item; }
+function renderModels() {
+  const matching = pairs.filter((pair) => pair.providerId === provider.value);
+  const placeholder = option('Elige un modelo', '', true);
+  if (!matching.length) {
+    model.replaceChildren(placeholder);
+  } else {
+    const group = element('optgroup');
+    group.label = matching[0].providerName;
+    for (const pair of matching) {
+      group.append(option(pair.available ? pair.model : pair.model + ' — ' + pair.reason, keyOf(pair), !pair.available));
+    }
+    model.replaceChildren(placeholder, group);
+  }
+  model.value = selected ? keyOf(selected) : '';
+  updateModelTitle();
+}
+function updateModelTitle() {
+  model.title = model.selectedOptions[0]?.textContent ?? '';
+}
 function render(data) {
   pairs = Array.isArray(data.pairs) ? data.pairs : [];
   selected = data.selected && isAvailable(data.selected) ? data.selected : undefined;
@@ -141,18 +159,16 @@ function render(data) {
   autoMode.disabled = !(data.auto && data.auto.enabled === true);
   if (autoMode.disabled && autoMode.checked) manualMode.checked = true;
   updateMode();
-  const groups = new Map();
   const providerOptions = new Map();
   for (const pair of pairs) {
-    if (!groups.has(pair.providerId)) { const group = document.createElement('optgroup'); group.label = pair.providerName; group.dataset.provider = pair.providerId; groups.set(pair.providerId, group); providerOptions.set(pair.providerId, option(pair.providerName, pair.providerId, true)); }
+    if (!providerOptions.has(pair.providerId)) providerOptions.set(pair.providerId, option(pair.providerName, pair.providerId, true));
     if (pair.available) providerOptions.get(pair.providerId).disabled = false;
-    groups.get(pair.providerId).appendChild(option(pair.available ? pair.model : pair.model + ' — ' + pair.reason, keyOf(pair), !pair.available));
   }
+  const previousProvider = provider.value;
   provider.replaceChildren(option('Elige un proveedor', '', true), ...providerOptions.values());
-  provider.value = selected ? selected.providerId : '';
-  model.replaceChildren(option('Elige un modelo', '', true), ...groups.values());
-  model.value = selected ? keyOf(selected) : '';
-  showProviderGroups();
+  const defaultProvider = providerOptions.size === 1 ? providerOptions.keys().next().value : '';
+  provider.value = selected?.providerId ?? (providerOptions.has(previousProvider) ? previousProvider : defaultProvider);
+  renderModels();
   updateNotice();
   updateBilling();
   refresh();
@@ -173,15 +189,14 @@ provider.addEventListener('change', () => {
   const pair = pairs.find((item) => item.providerId === provider.value && item.available);
   if (!pair) return;
   selected = { providerId: pair.providerId, model: pair.model };
-  model.value = keyOf(selected);
-  showProviderGroups(); updateNotice(); updateBilling(); refresh();
+  renderModels(); updateNotice(); updateBilling(); refresh();
   vscode.postMessage({ type: 'select', providerId: selected.providerId, model: selected.model });
 });
 model.addEventListener('change', () => {
-  const pair = pairs.find((item) => keyOf(item) === model.value);
+  const pair = pairs.find((item) => item.providerId === provider.value && keyOf(item) === model.value);
   if (!pair || !pair.available) return;
   selected = { providerId: pair.providerId, model: pair.model };
-  provider.value = pair.providerId; showProviderGroups();
+  updateModelTitle();
   updateNotice();
   updateBilling();
   refresh();
