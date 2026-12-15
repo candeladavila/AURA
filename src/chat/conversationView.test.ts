@@ -92,6 +92,40 @@ function postedTypes(postMessage: ReturnType<typeof fakeWebview>["postMessage"])
   return postMessage.mock.calls.map(([message]) => (message as { type?: unknown }).type);
 }
 
+it("lista los chats guardados en el lateral y restaura uno sin crear otro", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Conversación guardada");
+  const prompt = await history.savePrompt(chat.id, "Hola");
+  await history.saveReply(chat.id, prompt.requestId, "Respuesta");
+  const { webview, postMessage, receive } = fakeWebview();
+  const options = { ...conversationDeps([simulated]), history, webview, sidebarHistory: history };
+  await view.openConversation(options);
+  await receive({ type: "ready" });
+  expect(postMessage).toHaveBeenCalledWith({
+    type: "chatHistory",
+    chats: [{ id: chat.id, title: chat.title, lastActivityAt: expect.any(String) }],
+  });
+  expect(history.listChats()).toHaveLength(1);
+
+  await receive({ type: "openChat", chatId: "no-existe" });
+  expect(postedTypes(postMessage)).not.toContain("chatRestored");
+  await receive({ type: "openChat", chatId: chat.id });
+  expect(postMessage).toHaveBeenCalledWith({
+    type: "chatRestored",
+    messages: [{ role: "user", text: "Hola" }, { role: "assistant", text: "Respuesta" }],
+  });
+  provider.get("https://proveedor.invalid").intercept({ path: "/chat", method: "POST" }).reply(200, {
+    choices: [{ message: { content: "Seguimos aquí" } }],
+  });
+  await receive({ type: "send", text: "Continuamos", providerId: "simulado", model: "modelo-simulado" });
+  expect(history.listChats()).toHaveLength(1);
+  expect(history.getMaskedMessages(chat.id).map(({ content }) => content)).toEqual([
+    "Hola", "Respuesta", "Continuamos", "Seguimos aquí",
+  ]);
+  await receive({ type: "showChatHistory" });
+  expect(postedTypes(postMessage).filter((type) => type === "chatHistory")).toHaveLength(2);
+});
+
 it.each(["manual", "auto"] as const)("la vista lateral avisa sobre el destino real en modo %s", async (mode) => {
   const history = await activateWithSecrets();
   const { webview, postMessage, receive } = fakeWebview();
