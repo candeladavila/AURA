@@ -15,6 +15,7 @@ const usageMessages: Record<ProviderUsageNotice, string> = {
   "gemini-limit": "Gemini rechazó el envío por un límite de uso. El restante es desconocido. Consulta los límites en Google AI Studio.",
   "gemini-unknown": "Consulta en Google AI Studio los límites de peticiones por minuto y día y de tokens por minuto. Saldo y restante desconocidos.",
 };
+const recentChatLimit = 5;
 
 /** Página de la conversación (ADR-009): sin recursos externos y con el script y los estilos firmados con el nonce. */
 export function conversationHtml(nonce: string, startInChat = false): string {
@@ -43,6 +44,9 @@ main{height:calc(100vh - 32px);min-height:0}
 .history button{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;text-align:start;padding:8px 10px;overflow-wrap:anywhere}
 .history button span{min-width:0;flex:1 1 8em}
 .history time{color:var(--vscode-descriptionForeground);font-size:.85em}
+#toggle-chat-history{display:inline-block;width:auto;color:var(--vscode-textLink-foreground);border-radius:8px}
+#toggle-chat-history:hover{background:var(--vscode-list-hoverBackground)}
+#toggle-chat-history[hidden]{display:none}
 .chat-header button:hover{background:var(--vscode-list-hoverBackground)}
 ${chatMenuStyles}
 .composer{min-width:0;padding:12px;border-radius:20px;background:var(--vscode-input-background);color:var(--vscode-input-foreground)}
@@ -71,7 +75,11 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 @media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
 </style></head><body><main><header class="chat-header"><h1>Chat de AURA</h1><button id="show-chat-history" type="button"${startInChat ? "" : " hidden"}>Historial</button></header>
 <div class="conversation">
-<section id="chat-history" class="history" aria-labelledby="history-heading" hidden><h2 id="history-heading" tabindex="-1">Conversaciones</h2><ul id="saved-chats"></ul></section>
+<section id="chat-history" class="history" aria-labelledby="history-heading" hidden>
+  <h2 id="history-heading" tabindex="-1">Conversaciones</h2>
+  <ul id="saved-chats"></ul>
+  <button id="toggle-chat-history" type="button" aria-controls="saved-chats" aria-expanded="false" hidden>Ver más</button>
+</section>
 <div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
 <form id="form" class="composer" aria-label="Enviar mensaje"><label class="visually-hidden" for="prompt">Escribe un mensaje</label><textarea id="prompt" rows="1" placeholder="Escribe un mensaje" required></textarea>
 <div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
@@ -94,6 +102,7 @@ const emptyChat = byId('empty-chat');
 const historyPanel = byId('chat-history');
 const historyHeading = byId('history-heading');
 const historyList = byId('saved-chats');
+const toggleHistory = byId('toggle-chat-history');
 const showHistory = byId('show-chat-history');
 const error = byId('error');
 const retry = byId('retry');
@@ -118,6 +127,7 @@ let status;
 let comparison;
 let historyEnabled = ${startInChat};
 let restoreFocus = false;
+let historyExpanded = false;
 const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
 const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
 function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; if (className === 'user') { item.setAttribute('role', 'group'); item.setAttribute('aria-label', 'Tu mensaje'); } messages.appendChild(item); return item; }
@@ -138,6 +148,7 @@ function scrollToLatest() {
 }
 function showActiveChat() {
   closeChatMenu();
+  historyExpanded = false;
   emptyChat.hidden = true;
   historyPanel.hidden = true;
   showHistory.hidden = !historyEnabled;
@@ -153,6 +164,21 @@ function resetChat() {
   prompt.value = '';
   resizePrompt();
 }
+function updateHistoryLimit() {
+  const rows = [...historyList.children];
+  const hasMore = rows.length > ${recentChatLimit};
+  if (!hasMore) historyExpanded = false;
+  for (const [index, row] of rows.entries()) row.hidden = !historyExpanded && index >= ${recentChatLimit};
+  toggleHistory.hidden = !hasMore;
+  toggleHistory.textContent = historyExpanded ? 'Ver menos' : 'Ver más';
+  toggleHistory.setAttribute('aria-expanded', String(historyExpanded));
+  if (!historyExpanded) historyList.scrollTop = 0;
+}
+toggleHistory.addEventListener('click', () => {
+  closeChatMenu();
+  historyExpanded = !historyExpanded;
+  updateHistoryLimit();
+});
 function renderHistory(chats, canManage) {
   const focusedChat = document.activeElement?.dataset.chatId;
   closeChatMenu();
@@ -182,6 +208,7 @@ function renderHistory(chats, canManage) {
     row.append(button);
     return row;
   }));
+  updateHistoryLimit();
   if (focusedChat) {
     const sameChat = [...historyList.querySelectorAll('button')].find(
       (button) => button.dataset.chatId === focusedChat,
@@ -224,6 +251,7 @@ function refresh() {
   model.disabled = busy || !provider.value || isAuto();
   send.disabled = !canSend();
   showHistory.disabled = busy;
+  toggleHistory.disabled = busy;
   for (const button of historyList.querySelectorAll('button')) button.disabled = busy;
 }
 function updateMode() {
