@@ -19,6 +19,7 @@ const SHORT_PASSWORD = "corta-11-ch";
 const ORIGIN = "https://localhost:8443";
 const ADA: Account = { id: "11111111-1111-1111-1111-111111111111", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" };
 const GRACE_EMAIL = "grace@example.com";
+const ACCOUNT_LABELS = ["Nombre", "Apellidos", "Correo electrónico"];
 const backButton: QuickInputButton = { iconPath: { id: "arrow-left" } as QuickInputButton["iconPath"], tooltip: "Atrás" };
 
 /** Formato de correo del backend en los casos de la prueba: rechaza, por ejemplo, dos puntos seguidos en el dominio. */
@@ -52,9 +53,16 @@ class FakeBackend {
   };
 
   private updateProfile(payload: Record<string, unknown>): HttpResponse {
-    const invalid = { status: 400, body: { message: "Los datos de la cuenta no son válidos.", field: "email" } };
+    const invalid = (field?: string) =>
+      ({ status: 400, body: { message: "Los datos de la cuenta no son válidos.", ...(field ? { field } : {}) } });
+    const keys = Object.keys(payload);
+    if (keys.length === 0 || keys.some((key) => !["firstName", "lastName", "email"].includes(key))) return invalid();
+    for (const name of ["firstName", "lastName"] as const) {
+      const value = payload[name];
+      if (value !== undefined && (typeof value !== "string" || !/\S/.test(value) || [...value].length > 100)) return invalid(name);
+    }
     const email = payload["email"];
-    if (typeof email === "string" && !validEmail(email)) return invalid;
+    if (email !== undefined && (typeof email !== "string" || !validEmail(email))) return invalid("email");
     if (typeof email === "string" && email.toLowerCase() === GRACE_EMAIL) {
       return { status: 409, body: { message: "Ya existe una cuenta con ese correo." } };
     }
@@ -145,7 +153,9 @@ class FakeInput {
 
   /** Etiqueta y descripción de cada dato de la cuenta, como las ve el usuario. */
   rows(): [string, string | undefined][] {
-    return this.items.slice(0, 3).map((item) => [item.label, item.description]);
+    return this.items
+      .filter((item) => ACCOUNT_LABELS.includes(item.label))
+      .map((item) => [item.label, item.description]);
   }
 }
 
@@ -295,6 +305,24 @@ describe("modificación de los datos de la cuenta en el equipo (HU08-T10)", () =
     field.type("ada.example.com");
 
     expect(field.validationMessage).toBe("Escribe un correo electrónico válido.");
+    expect(field.visible).toBe(true);
+    field.hide();
+    await close(flow);
+    expect(backend.changes()).toEqual([]);
+    expect(backend.account).toEqual(ADA);
+  });
+
+  it.each([
+    ["Nombre", "   ", "El nombre no puede estar vacío."],
+    ["Apellidos", "", "Los apellidos no pueden estar vacíos."],
+    ["Apellidos", "L".repeat(101), "Los apellidos no pueden tener más de 100 caracteres."],
+  ])("con un dato no válido en %s, lo indica al escribirlo y no envía nada", async (label, value, message) => {
+    const flow = openForm();
+    (await next()).choose(label);
+    const field = await next();
+    field.type(value);
+
+    expect(field.validationMessage).toBe(message);
     expect(field.visible).toBe(true);
     field.hide();
     await close(flow);

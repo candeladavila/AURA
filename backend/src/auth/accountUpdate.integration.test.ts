@@ -139,15 +139,28 @@ describe("modificación de los datos de la cuenta (HU08-T10)", () => {
     expect((await stored("grace@example.com")).first_name).toBe("Grace");
   });
 
-  it("rechaza con 400 un nombre en blanco aunque el correo sea válido, sin aplicar nada", async () => {
+  it.each([
+    ["un nombre en blanco", { firstName: "   " }, "firstName"],
+    ["unos apellidos vacíos", { lastName: "" }, "lastName"],
+    ["unos apellidos de más de 100 caracteres", { lastName: "L".repeat(101) }, "lastName"],
+  ])("rechaza con 400 %s aunque el correo sea válido, sin aplicar nada", async (_case, invalid, field) => {
     const session = await token();
     const before = await stored(ADA.email);
 
-    const response = await patchMe(session, { firstName: "   ", email: "augusta.byron@example.com" });
+    const response = await patchMe(session, { ...invalid, email: "augusta.byron@example.com" });
 
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos.", field: "firstName" });
+    expect(response.json()).toEqual({ message: "Los datos de la cuenta no son válidos.", field });
     expect(await stored(ADA.email)).toEqual(before);
+  });
+
+  it("permite guardar el propio correo cambiando solo mayúsculas, porque no es de otra cuenta", async () => {
+    const session = await token();
+
+    const response = await patchMe(session, { email: "Ada@Example.com" });
+
+    expect(response.statusCode).toBe(200);
+    expect((await me(session)).json()).toMatchObject({ email: "Ada@Example.com" });
   });
 
   it("no permite cambiar la contraseña por PATCH /auth/me", async () => {
