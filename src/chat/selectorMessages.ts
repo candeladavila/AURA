@@ -1,5 +1,8 @@
 import type { ModelPair } from "./pairChooser";
 
+export type ManageChatAction = { type: "renameChat" | "deleteChat"; chatId: string };
+export type SavedChatAction = { type: "openChat"; chatId: string } | ManageChatAction;
+
 /** Mensajes que la webview de la conversación envía a la extensión (diseño de HU07-T01). */
 export type SelectorMessage =
   | { type: "ready" }
@@ -7,7 +10,7 @@ export type SelectorMessage =
   | ({ type: "send"; text: string; mode?: "auto" } & ModelPair)
   | ({ type: "retry"; mode?: "auto" } & ModelPair)
   | { type: "showChatHistory" }
-  | { type: "openChat"; chatId: string }
+  | SavedChatAction
   | { type: "openProviders" };
 
 function readText(message: object, field: string): string | undefined {
@@ -28,9 +31,10 @@ export function parseSelectorMessage(message: unknown): SelectorMessage | undefi
   if (typeof message !== "object" || message === null) return undefined;
   const type: unknown = Reflect.get(message, "type");
   if (type === "ready" || type === "openProviders" || type === "showChatHistory") return { type };
-  if (type === "openChat") {
+  if (type === "openChat" || type === "renameChat" || type === "deleteChat") {
     const chatId = readText(message, "chatId");
-    return chatId === undefined ? undefined : { type, chatId };
+    if (chatId === undefined) return undefined;
+    return { type, chatId };
   }
   if (type !== "select" && type !== "send" && type !== "retry") return undefined;
 

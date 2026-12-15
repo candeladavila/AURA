@@ -8,7 +8,7 @@ import { conversationHtml } from "./conversationHtml";
 import type { DetectionReport } from "./detectionReport";
 import { resolveAutoPair, type ChoosePair, type ModelPair } from "./pairChooser";
 import type { ProviderUsageNotice } from "./providerUsage";
-import { parseSelectorMessage } from "./selectorMessages";
+import { parseSelectorMessage, type ManageChatAction, type SavedChatAction } from "./selectorMessages";
 import type { ChatEndpoint } from "./sendPrompt";
 
 type SendOptions = Parameters<typeof sendConversation>[0];
@@ -249,23 +249,28 @@ export function registerConversationView(
 export interface OpenConversation {
   dispose(): unknown;
   refresh(): Promise<void>;
+  runChatAction(action: SavedChatAction): Promise<void>;
 }
 
 /** Abre la webview. En el lateral, muestra el historial y guarda el chat nuevo al primer envío válido. */
 export async function openConversation(options: ConversationDeps & {
   sidebarHistory?: Pick<SendOptions["history"], "listChats" | "getMessagesForDisplay">;
+  startWithHistory?: boolean;
+  manageChat?(action: ManageChatAction): Promise<boolean>;
   webview: {
     html: string;
     postMessage(message: unknown): PromiseLike<boolean>;
     onDidReceiveMessage(listener: (message: unknown) => unknown): { dispose(): unknown };
   };
 }): Promise<OpenConversation> {
-  const { webview, sidebarHistory, ...deps } = options;
-  const initialChatId = sidebarHistory ? undefined : (await deps.history.createChat("Nuevo chat")).id;
+  const { webview, sidebarHistory, manageChat, startWithHistory = Boolean(sidebarHistory), ...deps } = options;
+  const initialChatId = startWithHistory ? undefined : (await deps.history.createChat("Nuevo chat")).id;
   let closed = false;
   let session = createSession(initialChatId);
   let sending = false;
   let navigating = false;
+  let markReady!: () => void;
+  const ready = new Promise<void>((resolve) => { markReady = resolve; });
 
   function createSession(chatId?: string): ConversationSession {
     const next: ConversationSession = {
@@ -282,6 +287,7 @@ export async function openConversation(options: ConversationDeps & {
       chats: sidebarHistory.listChats().map(({ id, title, lastActivityAt }) => ({
         id, title, lastActivityAt: lastActivityAt.toISOString(),
       })),
+      ...(manageChat ? { canManage: true } : {}),
     });
   }
 
@@ -311,7 +317,22 @@ export async function openConversation(options: ConversationDeps & {
     } finally { navigating = false; }
   }
 
-  const listener = webview.onDidReceiveMessage(async (message) => {
+  async function manage(action: ManageChatAction): Promise<void> {
+    if (!manageChat || sending || navigating) return;
+    navigating = true;
+    try {
+      if (!await manageChat(action) || closed) return;
+      if (action.type === "deleteChat" && session.chatId === action.chatId) {
+        session = createSession();
+        await postHistory();
+        await refresh();
+      } else if (session.chatId === undefined) {
+        await postHistory();
+      }
+    } finally { navigating = false; }
+  }
+
+  async function receive(message: unknown): Promise<void> {
     const parsed = parseSelectorMessage(message);
     if (!parsed || navigating || closed) return;
     const isSend = parsed.type === "send" || parsed.type === "retry";
@@ -320,6 +341,7 @@ export async function openConversation(options: ConversationDeps & {
     try {
       if (parsed.type === "openChat") await navigate(parsed.chatId);
       else if (parsed.type === "showChatHistory") await navigate();
+      else if (parsed.type === "renameChat" || parsed.type === "deleteChat") await manage(parsed);
       else {
         if (parsed.type === "ready" && session.chatId === undefined) await postHistory();
         await handleConversationMessage(parsed, session);
@@ -334,11 +356,19 @@ export async function openConversation(options: ConversationDeps & {
       });
     } finally {
       if (isSend) sending = false;
+      if (parsed.type === "ready") markReady();
     }
-  });
-  webview.html = conversationHtml(randomUUID());
+  }
+
+  const listener = webview.onDidReceiveMessage(receive);
+  webview.html = conversationHtml(randomUUID(), Boolean(sidebarHistory) && !startWithHistory);
   return {
-    dispose: () => { closed = true; return listener.dispose(); },
+    dispose: () => { closed = true; markReady(); return listener.dispose(); },
     refresh,
+    async runChatAction(action) {
+      await ready;
+      if (closed || sending || navigating) throw new Error("El chat está ocupado o no está disponible.");
+      await receive(action);
+    },
   };
 }

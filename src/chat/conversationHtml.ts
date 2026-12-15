@@ -16,7 +16,7 @@ const usageMessages: Record<ProviderUsageNotice, string> = {
 };
 
 /** Página de la conversación (ADR-009): sin recursos externos y con el script y los estilos firmados con el nonce. */
-export function conversationHtml(nonce: string): string {
+export function conversationHtml(nonce: string, startInChat = false): string {
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,6 +39,8 @@ main{height:calc(100vh - 32px);min-height:0}
 .history ul{margin:0;padding:0;list-style:none}
 .history button,.chat-header button{background:transparent;color:var(--vscode-foreground);border-radius:8px}
 .history button{width:100%;text-align:start;padding:8px;overflow-wrap:anywhere}
+.history-actions{display:flex;flex-wrap:wrap;gap:4px;padding-inline:8px}
+.history-actions button{width:auto;color:var(--vscode-descriptionForeground);font-size:.9em;padding:4px 6px}
 .history time{display:block;margin-top:3px;color:var(--vscode-descriptionForeground);font-size:.9em}
 .history button:hover,.chat-header button:hover{background:var(--vscode-list-hoverBackground)}
 .composer{min-width:0;padding:12px;border-radius:20px;background:var(--vscode-input-background);color:var(--vscode-input-foreground)}
@@ -65,7 +67,7 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
 .comparison{white-space:normal;border-left:2px solid var(--vscode-descriptionForeground);padding:4px 8px;margin:0 0 1em}.comparison summary{cursor:pointer}.comparison figure{margin:8px 0}.comparison figcaption{font-weight:600}.comparison pre{font-family:var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.comparison p{color:var(--vscode-descriptionForeground)}
 @media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
-</style></head><body><main><header class="chat-header"><h1>AURA CHAT</h1><button id="show-chat-history" type="button" hidden>Historial</button></header>
+</style></head><body><main><header class="chat-header"><h1>AURA CHAT</h1><button id="show-chat-history" type="button"${startInChat ? "" : " hidden"}>Historial</button></header>
 <div class="conversation">
 <section id="chat-history" class="history" aria-labelledby="history-heading" hidden><h2 id="history-heading" tabindex="-1">Conversaciones</h2><ul id="saved-chats"></ul></section>
 <div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
@@ -109,7 +111,7 @@ let sentText = '';
 let retrying = false;
 let status;
 let comparison;
-let historyEnabled = false;
+let historyEnabled = ${startInChat};
 let restoreFocus = false;
 const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
 const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
@@ -145,9 +147,11 @@ function resetChat() {
   prompt.value = '';
   resizePrompt();
 }
-function renderHistory(chats) {
+function renderHistory(chats, canManage) {
+  const actionFocus = document.activeElement?.dataset.chatAction;
+  const focusedChat = document.activeElement?.dataset.chatId;
   historyEnabled = true;
-  resetChat();
+  if (!showHistory.hidden) resetChat();
   showHistory.hidden = true;
   historyPanel.hidden = chats.length === 0;
   emptyChat.hidden = !historyPanel.hidden;
@@ -163,9 +167,30 @@ function renderHistory(chats) {
       if (!busy) vscode.postMessage({ type: 'openChat', chatId: chat.id });
     });
     row.append(button);
+    if (canManage) {
+      const actions = element('div');
+      actions.className = 'history-actions';
+      for (const [type, label] of [['renameChat', 'Renombrar'], ['deleteChat', 'Eliminar']]) {
+        const action = element('button', label);
+        action.type = 'button';
+        action.dataset.chatAction = type;
+        action.dataset.chatId = chat.id;
+        action.setAttribute('aria-label', label + ' «' + chat.title + '»');
+        action.addEventListener('click', () => vscode.postMessage({ type, chatId: chat.id }));
+        actions.append(action);
+      }
+      row.append(actions);
+    }
     return row;
   }));
-  if (restoreFocus) (historyPanel.hidden ? prompt : historyHeading).focus();
+  if (actionFocus) {
+    const sameAction = [...historyList.querySelectorAll('button[data-chat-action]')].find(
+      (button) => button.dataset.chatAction === actionFocus && button.dataset.chatId === focusedChat,
+    );
+    (sameAction ?? (historyPanel.hidden ? prompt : historyHeading)).focus();
+  } else if (restoreFocus) {
+    (historyPanel.hidden ? prompt : historyHeading).focus();
+  }
   restoreFocus = false;
 }
 function addAlert(report) {
@@ -331,10 +356,11 @@ window.addEventListener('message', (event) => {
   const data = event.data;
   if (typeof data !== 'object' || data === null) return;
   if (data.type === 'selection') render(data);
-  else if (data.type === 'chatHistory') renderHistory(data.chats);
+  else if (data.type === 'chatHistory') renderHistory(data.chats, data.canManage);
   else if (data.type === 'chatRestored') {
     resetChat();
     showActiveChat();
+    emptyChat.hidden = data.messages.length > 0;
     for (const message of data.messages) {
       if (message.role === 'user') add(message.text, 'user');
       else if (message.role === 'assistant') addResponse(message.text);

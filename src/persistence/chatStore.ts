@@ -257,6 +257,13 @@ export class ChatStore {
     return { providerId, model, ...(level === 0 || level === 1 || level === 2 ? { level } : {}) };
   }
 
+  async renameChat(chatId: string, title: MaskedText): Promise<boolean> {
+    this.db.run("UPDATE chats SET title = ? WHERE id = ?", [title, chatId]);
+    if (this.db.getRowsModified() === 0) return false;
+    await this.flush();
+    return true;
+  }
+
   async deleteChat(chatId: string): Promise<void> {
     this.db.run("DELETE FROM chats WHERE id = ?", [chatId]);
     await this.flush();

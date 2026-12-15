@@ -2,13 +2,22 @@ import { randomUUID } from "node:crypto";
 import type * as vscode from "vscode";
 import type { ProviderView } from "../providers/providersService";
 import type { Chat } from "../persistence/chatStore";
+import { parseSelectorMessage, type SavedChatAction } from "../chat/selectorMessages";
 
 import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
 export { renderHome } from "./homeHtml";
 
 const allowed = new Set(["aura.history.focus", "aura.providers.add", "aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.edit", "aura.account.delete", "aura.account.logout"]);
 
-export function registerHomeView(api: typeof vscode, deps: { listProviders(): Promise<readonly ProviderView[]>; listChats(): Chat[]; onChanged(listener: () => void): vscode.Disposable; isSignedIn?(): Promise<boolean>; guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> } }): vscode.Disposable[] {
+export function registerHomeView(api: typeof vscode, deps: {
+  listProviders(): Promise<readonly ProviderView[]>;
+  listChats(): Chat[];
+  onChanged(listener: () => void): vscode.Disposable;
+  onChatsChanged?(listener: () => void): vscode.Disposable;
+  onChatAction?(action: SavedChatAction): Promise<void>;
+  isSignedIn?(): Promise<boolean>;
+  guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> };
+}): vscode.Disposable[] {
   let guest = deps.guestState?.get("aura.home.guest") === true;
   let configuring = false;
   let configured = false;
@@ -40,8 +49,13 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
         }
       };
       refresh = () => { void update(); };
-      view.webview.onDidReceiveMessage((message: unknown) => {
+      view.webview.onDidReceiveMessage(async (message: unknown) => {
         if (typeof message !== "object" || message === null) return;
+        const chatAction = parseSelectorMessage({ type: Reflect.get(message, "chatAction"), chatId: Reflect.get(message, "chatId") });
+        if (chatAction && "chatId" in chatAction) {
+          if (lastChats.some(({ id }) => id === chatAction.chatId)) await deps.onChatAction?.(chatAction);
+          return;
+        }
         const page = Reflect.get(message, "page");
         if (page === "home" || page === "providers" || page === "account" || page === "history") { activePage = page; return; }
         const command = Reflect.get(message, "command");
@@ -70,5 +84,7 @@ export function registerHomeView(api: typeof vscode, deps: { listProviders(): Pr
       refresh();
     },
   });
-  return [registration, deps.onChanged(() => { if (configuring) configured = true; refresh?.(); })];
+  const disposables = [registration, deps.onChanged(() => { if (configuring) configured = true; refresh?.(); })];
+  if (deps.onChatsChanged) disposables.push(deps.onChatsChanged(() => refresh?.()));
+  return disposables;
 }

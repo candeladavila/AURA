@@ -53,9 +53,7 @@ it("persiste el título enmascarado sin renovar la fecha del chat", async () => 
   const chat = await history.createChat("Antes");
   await history.savePrompt(chat.id, "Primer mensaje");
   const saved = history.listChats()[0]!;
-  const renamed = await Reflect.apply(Reflect.get(history, "renameChat"), history, [
-    chat.id, `  Caso ${fakeSecret} clave-ficticia  `, ["clave-ficticia"],
-  ]);
+  const renamed = await history.renameChat(chat.id, `  Caso ${fakeSecret} clave-ficticia  `, ["clave-ficticia"]);
   expect(renamed).toBe(true);
   await deactivate();
   const reopened = await activate(context);

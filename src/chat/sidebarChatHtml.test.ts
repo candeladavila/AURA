@@ -70,7 +70,7 @@ it("amplía y reduce la altura del campo según el texto", async () => {
 
 it("envía las acciones de renombrar y eliminar sobre el chat elegido", async () => {
   await withChat(({ document, receive, posted }) => {
-    receive({ type: "chatHistory", chats: [{ id: "local", title: "Chat guardado", lastActivityAt: "2026-12-15T12:00:00Z" }] });
+    receive({ type: "chatHistory", canManage: true, chats: [{ id: "local", title: "Chat guardado", lastActivityAt: "2026-12-15T12:00:00Z" }] });
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("#chat-history button")];
     buttons.find((button) => button.textContent === "Renombrar")?.click();
     buttons.find((button) => button.textContent === "Eliminar")?.click();
