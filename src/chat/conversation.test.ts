@@ -22,8 +22,9 @@ it.each([true, false])("notifica solo tipos tras enmascarar y sigue enviando si 
   });
   const chat = await history.createChat("Prueba");
   const secret = "AKIA" + "EXAMPLE000000000";
+  let storedPrompt: string | undefined;
   const reportIncidents = vi.fn(async (_types: readonly string[], _detectedAt: string) => {
-    expect(history.getMaskedMessages(chat.id)[0]?.content).not.toContain(secret);
+    storedPrompt = history.getMaskedMessages(chat.id)[0]?.content;
     throw new Error("Fallo simulado");
   });
   agent.get(origin).intercept({ path: "/chat", method: "POST" }).reply(200, {
@@ -39,6 +40,8 @@ it.each([true, false])("notifica solo tipos tras enmascarar y sigue enviando si 
   agent.assertNoPendingInterceptors();
   if (detect) {
     expect(reportIncidents).toHaveBeenCalledExactlyOnceWith(["aws-access-key-id"], expect.stringMatching(/^\d{4}-.*Z$/));
+    expect(storedPrompt).toContain("<SECRET_");
+    expect(storedPrompt).not.toContain(secret);
   } else {
     expect(reportIncidents).not.toHaveBeenCalled();
   }
