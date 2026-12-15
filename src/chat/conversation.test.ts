@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../extension";
 import { maskSecrets } from "../masking/mask-secrets";
 import * as conversation from "./conversation";
@@ -12,6 +12,37 @@ const origin = "https://proveedor.invalid";
 const originalDispatcher = getGlobalDispatcher();
 let directory: string;
 let agent: MockAgent;
+
+it.each([true, false])("notifica solo tipos tras enmascarar y sigue enviando si falla la incidencia (detecciones: %s)", async (detect) => {
+  const cache = new Map<string, string>();
+  const history = await activate({
+    globalStorageUri: { fsPath: directory },
+    secrets: { get: async (key) => cache.get(key), store: async (key, value) => { cache.set(key, value); },
+      delete: async (key) => { cache.delete(key); } },
+  });
+  const chat = await history.createChat("Prueba");
+  const secret = "AKIA" + "EXAMPLE000000000";
+  const reportIncidents = vi.fn(async (_types: readonly string[], _detectedAt: string) => {
+    expect(history.getMaskedMessages(chat.id)[0]?.content).not.toContain(secret);
+    throw new Error("Fallo simulado");
+  });
+  agent.get(origin).intercept({ path: "/chat", method: "POST" }).reply(200, {
+    choices: [{ message: { content: "Recibido" } }],
+  });
+  const options = {
+    history, chatId: chat.id, text: detect ? `AWS=${secret}\nAWS=${secret}` : "Hola", model: "simulado",
+    provider: { id: "simulado", chatCompletionsUrl: `${origin}/chat` },
+    readChatApiKeys: async () => new Map([["simulado", "clave-ficticia"]]),
+    reportIncidents,
+  };
+  await expect(conversation.sendConversation(options)).resolves.toMatchObject({ ok: true, reply: "Recibido" });
+  agent.assertNoPendingInterceptors();
+  if (detect) {
+    expect(reportIncidents).toHaveBeenCalledExactlyOnceWith(["aws-access-key-id"], expect.stringMatching(/^\d{4}-.*Z$/));
+  } else {
+    expect(reportIncidents).not.toHaveBeenCalled();
+  }
+});
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "aura-conversacion-"));
