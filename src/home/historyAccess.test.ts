@@ -39,5 +39,12 @@ it("muestra cinco chats en Inicio y abre el Historial de conversaciones con Most
     expect(home.hasAttribute("hidden")).toBe(true);
     expect(history.hasAttribute("hidden")).toBe(false);
     expect(history.querySelectorAll(".chat-open")).toHaveLength(6);
+    const row = history.querySelector(".chat-open")!;
+    row.dispatchEvent(new page.KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true }));
+    expect(page.document.querySelector('[role="menu"]')?.hasAttribute("hidden")).toBe(false);
+    expect(page.document.activeElement?.textContent).toBe("Renombrar");
+    page.document.activeElement?.dispatchEvent(new page.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(page.document.querySelector('[role="menu"]')?.hasAttribute("hidden")).toBe(true);
+    expect(page.document.activeElement).toBe(row);
   } finally { await page.happyDOM.close(); }
 });

@@ -1,4 +1,5 @@
 import { apiBillingNotices } from "../providers/apiBillingNotices";
+import { chatMenuHtml, chatMenuScript, chatMenuStyles } from "./chatContextMenu";
 import { renderMarkdown } from "./renderMarkdown";
 import type { ProviderUsageNotice } from "./providerUsage";
 
@@ -25,7 +26,8 @@ export function conversationHtml(nonce: string, startInChat = false): string {
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
 main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice,.routing{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
 .conversation{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:auto}
-#messages:empty{display:none}.empty-chat{margin:auto;padding:24px 12px;text-align:center;color:var(--vscode-descriptionForeground);line-height:1.5}.empty-chat[hidden]{display:none}.empty-chat svg{width:40px;height:40px;color:var(--vscode-textLink-foreground)}.empty-chat h2{color:var(--vscode-foreground);font-size:1.25em;margin:12px 0 8px}.empty-chat p{max-width:28em;margin:0 auto}
+#messages:empty{display:none}.empty-chat{margin:auto;padding:24px 12px;text-align:center;color:var(--vscode-descriptionForeground);line-height:1.5}.empty-chat[hidden]{display:none}.empty-chat svg{display:block;width:clamp(44px,14vw,64px);height:auto;margin-inline:auto;color:var(--vscode-textLink-foreground)}.empty-chat h2{color:var(--vscode-foreground);font-size:1.25em;margin:12px 0 8px}.empty-chat p{max-width:28em;margin:0 auto}
+.conversation:has(.history:not([hidden])) .empty-chat :is(h2,p){display:none}
 .user{margin:16px 0 20px auto;padding:12px;border-radius:8px;max-width:90%;width:fit-content;text-align:left;background:var(--vscode-textBlockQuote-background,var(--vscode-list-hoverBackground));border:1px solid var(--vscode-panel-border,var(--vscode-contrastBorder,transparent));overflow-wrap:anywhere}
 .assistant{line-height:1.5}.error{border-inline-start:3px solid var(--vscode-errorForeground);padding:10px 12px;background:var(--vscode-inputValidation-errorBackground,transparent)}#retry{align-self:flex-start;border:1px solid var(--vscode-button-border,transparent);background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
 .assistant{min-width:0;white-space:normal}p.assistant,.assistant p{white-space:pre-wrap}.assistant pre{max-width:100%;overflow-x:auto;white-space:pre;background:var(--vscode-textCodeBlock-background);padding:8px;box-sizing:border-box}.assistant code{font-family:var(--vscode-editor-font-family)}.assistant a{color:var(--vscode-textLink-foreground)}.assistant a:focus-visible,.assistant pre:focus-visible{outline:1px solid var(--vscode-focusBorder)}
@@ -36,13 +38,13 @@ main{height:calc(100vh - 32px);min-height:0}
 .chat-header h1{margin:0}
 .history{padding-block-end:8px}
 .history h2{font-size:1em;margin:0 0 8px}
-.history ul{margin:0;padding:0;list-style:none}
-.history button,.chat-header button{background:transparent;color:var(--vscode-foreground);border-radius:8px}
-.history button{width:100%;text-align:start;padding:8px;overflow-wrap:anywhere}
-.history-actions{display:flex;flex-wrap:wrap;gap:4px;padding-inline:8px}
-.history-actions button{width:auto;color:var(--vscode-descriptionForeground);font-size:.9em;padding:4px 6px}
-.history time{display:block;margin-top:3px;color:var(--vscode-descriptionForeground);font-size:.9em}
-.history button:hover,.chat-header button:hover{background:var(--vscode-list-hoverBackground)}
+.history ul{max-height:34vh;overflow-y:auto;margin:0;padding:2px;list-style:none}
+.history button,.chat-header button{background:transparent;color:var(--vscode-foreground)}
+.history button{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;text-align:start;padding:8px 10px;overflow-wrap:anywhere}
+.history button span{min-width:0;flex:1 1 8em}
+.history time{color:var(--vscode-descriptionForeground);font-size:.85em}
+.chat-header button:hover{background:var(--vscode-list-hoverBackground)}
+${chatMenuStyles}
 .composer{min-width:0;padding:12px;border-radius:20px;background:var(--vscode-input-background);color:var(--vscode-input-foreground)}
 .composer:has(textarea:focus-visible){outline:1px solid var(--vscode-focusBorder);outline-offset:2px}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -67,7 +69,7 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
 .comparison{white-space:normal;border-left:2px solid var(--vscode-descriptionForeground);padding:4px 8px;margin:0 0 1em}.comparison summary{cursor:pointer}.comparison figure{margin:8px 0}.comparison figcaption{font-weight:600}.comparison pre{font-family:var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.comparison p{color:var(--vscode-descriptionForeground)}
 @media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
-</style></head><body><main><header class="chat-header"><h1>AURA CHAT</h1><button id="show-chat-history" type="button"${startInChat ? "" : " hidden"}>Historial</button></header>
+</style></head><body><main><header class="chat-header"><h1>Chat de AURA</h1><button id="show-chat-history" type="button"${startInChat ? "" : " hidden"}>Historial</button></header>
 <div class="conversation">
 <section id="chat-history" class="history" aria-labelledby="history-heading" hidden><h2 id="history-heading" tabindex="-1">Conversaciones</h2><ul id="saved-chats"></ul></section>
 <div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
@@ -79,8 +81,11 @@ button{font:inherit;background:var(--vscode-button-background);color:var(--vscod
 <button id="send" type="submit" aria-label="Enviar" title="Enviar" disabled><span aria-hidden="true">↑</span></button></div>
 <div id="api-billing" role="status" aria-atomic="true"></div>
 <div id="provider-notice" class="composer-row" hidden><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
+${chatMenuHtml}
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
+${chatMenuScript}
+const closeChatMenu = bindChatMenu((type, chatId) => vscode.postMessage({ type, chatId }));
 const renderMarkdown = ${renderMarkdown.toString()};
 const usageText = new Map(${JSON.stringify(Object.entries(usageMessages))});
 const byId = (id) => document.getElementById(id);
@@ -132,6 +137,7 @@ function scrollToLatest() {
   conversation.scrollTop = conversation.scrollHeight;
 }
 function showActiveChat() {
+  closeChatMenu();
   emptyChat.hidden = true;
   historyPanel.hidden = true;
   showHistory.hidden = !historyEnabled;
@@ -148,46 +154,39 @@ function resetChat() {
   resizePrompt();
 }
 function renderHistory(chats, canManage) {
-  const actionFocus = document.activeElement?.dataset.chatAction;
   const focusedChat = document.activeElement?.dataset.chatId;
+  closeChatMenu();
   historyEnabled = true;
   if (!showHistory.hidden) resetChat();
   showHistory.hidden = true;
   historyPanel.hidden = chats.length === 0;
-  emptyChat.hidden = !historyPanel.hidden;
+  emptyChat.hidden = false;
   const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'short', timeStyle: 'short' });
   historyList.replaceChildren(...chats.map((chat) => {
     const row = element('li');
-    const button = element('button', chat.title);
+    const button = element('button');
     button.type = 'button';
+    button.className = 'saved-chat-row';
+    button.dataset.chatId = chat.id;
+    if (canManage) {
+      button.dataset.chatMenu = '';
+      button.setAttribute('aria-haspopup', 'menu');
+      button.setAttribute('aria-expanded', 'false');
+    }
     const date = element('time', dateFormat.format(new Date(chat.lastActivityAt)));
     date.dateTime = chat.lastActivityAt;
-    button.append(date);
+    button.append(element('span', chat.title), date);
     button.addEventListener('click', () => {
       if (!busy) vscode.postMessage({ type: 'openChat', chatId: chat.id });
     });
     row.append(button);
-    if (canManage) {
-      const actions = element('div');
-      actions.className = 'history-actions';
-      for (const [type, label] of [['renameChat', 'Renombrar'], ['deleteChat', 'Eliminar']]) {
-        const action = element('button', label);
-        action.type = 'button';
-        action.dataset.chatAction = type;
-        action.dataset.chatId = chat.id;
-        action.setAttribute('aria-label', label + ' «' + chat.title + '»');
-        action.addEventListener('click', () => vscode.postMessage({ type, chatId: chat.id }));
-        actions.append(action);
-      }
-      row.append(actions);
-    }
     return row;
   }));
-  if (actionFocus) {
-    const sameAction = [...historyList.querySelectorAll('button[data-chat-action]')].find(
-      (button) => button.dataset.chatAction === actionFocus && button.dataset.chatId === focusedChat,
+  if (focusedChat) {
+    const sameChat = [...historyList.querySelectorAll('button')].find(
+      (button) => button.dataset.chatId === focusedChat,
     );
-    (sameAction ?? (historyPanel.hidden ? prompt : historyHeading)).focus();
+    (sameChat ?? (historyPanel.hidden ? prompt : historyHeading)).focus();
   } else if (restoreFocus) {
     (historyPanel.hidden ? prompt : historyHeading).focus();
   }
