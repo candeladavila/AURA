@@ -55,6 +55,51 @@ it("permite el uso sin sesión sin enviar ni encolar", async () => {
   expect(store.incidentQueue.list()).toEqual([]);
 });
 
+it("encola una incidencia si el backend se queda sin responder y permite reintentar", async () => {
+  vi.useFakeTimers();
+  try {
+    const { currentSession, transport } = setup();
+    transport.mockImplementationOnce(() => new Promise(() => {}));
+    const reporter = createIncidentReporter(store.incidentQueue, currentSession);
+
+    const reporting = reporter.report(["github-token"], detectedAt);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(transport.mock.calls[0]?.[0].signal?.aborted).toBe(true);
+    await reporting;
+    expect(store.incidentQueue.list()).toHaveLength(1);
+
+    await reporter.retry();
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(store.incidentQueue.list()).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("limita la espera al cerrar y deja de usar la cola aunque la sesión se resuelva después", async () => {
+  vi.useFakeTimers();
+  try {
+    const { currentSession } = setup();
+    let resumeSession = () => {};
+    const paused = new Promise<void>((resolve) => { resumeSession = resolve; });
+    const queue = { list: vi.fn(() => []), replace: vi.fn(async () => {}) };
+    const reporter = createIncidentReporter(queue, async () => {
+      await paused;
+      return currentSession();
+    });
+
+    const retry = reporter.retry();
+    const shutdown = reporter.shutdown();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await shutdown;
+    resumeSession();
+    await retry;
+    expect(queue.list).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("recupera la cola de SQLite en orden y quita las entradas con respuesta 201 o 400", async () => {
   const { currentSession, transport } = setup();
   transport.mockRejectedValueOnce(new Error("detalle interno"));
