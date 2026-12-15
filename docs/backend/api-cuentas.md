@@ -360,13 +360,13 @@ Contrato de la cola que implementa HU04-T01, acordado con su responsable. Guarda
 
 | Regla | Valor |
 | :--- | :--- |
-| Qué guarda | Por cada incidencia, el `credentialType` y el `detectedAt` que se iban a enviar. Nunca el valor del secreto, el marcador ni el prompt (RNF-01). |
+| Qué guarda | Por cada incidencia, el `credentialType` y el `detectedAt` que se iban a enviar, y el SHA-256 del token de la sesión. Nunca el valor del secreto, el marcador, el prompt ni el token (RNF-01, RNF-02). |
 | Dónde | En el SQLite de la extensión, a través del módulo de persistencia ([ADR-003](../adr/003-base-de-datos-local.md)). |
 | Cuándo se encola | Solo si hay sesión y el backend no responde: error de red, tiempo de espera agotado o respuesta `5xx`. |
 | Cuándo no se encola | Sin sesión, con `400` (los datos no van a ser válidos después) o con `401` (la sesión ya no vale). |
 | Cuándo se vacía | En el siguiente intento de enviar una incidencia con conexión, y al arrancar la extensión con sesión. Se envían en el orden en que se detectaron, con el mismo `detectedAt`. Cada una sale de la cola al recibir `201` o `400`. Con otro fallo de conexión, la cola se conserva para la siguiente vez. |
-| A qué sesión pertenece | A la sesión abierta cuando se detectó. Si esa sesión se cierra, caduca o cambia por otra antes de vaciarse, o si llega un `401`, la cola se borra sin enviar: así nunca se atribuye una incidencia a otra cuenta. |
-| Baja de la cuenta | El borrado local de HU06-T05 también vacía la cola. |
+| A qué sesión pertenece | A la sesión abierta cuando se detectó. Cada incidencia de la cola guarda el SHA-256 del token de esa sesión, nunca el token. Antes de enviar, la extensión lo compara con el SHA-256 del token actual. Si no coinciden (la sesión se cerró, caducó o cambió por otra) o si llega un `401`, la cola se borra sin enviar: así nunca se atribuye una incidencia a otra cuenta. |
+| Baja de la cuenta | La cola se vacía con los demás datos locales. El borrado de HU06-T05 (`deleteLocalAccountData`, en [`localAccountData.ts`](../../src/account/localAccountData.ts)) ya está integrado y no conoce la cola, así que HU04-T01 la añade a ese borrado al crearla (RNF-06). |
 
 - Las incidencias de la cola se envían con `POST /incidents`, igual que las demás. El backend no las distingue.
 - `detectedAt` es la fecha de la detección, no la del envío, así que una incidencia de la cola llega con una fecha pasada, y eso es válido.
