@@ -8,14 +8,15 @@ const TIMEOUT_MS = 15_000;
  * desde la versión mínima de la extensión (1.95). `ca` solo se usa en las pruebas.
  */
 export function httpsTransport(options: { ca?: string } = {}): Transport {
-  return ({ method, url, headers, body }) =>
+  return ({ method, url, headers, body, signal }) =>
     new Promise<HttpResponse>((resolve, reject) => {
       const req = request(
         url,
-        { method, headers, timeout: TIMEOUT_MS, ...(options.ca ? { ca: options.ca } : {}) },
+        { method, headers, signal, timeout: TIMEOUT_MS, ...(options.ca ? { ca: options.ca } : {}) },
         (response) => {
           let text = "";
           response.setEncoding("utf8");
+          response.on("error", reject);
           response.on("data", (chunk: string) => (text += chunk));
           response.on("end", () => {
             try {

@@ -7,15 +7,15 @@ const TIMEOUT_MS = 15_000;
  * certificados del sistema, así que confía en el certificado local de mkcert tras `mkcert -install`.
  */
 export function fetchTransport(): Transport {
-  return async ({ method, url, headers, body }): Promise<HttpResponse> => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  return async ({ method, url, headers, body, signal }): Promise<HttpResponse> => {
+    const controller = signal === undefined ? new AbortController() : undefined;
+    const timeout = controller && setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const response = await fetch(url, {
         method,
         headers,
         redirect: "error",
-        signal: controller.signal,
+        signal: signal ?? controller?.signal ?? null,
         ...(body === undefined ? {} : { body }),
       });
       const text = await response.text();
