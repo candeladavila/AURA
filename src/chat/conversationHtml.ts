@@ -291,7 +291,16 @@ showHistory.addEventListener('click', () => {
   restoreFocus = true;
   vscode.postMessage({ type: 'showChatHistory' });
 });
-prompt.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } });
+prompt.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (event.ctrlKey || event.metaKey) {
+    prompt.setRangeText('\\n', prompt.selectionStart, prompt.selectionEnd, 'end');
+    resizePrompt();
+  } else if (!event.repeat) {
+    submit();
+  }
+});
 provider.addEventListener('change', () => {
   const pair = pairs.find((item) => item.providerId === provider.value && item.available);
   if (!pair) return;
