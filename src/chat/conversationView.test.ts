@@ -126,6 +126,38 @@ it("lista los chats guardados en el lateral y restaura uno sin crear otro", asyn
   expect(postedTypes(postMessage).filter((type) => type === "chatHistory")).toHaveLength(2);
 });
 
+it("actualiza el historial al renombrar y vuelve a la lista si se elimina el chat abierto", async () => {
+  const history = await activateWithSecrets();
+  const chat = await history.createChat("Antes");
+  await history.savePrompt(chat.id, "Mensaje guardado");
+  const { webview, postMessage, receive } = fakeWebview();
+  const deps = conversationDeps([simulado]);
+  let confirmed = false;
+  const manageChat = async (action: { type: "renameChat" | "deleteChat"; chatId: string }) => {
+    if (action.type === "renameChat") {
+      await Reflect.apply(Reflect.get(history, "renameChat"), history, [action.chatId, "Después"]);
+      return true;
+    }
+    if (!confirmed) return false;
+    await history.deleteChat(action.chatId);
+    return true;
+  };
+  const options = { ...deps, history, sidebarHistory: history, manageChat, webview };
+  await view.openConversation(options);
+  await receive({ type: "ready" });
+  await receive({ type: "renameChat", chatId: chat.id });
+  expect(postMessage).toHaveBeenCalledWith({ type: "chatHistory", chats: [
+    { id: chat.id, title: "Después", lastActivityAt: expect.any(String) },
+  ] });
+  await receive({ type: "openChat", chatId: chat.id });
+  await receive({ type: "deleteChat", chatId: chat.id });
+  expect(history.listChats()).toHaveLength(1);
+  confirmed = true;
+  await receive({ type: "deleteChat", chatId: chat.id });
+  expect(history.getMaskedMessages(chat.id)).toEqual([]);
+  expect(postMessage).toHaveBeenCalledWith({ type: "chatHistory", chats: [] });
+});
+
 it.each(["manual", "auto"] as const)("la vista lateral avisa sobre el destino real en modo %s", async (mode) => {
   const history = await activateWithSecrets();
   const { webview, postMessage, receive } = fakeWebview();
