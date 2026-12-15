@@ -160,6 +160,8 @@ Registra los secretos interceptados (RF-14) y cada petición procesada con fecha
 
 Las incidencias de secreto (RF-14) se guardan en el backend de cuentas, con el usuario de la sesión, el tipo de credencial y la fecha y hora, nunca con el valor ([ADR-015](adr/015-incidencias-en-el-backend.md), [contrato](backend/api-cuentas.md#incidencias-de-secretos-hu04)). El historial de peticiones es local. HU04-T01 transmite desde la extensión solo el tipo y el instante de detección. La cola de SQLite conserva las incidencias pendientes y la huella SHA-256 de su sesión hasta que se puedan enviar o se borren con la baja.
 
+Cada envío de una incidencia tiene un plazo de dos segundos. Si se agota, se trata como un fallo de conexión y la incidencia queda pendiente de reintento. Al desactivar la extensión, la espera por el gestor de incidencias se limita a tres segundos antes de cerrar el historial.
+
 #### Modelo y contrato del historial de peticiones (HU11-T01)
 
 [Contrato TypeScript](../src/persistence/requestHistory.ts) · [Prueba de contrato](../src/persistence/requestHistory.contract.test.ts).

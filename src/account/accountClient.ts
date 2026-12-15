@@ -1,4 +1,4 @@
-import type { SecretIncident } from "./secretIncidents";
+import type { SecretIncident } from "../persistence/incidentQueue";
 
 /** Respuesta del backend de cuentas ya leída. */
 export interface HttpResponse {
@@ -12,7 +12,10 @@ export type Transport = (request: {
   url: URL;
   headers: Record<string, string>;
   body?: string;
+  signal?: AbortSignal;
 }) => Promise<HttpResponse>;
+
+const INCIDENT_TIMEOUT_MS = 2_000;
 
 export interface NewAccount {
   firstName: string;
@@ -126,7 +129,8 @@ export class AccountClient {
 
   /** El cuerpo solo contiene los metadatos de RF-14; el usuario lo determina el token. */
   async recordIncident(token: string, { credentialType, detectedAt }: SecretIncident): Promise<void> {
-    const { status } = await this.request("POST", "/incidents", { authorization: `Bearer ${token}` }, { credentialType, detectedAt });
+    const { status } = await this.request("POST", "/incidents", { authorization: `Bearer ${token}` },
+      { credentialType, detectedAt }, INCIDENT_TIMEOUT_MS);
     if (status !== 201) throw new AccountApiError(status, INVALID_RESPONSE);
   }
 
@@ -145,6 +149,7 @@ export class AccountClient {
     path: string,
     headers: Record<string, string>,
     body?: unknown,
+    timeoutMs?: number,
   ): Promise<HttpResponse> {
     const request = {
       method,
@@ -154,7 +159,23 @@ export class AccountClient {
     };
     let response: HttpResponse;
     try {
-      response = await this.transport(request);
+      if (timeoutMs === undefined) {
+        response = await this.transport(request);
+      } else {
+        const controller = new AbortController();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(new Error("timeout"));
+          }, timeoutMs);
+        });
+        try {
+          response = await Promise.race([this.transport({ ...request, signal: controller.signal }), deadline]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     } catch {
       // Nunca se propaga el error original: podría incluir cabeceras con el token.
       throw new AccountApiError(0, CONNECTION_FAILED_MESSAGE);

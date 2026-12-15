@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import initSqlJs, { type Database } from "sql.js";
-import type { QueuedIncident } from "../account/secretIncidents";
+import { readQueuedIncidents, type IncidentQueue } from "./incidentQueue";
 import {
   isRequestDetectionType, isValidDetectionCount, type RequestDetectionCount,
   type RequestHistoryEntry, type RequestHistoryFilter, type RequestHistoryStore,
@@ -106,12 +106,12 @@ function applyPragmas(db: Database): void {
 export class ChatStore {
   private pendingFlush: Promise<void> = Promise.resolve();
 
-  readonly incidentQueue = {
-    list: (): readonly QueuedIncident[] => {
+  readonly incidentQueue: IncidentQueue = {
+    list: () => {
       const row = this.query<[string]>("SELECT payload FROM pending_incidents WHERE id = 1")[0];
-      return row ? JSON.parse(row[0]) as QueuedIncident[] : [];
+      return row ? readQueuedIncidents(row[0]) : [];
     },
-    replace: async (entries: readonly QueuedIncident[]): Promise<void> => {
+    replace: async (entries) => {
       if (entries.length === 0) this.db.run("DELETE FROM pending_incidents");
       else {
         const payload = JSON.stringify(entries.map(({ credentialType, detectedAt, sessionHash }) =>

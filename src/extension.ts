@@ -47,8 +47,14 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     // El módulo `vscode` solo existe para `require` dentro de VS Code: un `import()` dinámico falla
     // al activar la extensión, y un import normal arriba rompería las pruebas que importan este archivo.
     const vscode: typeof import("vscode") = require("vscode");
+    let account: ReturnType<typeof connectAccount> | undefined;
+    context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("aura.accounts.url") || event.affectsConfiguration("http.fetchAdditionalSupport")) {
+        account = undefined;
+      }
+    }));
     const incidents = createIncidentReporter(chatStore.incidentQueue, async () => {
-      const { client, session } = connectAccount(vscode, context.secrets);
+      const { client, session } = account ??= connectAccount(vscode, context.secrets);
       const token = await session.currentToken();
       return token ? { token, send: (incident) => client.recordIncident(token, incident) } : undefined;
     });
@@ -245,11 +251,12 @@ export async function openConversationPanel<W>(
 }
 
 export async function deactivate(): Promise<void> {
-  await incidentReporter?.drain();
+  const incidents = incidentReporter;
   incidentReporter = undefined;
   clearInterval(cleanupTimer);
   cleanupTimer = undefined;
   const history = chatHistory;
   chatHistory = undefined;
+  await incidents?.shutdown();
   await history?.close();
 }
