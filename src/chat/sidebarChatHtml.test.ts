@@ -91,3 +91,27 @@ it("mantiene el logo visible y ofrece renombrar y eliminar solo en el menú cont
     expect(posted).toContainEqual({ type: "deleteChat", chatId: "local" });
   });
 });
+
+it("muestra cinco chats y permite desplegar el resto cuando los hay", async () => {
+  await withChat(({ document, receive }) => {
+    const chats = Array.from({ length: 7 }, (_, index) => ({
+      id: String(index),
+      title: "Conversación " + (index + 1),
+      lastActivityAt: new Date(2026, 11, 15 - index).toISOString(),
+    }));
+    receive({ type: "chatHistory", chats });
+    const visibleChats = () => [...document.querySelectorAll("#saved-chats li:not([hidden])")];
+    expect(visibleChats()).toHaveLength(5);
+    expect(visibleChats().at(-1)?.textContent).toContain("Conversación 5");
+    const more = document.querySelector<HTMLButtonElement>("#toggle-chat-history")!;
+    expect(more.textContent).toBe("Ver más");
+    expect(more.hidden).toBe(false);
+    more.click();
+    expect(visibleChats()).toHaveLength(7);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    more.click();
+    expect(visibleChats()).toHaveLength(5);
+    receive({ type: "chatHistory", chats: chats.slice(0, 5) });
+    expect(more.hidden).toBe(true);
+  });
+});
