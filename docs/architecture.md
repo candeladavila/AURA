@@ -158,7 +158,9 @@ La prueba de contrato verifica la petición y la respuesta de los cinco destinos
 
 Registra los secretos interceptados (RF-14) y cada petición procesada con fecha, modelo, tokens y resumen de detecciones, con filtros (RF-15).
 
-Las incidencias de secreto (RF-14) se guardan en el backend de cuentas, con el usuario de la sesión, el tipo de credencial y la fecha y hora, nunca con el valor ([ADR-015](adr/015-incidencias-en-el-backend.md), [contrato](backend/api-cuentas.md#incidencias-de-secretos-hu04)). El historial de peticiones es local.
+Las incidencias de secreto (RF-14) se guardan en el backend de cuentas, con el usuario de la sesión, el tipo de credencial y la fecha y hora, nunca con el valor ([ADR-015](adr/015-incidencias-en-el-backend.md), [contrato](backend/api-cuentas.md#incidencias-de-secretos-hu04)). El historial de peticiones es local. HU04-T01 transmite desde la extensión solo el tipo y el instante de detección. La cola de SQLite conserva las incidencias pendientes y la huella SHA-256 de su sesión hasta que se puedan enviar o se borren con la baja.
+
+Cada envío de una incidencia tiene un plazo de dos segundos. Si se agota, se trata como un fallo de conexión y la incidencia queda pendiente de reintento. Al desactivar la extensión, la espera por el gestor de incidencias se limita a tres segundos antes de cerrar el historial.
 
 #### Modelo y contrato del historial de peticiones (HU11-T01)
 
@@ -183,7 +185,7 @@ Al borrar un chat, sus entradas del historial se eliminan en cascada mediante la
 
 HU11-T02 guarda estas entradas en la tabla local `request_history`, ligada al chat con borrado en cascada. `ChatHistory.listRequests(filter?)` expone la lectura para la vista. Los perfiles de SQLite anteriores incorporan la tabla al abrirse.
 
-El flujo de envío conserva `onPrepared` tras el enmascarado y antes del envío, donde HU04-T01 puede tomar los tipos detectados. `onAttempt` recibe la fecha del intento y los recuentos de tokens comunicados por el proveedor. HU11-T02 combina esos datos con la pareja final y agrupa las detecciones en tipos y cantidades. Un intento que llega al transporte y falla también se registra, con los recuentos ausentes como `null`. El transporte conserva su resultado si falla el registro.
+El flujo de envío conserva `onPrepared` tras el enmascarado y antes del envío. En ese mismo punto, HU04-T01 notifica en segundo plano los tipos distintos del prompt recién preparado, sin volver a crear incidencias al reintentar ese prompt. `onAttempt` recibe la fecha del intento y los recuentos de tokens comunicados por el proveedor. HU11-T02 combina esos datos con la pareja final y agrupa las detecciones en tipos y cantidades. Un intento que llega al transporte y falla también se registra, con los recuentos ausentes como `null`. El transporte conserva su resultado si falla el registro.
 
 Para HU09-T12, `sendPrompt` interpreta el estado HTTP, las cabeceras y los códigos documentados. Su callback `onUsage` entrega una categoría de aviso. La conversación la asocia a la pareja que realmente se usó, en manual o Auto, y la muestra en el chat. La lectura de los metadatos es opcional, con un plazo acotado, y conserva la respuesta o el error habitual. [Señales por proveedor y criterios de aviso](investigacion/hu09-t12-saldo-y-limites.md).
 

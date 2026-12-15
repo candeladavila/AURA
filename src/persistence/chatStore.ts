@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import initSqlJs, { type Database } from "sql.js";
+import { readQueuedIncidents, type IncidentQueue } from "./incidentQueue";
 import {
   isRequestDetectionType, isValidDetectionCount, type RequestDetectionCount,
   type RequestHistoryEntry, type RequestHistoryFilter, type RequestHistoryStore,
@@ -79,6 +80,10 @@ const SCHEMA = `
     detections TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS request_history_by_chat ON request_history(chat_id);
+  CREATE TABLE IF NOT EXISTS pending_incidents (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    payload TEXT NOT NULL
+  );
 `;
 
 function toChat([id, title, createdAt, lastActivityAt]: ChatRow): Chat {
@@ -100,6 +105,22 @@ function applyPragmas(db: Database): void {
  */
 export class ChatStore {
   private pendingFlush: Promise<void> = Promise.resolve();
+
+  readonly incidentQueue: IncidentQueue = {
+    list: () => {
+      const row = this.query<[string]>("SELECT payload FROM pending_incidents WHERE id = 1")[0];
+      return row ? readQueuedIncidents(row[0]) : [];
+    },
+    replace: async (entries) => {
+      if (entries.length === 0) this.db.run("DELETE FROM pending_incidents");
+      else {
+        const payload = JSON.stringify(entries.map(({ credentialType, detectedAt, sessionHash }) =>
+          ({ credentialType, detectedAt, sessionHash })));
+        this.db.run("INSERT OR REPLACE INTO pending_incidents (id, payload) VALUES (1, ?)", [payload]);
+      }
+      await this.flush();
+    },
+  };
 
   readonly requestHistory: RequestHistoryStore = {
     save: async (entry) => {

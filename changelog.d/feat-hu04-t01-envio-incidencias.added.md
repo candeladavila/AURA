@@ -1,0 +1,1 @@
+- HU04-T01 (#134). AURA registra una incidencia por tipo de secreto detectado tras el enmascarado. Si el servidor de cuentas no responde, reintenta desde SQLite con la misma sesión, sin bloquear el chat (RF-14, RNF-01).
