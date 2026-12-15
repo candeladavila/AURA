@@ -111,6 +111,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           vscode.window,
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
+            ...(chatViewId === "aura.chatRight" ? { sidebarHistory: history } : {}),
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
             openProviders: () => vscode.commands.executeCommand("aura.home.focus"),
             webview,

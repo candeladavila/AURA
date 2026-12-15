@@ -24,27 +24,59 @@ export function conversationHtml(nonce: string): string {
 <style nonce="${nonce}">
 body{font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background);margin:0;padding:16px}
 main{display:flex;flex-direction:column;min-height:calc(100vh - 32px);gap:16px}h1{font-size:1.1em}#messages{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.user{text-align:right}.status,.optimization-notice,.routing{color:var(--vscode-descriptionForeground)}.optimization-notice{font-style:italic}.error{color:var(--vscode-errorForeground)}
-.conversation{display:flex;flex:1;min-width:0;flex-direction:column}#messages:empty{display:none}.empty-chat{margin:auto;padding:32px 12px;text-align:center;color:var(--vscode-descriptionForeground);line-height:1.5}.empty-chat[hidden]{display:none}.empty-chat svg{width:48px;height:48px;color:var(--vscode-textLink-foreground)}.empty-chat h2{color:var(--vscode-foreground);font-size:1.25em;margin:16px 0 8px}.empty-chat p{max-width:28em;margin:0 auto}.user{margin:16px 0 20px auto;padding:12px;border-radius:8px;max-width:90%;width:fit-content;text-align:left;background:var(--vscode-editor-inactiveSelectionBackground,var(--vscode-list-hoverBackground));border:1px solid var(--vscode-contrastBorder,transparent);overflow-wrap:anywhere}.assistant{line-height:1.5}.composer{border:1px solid var(--vscode-input-border,var(--vscode-panel-border));border-radius:8px;background:var(--vscode-input-background);padding:12px;min-width:0}.composer label[for=prompt]{display:block;margin-bottom:8px}.composer textarea{background:transparent;border:0;padding:4px 0;min-height:64px}.composer-row button{border-radius:4px}.error{border-inline-start:3px solid var(--vscode-errorForeground);padding:10px 12px;background:var(--vscode-inputValidation-errorBackground,transparent)}#retry{align-self:flex-start;border:1px solid var(--vscode-button-border,transparent);background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
+.conversation{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:auto}
+#messages:empty{display:none}.empty-chat{margin:auto;padding:24px 12px;text-align:center;color:var(--vscode-descriptionForeground);line-height:1.5}.empty-chat[hidden]{display:none}.empty-chat svg{width:40px;height:40px;color:var(--vscode-textLink-foreground)}.empty-chat h2{color:var(--vscode-foreground);font-size:1.25em;margin:12px 0 8px}.empty-chat p{max-width:28em;margin:0 auto}
+.user{margin:16px 0 20px auto;padding:12px;border-radius:8px;max-width:90%;width:fit-content;text-align:left;background:var(--vscode-textBlockQuote-background,var(--vscode-list-hoverBackground));border:1px solid var(--vscode-panel-border,var(--vscode-contrastBorder,transparent));overflow-wrap:anywhere}
+.assistant{line-height:1.5}.error{border-inline-start:3px solid var(--vscode-errorForeground);padding:10px 12px;background:var(--vscode-inputValidation-errorBackground,transparent)}#retry{align-self:flex-start;border:1px solid var(--vscode-button-border,transparent);background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
 .assistant{min-width:0;white-space:normal}p.assistant,.assistant p{white-space:pre-wrap}.assistant pre{max-width:100%;overflow-x:auto;white-space:pre;background:var(--vscode-textCodeBlock-background);padding:8px;box-sizing:border-box}.assistant code{font-family:var(--vscode-editor-font-family)}.assistant a{color:var(--vscode-textLink-foreground)}.assistant a:focus-visible,.assistant pre:focus-visible{outline:1px solid var(--vscode-focusBorder)}
-.user::before,.assistant::before{display:block;margin-bottom:6px;color:var(--vscode-descriptionForeground);font-size:.85em;font-weight:600;white-space:normal}.user::before{content:'Tú'}.assistant::before{content:'AURA'}.assistant{margin:20px 0 24px}.user{background:var(--vscode-textBlockQuote-background,var(--vscode-list-hoverBackground));border-color:var(--vscode-panel-border,var(--vscode-contrastBorder,transparent))}
+.user::before,.assistant::before{display:block;margin-bottom:6px;color:var(--vscode-descriptionForeground);font-size:.85em;font-weight:600;white-space:normal}.user::before{content:'Tú'}.assistant::before{content:'AURA'}.assistant{margin:20px 0 24px}
 .assistant blockquote{margin:12px 0;padding:0 12px;border-left:3px solid var(--vscode-textBlockQuote-border);background:var(--vscode-textBlockQuote-background)}.assistant hr{border:0;border-top:1px solid var(--vscode-panel-border, var(--vscode-contrastBorder));margin:16px 0}.assistant h1,.assistant h2,.assistant h3,.assistant h4,.assistant h5,.assistant h6{line-height:1.3;margin:16px 0 8px}
-textarea{box-sizing:border-box;width:100%;min-height:80px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, transparent);font:inherit;padding:8px;resize:vertical}
-select{font:inherit;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground);border:1px solid var(--vscode-dropdown-border, transparent);padding:4px;max-width:100%}option:disabled{color:var(--vscode-disabledForeground)}
-.composer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:8px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hint,#notice{color:var(--vscode-descriptionForeground)}#notice:empty{display:none}
-.composer-row{gap:8px}.composer-row label[for=provider],.composer-row label[for=model]{font-size:.9em;color:var(--vscode-descriptionForeground)}.composer-row select{min-width:0;flex:1 1 110px;border-radius:4px;padding:6px}.mode{width:100%;gap:12px}.mode label{display:inline-flex;align-items:center;gap:4px}.hint{flex-basis:100%}.composer-row button{margin-inline-start:auto}
+main{height:calc(100vh - 32px);min-height:0}
+.chat-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-header h1{margin:0}
+.history{padding-block-end:8px}
+.history h2{font-size:1em;margin:0 0 8px}
+.history ul{margin:0;padding:0;list-style:none}
+.history button,.chat-header button{background:transparent;color:var(--vscode-foreground);border-radius:8px}
+.history button{width:100%;text-align:start;padding:8px;overflow-wrap:anywhere}
+.history time{display:block;margin-top:3px;color:var(--vscode-descriptionForeground);font-size:.9em}
+.history button:hover,.chat-header button:hover{background:var(--vscode-list-hoverBackground)}
+.composer{min-width:0;padding:12px;border-radius:20px;background:var(--vscode-input-background);color:var(--vscode-input-foreground)}
+.composer:has(textarea:focus-visible){outline:1px solid var(--vscode-focusBorder);outline-offset:2px}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#prompt{display:block;box-sizing:border-box;width:100%;min-height:2em;max-height:min(35vh,16rem);overflow-y:auto;background:transparent;color:inherit;border:0;outline:0;font:inherit;line-height:1.5;padding:4px 0;resize:none}
+#prompt::placeholder{color:var(--vscode-input-placeholderForeground,var(--vscode-descriptionForeground))}
+.composer-row{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:8px}
+.composer-row[hidden]{display:none}
+.mode{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:8px}
+.mode label{display:inline-flex;align-items:center;gap:4px}
+.hint,#notice{color:var(--vscode-descriptionForeground);font-size:.9em;overflow-wrap:anywhere}
+.hint{flex-basis:100%}.hint:empty,#notice:empty{display:none}
+.picker{display:grid;min-width:0;flex:1 1 90px;gap:4px}
+.picker label{font-size:.85em;color:var(--vscode-descriptionForeground)}
+.picker select{font:inherit;min-width:0;width:100%;height:32px;padding:0 6px;border-radius:8px;border:1px solid var(--vscode-contrastBorder,transparent);background:var(--vscode-dropdown-background,var(--vscode-input-background));color:var(--vscode-dropdown-foreground,var(--vscode-input-foreground));text-overflow:ellipsis}
+.picker option:disabled{color:var(--vscode-disabledForeground)}
+#send{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;padding:0;margin-inline-start:auto;font-size:1.25em}
+#configure{border-radius:8px}
+@media (max-height:360px){main{height:auto;min-height:calc(100vh - 32px)}.conversation{min-height:72px}}
 .usage-notice{border-inline-start:2px solid var(--vscode-editorWarning-foreground);padding-inline-start:8px}
 #api-billing p{margin:8px 0 0;overflow-wrap:anywhere}
 button{font:inherit;background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:8px 16px;cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--vscode-focusBorder)}button:disabled,select:disabled{opacity:.6}
 .alert{white-space:normal;border-left:2px solid var(--vscode-textLink-foreground);padding:4px 8px;margin:0 0 1em}.alert summary{cursor:pointer}.alert summary::before{content:"\\1F6E1" / "";margin-right:4px}.alert table{border-collapse:collapse;margin:8px 0}.alert th,.alert td{text-align:left;padding:2px 12px 2px 0}.alert th{font-weight:600}
 .comparison{white-space:normal;border-left:2px solid var(--vscode-descriptionForeground);padding:4px 8px;margin:0 0 1em}.comparison summary{cursor:pointer}.comparison figure{margin:8px 0}.comparison figcaption{font-weight:600}.comparison pre{font-family:var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.comparison p{color:var(--vscode-descriptionForeground)}
 @media (max-width:360px){.alert thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.alert tr,.alert td{display:block}.alert tr{padding:4px 0}}
-</style></head><body><main><h1>AURA CHAT</h1><div class="conversation"><div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
-<form id="form" class="composer" aria-label="Enviar mensaje"><label for="prompt">Escribe un mensaje</label><textarea id="prompt" required></textarea>
-<div class="composer-row"><div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
-<label for="provider">Proveedor</label><select id="provider" disabled><option value="" disabled selected>Cargando proveedores…</option></select><label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select>
-<button id="send" type="submit" disabled>Enviar</button></div>
+</style></head><body><main><header class="chat-header"><h1>AURA CHAT</h1><button id="show-chat-history" type="button" hidden>Historial</button></header>
+<div class="conversation">
+<section id="chat-history" class="history" aria-labelledby="history-heading" hidden><h2 id="history-heading" tabindex="-1">Conversaciones</h2><ul id="saved-chats"></ul></section>
+<div id="empty-chat" class="empty-chat"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><path id="petal" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 128 128)"/><use href="#petal" transform="rotate(144 128 128)"/><use href="#petal" transform="rotate(216 128 128)"/><use href="#petal" transform="rotate(288 128 128)"/></g></svg><h2>Nuevo chat</h2><p>Pregunta sobre tu código o pide ayuda con una tarea de desarrollo.</p></div><div id="messages" role="log" aria-live="polite"></div></div><div id="error" class="error" role="alert" hidden></div><button id="retry" type="button" hidden>Reintentar</button>
+<form id="form" class="composer" aria-label="Enviar mensaje"><label class="visually-hidden" for="prompt">Escribe un mensaje</label><textarea id="prompt" rows="1" placeholder="Escribe un mensaje" required></textarea>
+<div class="mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="manual" checked> Manual</label><label><input type="radio" name="mode" value="auto" disabled aria-describedby="auto-reason"> Auto</label><span id="auto-reason" class="hint">Disponible próximamente</span></div>
+<div class="composer-row">
+<div class="picker"><label for="provider">Proveedor</label><select id="provider" disabled><option value="" disabled selected>Cargando proveedores…</option></select></div>
+<div class="picker"><label for="model">Modelo</label><select id="model" disabled><option value="" disabled selected>Cargando modelos…</option></select></div>
+<button id="send" type="submit" aria-label="Enviar" title="Enviar" disabled><span aria-hidden="true">↑</span></button></div>
 <div id="api-billing" role="status" aria-atomic="true"></div>
-<div class="composer-row"><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
+<div id="provider-notice" class="composer-row" hidden><span id="notice" role="status"></span><button id="configure" type="button" hidden>Configurar proveedores</button></div></form></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 const renderMarkdown = ${renderMarkdown.toString()};
@@ -52,6 +84,10 @@ const usageText = new Map(${JSON.stringify(Object.entries(usageMessages))});
 const byId = (id) => document.getElementById(id);
 const messages = byId('messages');
 const emptyChat = byId('empty-chat');
+const historyPanel = byId('chat-history');
+const historyHeading = byId('history-heading');
+const historyList = byId('saved-chats');
+const showHistory = byId('show-chat-history');
 const error = byId('error');
 const retry = byId('retry');
 const prompt = byId('prompt');
@@ -73,10 +109,65 @@ let sentText = '';
 let retrying = false;
 let status;
 let comparison;
+let historyEnabled = false;
+let restoreFocus = false;
 const keyOf = (pair) => JSON.stringify([pair.providerId, pair.model]);
 const isAvailable = (pair) => pairs.some((item) => item.available && keyOf(item) === keyOf(pair));
 function add(text, className) { const item = document.createElement('p'); item.className = className; item.textContent = text; if (className === 'user') { item.setAttribute('role', 'group'); item.setAttribute('aria-label', 'Tu mensaje'); } messages.appendChild(item); return item; }
 function element(tag, text) { const item = document.createElement(tag); if (text !== undefined) item.textContent = text; return item; }
+function addResponse(text) {
+  const response = renderMarkdown(text);
+  response.setAttribute('role', 'group');
+  response.setAttribute('aria-label', 'Respuesta de AURA');
+  messages.appendChild(response);
+}
+function resizePrompt() {
+  prompt.style.height = 'auto';
+  prompt.style.height = prompt.scrollHeight + 'px';
+}
+function scrollToLatest() {
+  const conversation = messages.parentElement;
+  conversation.scrollTop = conversation.scrollHeight;
+}
+function showActiveChat() {
+  emptyChat.hidden = true;
+  historyPanel.hidden = true;
+  showHistory.hidden = !historyEnabled;
+}
+function resetChat() {
+  finish();
+  messages.replaceChildren();
+  comparison = undefined;
+  error.hidden = true;
+  retry.hidden = true;
+  retrying = false;
+  sentText = '';
+  prompt.value = '';
+  resizePrompt();
+}
+function renderHistory(chats) {
+  historyEnabled = true;
+  resetChat();
+  showHistory.hidden = true;
+  historyPanel.hidden = chats.length === 0;
+  emptyChat.hidden = !historyPanel.hidden;
+  const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'short', timeStyle: 'short' });
+  historyList.replaceChildren(...chats.map((chat) => {
+    const row = element('li');
+    const button = element('button', chat.title);
+    button.type = 'button';
+    const date = element('time', dateFormat.format(new Date(chat.lastActivityAt)));
+    date.dateTime = chat.lastActivityAt;
+    button.append(date);
+    button.addEventListener('click', () => {
+      if (!busy) vscode.postMessage({ type: 'openChat', chatId: chat.id });
+    });
+    row.append(button);
+    return row;
+  }));
+  if (restoreFocus) (historyPanel.hidden ? prompt : historyHeading).focus();
+  restoreFocus = false;
+}
 function addAlert(report) {
   const alert = element('details'); alert.className = 'alert';
   const summary = element('summary', report.detections.length === 1 ? 'AURA ocultó 1 dato sensible antes de enviar' : 'AURA ocultó ' + report.detections.length + ' datos sensibles antes de enviar');
@@ -104,7 +195,13 @@ function addComparison(data) {
 function clearStatus() { if (status) status.remove(); status = undefined; }
 function canSend() { return !busy && selected !== undefined && isAvailable(selected); }
 function isAuto() { return autoMode.checked && !autoMode.disabled; }
-function refresh() { provider.disabled = busy || pairs.length === 0 || isAuto(); model.disabled = busy || !provider.value || isAuto(); send.disabled = !canSend(); }
+function refresh() {
+  provider.disabled = busy || pairs.length === 0 || isAuto();
+  model.disabled = busy || !provider.value || isAuto();
+  send.disabled = !canSend();
+  showHistory.disabled = busy;
+  for (const button of historyList.querySelectorAll('button')) button.disabled = busy;
+}
 function updateMode() {
   if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
   else autoReason.textContent = isAuto() ? 'Lo elige AURA. Si no decide, usa el modelo elegido.' : '';
@@ -121,7 +218,11 @@ function routingText(routed) {
   const target = 'Enviado a ' + routed.providerName + ' · ' + routed.model;
   return target + (typeof routed.level === 'number' ? ' (decidió el nivel ' + routed.level + ').' : ' (ningún nivel decidió; se usó el modelo elegido).');
 }
-function showNotice(text, withConfigure) { notice.textContent = text; configure.hidden = !withConfigure; }
+function showNotice(text, withConfigure) {
+  notice.textContent = text;
+  configure.hidden = !withConfigure;
+  byId('provider-notice').hidden = !text && !withConfigure;
+}
 function updateNotice() {
   const unavailable = pairs.filter((pair) => !pair.available);
   const reason = unavailable.length > 0
@@ -184,6 +285,12 @@ function submit() {
 }
 function finish() { clearStatus(); busy = false; refresh(); }
 byId('form').addEventListener('submit', (event) => { event.preventDefault(); submit(); });
+prompt.addEventListener('input', resizePrompt);
+window.addEventListener('resize', resizePrompt);
+showHistory.addEventListener('click', () => {
+  restoreFocus = true;
+  vscode.postMessage({ type: 'showChatHistory' });
+});
 prompt.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } });
 provider.addEventListener('change', () => {
   const pair = pairs.find((item) => item.providerId === provider.value && item.available);
@@ -215,12 +322,24 @@ window.addEventListener('message', (event) => {
   const data = event.data;
   if (typeof data !== 'object' || data === null) return;
   if (data.type === 'selection') render(data);
+  else if (data.type === 'chatHistory') renderHistory(data.chats);
+  else if (data.type === 'chatRestored') {
+    resetChat();
+    showActiveChat();
+    for (const message of data.messages) {
+      if (message.role === 'user') add(message.text, 'user');
+      else if (message.role === 'assistant') addResponse(message.text);
+    }
+    scrollToLatest();
+    prompt.focus();
+  }
   else if (data.type === 'accepted') {
-    emptyChat.hidden = true;
+    showActiveChat();
     add(typeof data.text === 'string' ? data.text : sentText, 'user');
-    if (prompt.value === sentText) prompt.value = '';
+    if (prompt.value === sentText) { prompt.value = ''; resizePrompt(); }
     sentText = '';
     status = add('Enviando…', 'status');
+    scrollToLatest();
   }
   else if (data.type === 'comparison') comparison = typeof data.original === 'string' ? data : undefined;
   else if (data.type === 'providerUsage') {
@@ -238,7 +357,8 @@ window.addEventListener('message', (event) => {
     comparison = undefined;
     if (typeof data.notice === 'string') add(data.notice, 'optimization-notice');
     if (data.routed && typeof data.routed.providerName === 'string' && typeof data.routed.model === 'string') add(routingText(data.routed), 'routing');
-    const response = renderMarkdown(data.text); response.setAttribute('role', 'group'); response.setAttribute('aria-label', 'Respuesta de AURA'); messages.appendChild(response);
+    addResponse(data.text);
+    scrollToLatest();
   }
   else if (data.type === 'error') { finish(); error.textContent = data.message; error.hidden = false; retry.hidden = data.canRetry === false; }
 });

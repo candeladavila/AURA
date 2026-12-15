@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { HTMLTextAreaElement } from "happy-dom" with { "resolution-mode": "import" };
+import type { HTMLButtonElement, HTMLElement, HTMLTextAreaElement } from "happy-dom" with { "resolution-mode": "import" };
 import { conversationHtml } from "./conversationHtml";
 
 async function withChat(run: (view: {
@@ -34,7 +34,7 @@ async function load() {
 it("abre un chat guardado desde su título y muestra sus mensajes en el panel", async () => {
   await withChat(({ document, receive, posted }) => {
     receive({ type: "chatHistory", chats: [{ id: "local", title: "Conversación de prueba", lastActivityAt: "2026-12-15T12:00:00Z" }] });
-    const chat = document.querySelector("#chat-history button");
+    const chat = document.querySelector<HTMLButtonElement>("#chat-history button");
     expect(chat?.textContent).toContain("Conversación de prueba");
     chat?.click();
     expect(posted).toContainEqual({ type: "openChat", chatId: "local" });
@@ -42,10 +42,10 @@ it("abre un chat guardado desde su título y muestra sus mensajes en el panel", 
       { role: "user", text: "Mi pregunta" },
       { role: "assistant", text: "**Mi respuesta**" },
     ] });
-    expect(document.getElementById("chat-history")?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("#chat-history")?.hidden).toBe(true);
     expect(document.querySelector(".user")?.textContent).toBe("Mi pregunta");
     expect(document.querySelector(".assistant strong")?.textContent).toBe("Mi respuesta");
-    document.getElementById("show-chat-history")?.click();
+    document.querySelector<HTMLButtonElement>("#show-chat-history")?.click();
     expect(posted).toContainEqual({ type: "showChatHistory" });
   });
 });
