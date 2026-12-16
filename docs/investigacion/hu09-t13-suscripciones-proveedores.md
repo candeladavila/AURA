@@ -30,9 +30,11 @@ AURA muestra el aviso en el selector del alta, antes de pedir la clave y comprob
 
 El seguimiento continúa en la [issue #228](https://github.com/candeladavila/AURA/issues/228). El 16 de diciembre de 2026 GitHub confirma que el repositorio es público y usa Apache 2.0. AURA incorpora el flujo oficial para aplicaciones de código abierto que se ejecutan localmente, sujeto al consentimiento de la cuenta elegible. [Guía de acceso](https://developers.openai.com/siwc/quickstart) · [Condiciones](https://openai.com/policies/sign-in-with-chatgpt-terms/) · [ADR-018](../adr/018-chatgpt-con-oauth-local.md).
 
-Anthropic distingue entre un cliente de terceros que enruta peticiones con credenciales de Claude y la ejecución del binario oficial Claude Code con la sesión propia del usuario. La segunda vía requiere mantener el binario y su autenticación oficiales y seguir las condiciones comerciales de alojamiento. Publicar AURA no autoriza la primera vía. [Condiciones de Claude Code](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
-
 En una ventana local y de confianza, abre **AURA → Proveedores → Añadir proveedor** y elige **Suscripción ChatGPT**. También puedes pulsar **Continuar con ChatGPT** en la sección **Suscripciones**. Completa el consentimiento en el navegador y vuelve al chat de AURA. Selecciona **Suscripción ChatGPT** en modo Manual y elige uno de los modelos que publica tu cuenta. **Actualizar modelos de ChatGPT** vuelve a leer ese catálogo y **Desconectar ChatGPT** borra la sesión local.
+
+En el primer inicio de sesión, OpenAI pide un nombre para el «agente». Ese nombre identifica la conexión en tu cuenta de ChatGPT. Puedes conservar **AURA** y pulsar **Continuar** para revisar los permisos. En AURA, el plan se usa al enviar un mensaje con **Suscripción ChatGPT** seleccionada. La extensión envía el texto enmascarado y recibe la respuesta sin habilitar herramientas. [Registro y consentimiento de OpenAI](https://developers.openai.com/siwc/token-sharing-open-source/sign-in).
+
+Para enviar mensajes a Claude desde AURA, selecciona **Anthropic** en **Añadir proveedor** y configura una clave de Claude Console. Anthropic reserva el inicio de sesión con suscripción para sus clientes oficiales, incluido Claude Code. En AURA, la ficha **Suscripción Claude** consulta las cuotas exportadas por ese cliente. [Condiciones de Claude Code](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
 
 **Consultar cuotas** es una consulta de solo lectura. Las fichas muestran el plan si el cliente lo informa, el porcentaje disponible y el reinicio de cada ventana activa.
 
