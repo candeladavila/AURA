@@ -13,8 +13,9 @@ function openView(read: ReadIncidents) {
   let onSessionChanged = () => {};
   let provider!: { getChildren(): Promise<Array<{ label: string; description: string }>> };
   const input = vi.fn(async () => "2026-12-14");
+  const treeChanged = vi.fn();
   const api = {
-    EventEmitter: class { event = () => ({ dispose() {} }); fire() {} dispose() {} },
+    EventEmitter: class { event = () => ({ dispose() {} }); fire() { treeChanged(); } dispose() {} },
     TreeItem: class { constructor(readonly label: string) {} },
     TreeItemCollapsibleState: { None: 0 },
     commands: {
@@ -33,7 +34,7 @@ function openView(read: ReadIncidents) {
   accountViews.registerIncidentsView(api as never, {
     read, onSessionChanged: (listener: () => void) => { onSessionChanged = listener; return { dispose() {} }; },
   });
-  return { tree, commands, load: () => provider.getChildren(), changeSession: () => onSessionChanged() };
+  return { tree, commands, treeChanged, load: () => provider.getChildren(), changeSession: () => onSessionChanged() };
 }
 
 it("abre la vista desde Cuenta y muestra tipo, fecha y hora", async () => {
@@ -73,4 +74,20 @@ it("descarta la respuesta iniciada antes de un cambio de cuenta", async () => {
   finish([incident]);
   expect(await stale).toEqual([]);
   expect(tree.message).toMatch(/inicia sesión/i);
+});
+
+it("vacía el árbol de la cuenta anterior mientras carga la nueva sesión", async () => {
+  let finish!: (value: SecretIncident[]) => void;
+  const pending = new Promise<SecretIncident[]>((resolve) => { finish = resolve; });
+  const read = vi.fn<ReadIncidents>().mockResolvedValueOnce([incident]).mockReturnValueOnce(pending);
+  const { load, changeSession, treeChanged } = openView(read);
+
+  expect((await load()).map(({ label }) => label)).toEqual(["Token de GitHub"]);
+  changeSession();
+  expect(treeChanged).toHaveBeenCalledOnce();
+  expect(await Promise.race([load(), Promise.resolve("consulta pendiente")])).toEqual([]);
+
+  finish([{ credentialType: "aws-access-key-id", detectedAt: "2026-12-15T10:00:00.000Z" }]);
+  await vi.waitFor(() => expect(treeChanged).toHaveBeenCalledTimes(2));
+  expect((await load()).map(({ label }) => label)).toEqual(["ID de clave de acceso de AWS"]);
 });
