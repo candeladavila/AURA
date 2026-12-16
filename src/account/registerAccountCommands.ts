@@ -6,6 +6,8 @@ import { deleteLocalAccountData, pendingLocalDeletion, type LocalAccountData, ty
 import { runEditAccount } from "./editAccountFlow";
 import { selectTransport } from "./selectTransport";
 
+export { registerIncidentsView } from "./incidentsView";
+
 const DEFAULT_URL = "https://localhost:8443";
 
 export function connectAccount(vscodeApi: typeof vscode, secrets: SecretStorageLike) {

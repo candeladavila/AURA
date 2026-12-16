@@ -162,6 +162,8 @@ Las incidencias de secreto (RF-14) se guardan en el backend de cuentas, con el u
 
 Cada envío de una incidencia tiene un plazo de dos segundos. Si se agota, se trata como un fallo de conexión y la incidencia queda pendiente de reintento. Al desactivar la extensión, la espera por el gestor de incidencias se limita a tres segundos antes de cerrar el historial.
 
+HU04-T03 recupera los metadatos de la cuenta de la sesión con `GET /incidents`. El backend entrega solo el tipo y el instante de detección. La vista nativa se abre desde **Cuenta** y filtra por día local con un intervalo de inicio inclusivo y fin exclusivo. Un cambio de sesión invalida las consultas pendientes de la vista.
+
 #### Modelo y contrato del historial de peticiones (HU11-T01)
 
 [Contrato TypeScript](../src/persistence/requestHistory.ts) · [Prueba de contrato](../src/persistence/requestHistory.contract.test.ts).

@@ -156,6 +156,16 @@ async function withManualChoice(
 }
 
 const checks: Check[] = [
+  ["HU04-T03: abre la vista de incidencias y registra sus acciones de filtro", async () => {
+    const extension = vscode.extensions.getExtension(extensionId);
+    assert.ok(extension);
+    await extension.activate();
+    const commands = await vscode.commands.getCommands();
+    for (const id of ["aura.incidents.open", "aura.incidents.focus", "aura.incidents.filter", "aura.incidents.clearFilter"]) {
+      assert.ok(commands.includes(id), id);
+    }
+    await withTimeout(vscode.commands.executeCommand("aura.incidents.open"), "No se abrió la vista de incidencias.");
+  }],
   ["la extensión se activa sin errores", async () => {
     const extension = vscode.extensions.getExtension(extensionId);
     assert.ok(extension, "no se encuentra la extensión");
