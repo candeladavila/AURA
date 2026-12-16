@@ -38,3 +38,26 @@ it("rechaza un presupuesto inválido y no recupera la clave de chat si falta la 
   expect(await budget.read("openai")).toEqual({ status: "unconfigured" });
   expect(spend).not.toHaveBeenCalled();
 });
+
+it("lee el ámbito configurado sin exponer el identificador de la clave al panel", async () => {
+  const { secrets, spend, now } = setup();
+  const budget = new billing.MonthlyBudget(secrets, spend, now);
+  await budget.save("openai", 10, "admin-ficticia", "key_ficticia");
+  await budget.save("openai", 15);
+  const reopened = new billing.MonthlyBudget(secrets, spend, now);
+  expect(await reopened.read("openai")).toEqual({
+    status: "available", amount: 4.25, budget: 15, month: "2026-12", scope: "api-key", currency: "USD",
+  });
+  expect(spend).toHaveBeenLastCalledWith("openai", "admin-ficticia", now(), "key_ficticia");
+  await reopened.save("openai", 20, undefined, null);
+  expect(await reopened.read("openai")).toMatchObject({ scope: "organization", budget: 20 });
+  expect(spend).toHaveBeenLastCalledWith("openai", "admin-ficticia", now());
+});
+
+it("rechaza que se use una clave de chat como identificador de facturación", async () => {
+  const { secrets, spend, now } = setup();
+  const budget = new billing.MonthlyBudget(secrets, spend, now);
+  await expect(budget.save("openai", 10, "admin-ficticia", "sk-ficticia")).rejects.toThrow("identificador");
+  expect(await budget.read("openai")).toEqual({ status: "unconfigured" });
+  expect(spend).not.toHaveBeenCalled();
+});

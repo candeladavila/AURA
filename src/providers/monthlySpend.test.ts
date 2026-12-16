@@ -33,6 +33,56 @@ it("convierte los centavos decimales de Anthropic sin usar credenciales de chat"
   expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ headers: { "x-api-key": key }, redirect: "error" });
 });
 
+it("filtra y suma el gasto de OpenAI atribuido a la clave elegida", async () => {
+  const apiKeyId = "key_ficticia";
+  const fetcher = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(page([
+      { api_key_id: null, amount: { value: 100, currency: "usd" } },
+      { api_key_id: "key_otra", amount: { value: 50, currency: "usd" } },
+      { api_key_id: apiKeyId, amount: { value: 1.25, currency: "usd" } },
+    ], "siguiente"))
+    .mockResolvedValueOnce(page([{ api_key_id: apiKeyId, amount: { value: 2, currency: "usd" } }]));
+  await expect(billing.fetchMonthlySpend("openai", key, now, fetcher, apiKeyId)).resolves.toEqual({
+    status: "available", amount: 3.25,
+  });
+  for (const [url] of fetcher.mock.calls) {
+    const request = new URL(String(url));
+    expect(request.searchParams.get("api_key_ids")).toBe(apiKeyId);
+    expect(request.searchParams.get("group_by")).toBe("api_key_id");
+  }
+});
+
+it("consulta Analytics de Anthropic y convierte a USD el gasto de la clave elegida", async () => {
+  const apiKeyId = "apikey_ficticia";
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    data: [
+      { group: { api_key_id: apiKeyId }, cost: { amount: "123.789120", currency: "USD" } },
+      { group: { api_key_id: null }, cost: { amount: "300.000000", currency: "USD" } },
+    ],
+    has_more: false, next_page: null,
+  }));
+  await expect(billing.fetchMonthlySpend("anthropic", key, now, fetcher, apiKeyId)).resolves.toEqual({
+    status: "available", amount: 1.2378912,
+  });
+  const [url, options] = fetcher.mock.calls[0]!;
+  const request = new URL(String(url));
+  expect(request.origin + request.pathname).toBe("https://api.anthropic.com/v1/organizations/analytics/cost");
+  expect(request.searchParams.get("api_key_ids[]")).toBe(apiKeyId);
+  expect(request.searchParams.get("group_by[]")).toBe("api_key_id");
+  expect(options?.headers).toMatchObject({
+    "x-api-key": key, "anthropic-beta": "analytics-usage-cost-2026-08-24",
+  });
+});
+
+it("distingue la ausencia de cargos atribuidos del gasto cero publicado para la clave", async () => {
+  const apiKeyId = "key_ficticia";
+  const fetcher = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(page([{ api_key_id: null, amount: { value: 100, currency: "usd" } }]))
+    .mockResolvedValueOnce(page([{ api_key_id: apiKeyId, amount: { value: 0, currency: "usd" } }]));
+  await expect(billing.fetchMonthlySpend("openai", key, now, fetcher, apiKeyId)).resolves.toEqual({ status: "no-data" });
+  await expect(billing.fetchMonthlySpend("openai", key, now, fetcher, apiKeyId)).resolves.toEqual({ status: "available", amount: 0 });
+});
+
 it.each([
   [new Response(null, { status: 403 }), "permission"],
   [new Response(null, { status: 429 }), "error"],

@@ -4,6 +4,27 @@ import { registerHomeView } from "./homeView";
 
 const view = { status: "available", amount: 12, budget: 10, month: "2026-12", scope: "organization", currency: "USD" } as const;
 
+it("distingue el gasto de una clave y explica por qué Groq no muestra una barra", async () => {
+  const { Window } = await import("happy-dom");
+  const page = new Window({ settings: { enableJavaScriptEvaluation: false } });
+  try {
+    page.document.write(renderHome([
+      { id: "openai", name: "OpenAI", status: "valid" },
+      { id: "groq", name: "Groq", status: "valid" },
+    ], [], "test", true, "providers"));
+    const script = page.document.querySelector("script")?.textContent ?? "";
+    new Function("window", "document", "acquireVsCodeApi", script)(
+      page, page.document, () => ({ postMessage() {} }),
+    );
+    page.dispatchEvent(new page.MessageEvent("message", {
+      data: { type: "monthlySpend", provider: "openai", result: { ...view, scope: "api-key" } },
+    }));
+    expect(page.document.querySelector("[data-billing-status]")?.textContent).toContain("API key");
+    expect(page.document.querySelector("progress:not([hidden])")).not.toBeNull();
+    expect(page.document.body.textContent).toContain("el gasto de la organización");
+  } finally { await page.happyDOM.close(); }
+});
+
 it("muestra la carga y, al recibir gasto real, una barra con el importe y su ámbito", async () => {
   const { Window } = await import("happy-dom");
   const page = new Window({ settings: { enableJavaScriptEvaluation: false } });
