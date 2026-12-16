@@ -6,8 +6,11 @@ export type { MaskedText } from "../masking/mask-secrets";
 
 export interface ChatEndpoint {
   readonly url: string;
-  readonly protocol: "chat-completions" | "anthropic-messages";
+  readonly protocol: "chat-completions" | "anthropic-messages" | "chatgpt-responses";
 }
+
+export const chatGptSubscriptionEndpoint = { url: "https://api.openai.com/v1/responses", protocol: "chatgpt-responses" } as const;
+export const chatGptSubscriptionId = "chatgpt-subscription";
 
 export interface PromptRequest {
   /** Entrada del catálogo de confianza seleccionado por el llamador. */
@@ -27,6 +30,8 @@ const errorMessages = {
   AUTHENTICATION: "No se pudo autenticar la petición al proveedor.",
   ENDPOINT: "La dirección HTTPS del proveedor no es válida.",
   PROVIDER: "El proveedor no devolvió una respuesta válida.",
+  SUBSCRIPTION_LIMIT: "Se alcanzó un límite de ChatGPT. Consulta el uso de tu plan en Proveedores antes de reintentar.",
+  SUBSCRIPTION_ACCESS: "ChatGPT no permite usar el plan con esta cuenta o espacio. Revisa la conexión en Proveedores.",
 };
 
 export class ProviderError extends Error {
@@ -101,6 +106,47 @@ function readReplyText(payload: ReturnType<typeof readReplyPayload>, protocol: C
   return text;
 }
 
+function subscriptionError(code: unknown, status?: number): ProviderError {
+  if (code === "subscription_sharing_usage_limit_exceeded" || status === 429) return new ProviderError("SUBSCRIPTION_LIMIT");
+  if (code === "subscription_sharing_user_not_eligible" || status === 403) return new ProviderError("SUBSCRIPTION_ACCESS");
+  return new ProviderError(status === 401 ? "AUTHENTICATION" : "PROVIDER");
+}
+
+async function readSubscriptionReply(response: Response): Promise<{ text: string; usage: unknown }> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new ProviderError("PROVIDER");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let bytes = 0;
+  const parts: string[] = [];
+  try {
+    for (;;) {
+      const { value, done } = await reader.read().catch(() => { throw new ProviderError("NETWORK"); });
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 8 * 1024 * 1024) throw new ProviderError("PROVIDER");
+      buffer += decoder.decode(value, { stream: true });
+      let boundary = /\r?\n\r?\n/.exec(buffer);
+      while (boundary) {
+        const eventText = buffer.slice(0, boundary.index).split(/\r?\n/)
+          .filter((line) => line.startsWith("data:")).map((line) => line.slice(5).replace(/^ /, "")).join("\n");
+        buffer = buffer.slice(boundary.index + boundary[0].length);
+        if (eventText && eventText !== "[DONE]") {
+          let event: { type?: string; delta?: unknown; code?: unknown; response?: { usage?: unknown; error?: { code?: unknown } } };
+          try { event = JSON.parse(eventText); } catch { throw new ProviderError("PROVIDER"); }
+          if (event?.type === "response.output_text.delta" && typeof event.delta === "string") parts.push(event.delta);
+          if (event?.type === "response.completed" && parts.length) return { text: parts.join(""), usage: event.response?.usage };
+          if (event?.type === "response.failed" || event?.type === "response.incomplete" || event?.type === "error") {
+            throw subscriptionError(event.response?.error?.code ?? event.code);
+          }
+        }
+        boundary = /\r?\n\r?\n/.exec(buffer);
+      }
+    }
+    throw new ProviderError("PROVIDER");
+  } finally { void reader.cancel().catch(() => undefined); }
+}
+
 /** Avisa de cada intento HTTP completado, incluso si falla, con metadatos aptos para el historial. */
 export async function sendPrompt(
   { provider, model, prompt }: PromptRequest,
@@ -110,6 +156,11 @@ export async function sendPrompt(
 ): Promise<string> {
   const protocol = "protocol" in provider ? provider.protocol : "chat-completions";
   const endpoint = parseEndpoint("url" in provider ? provider.url : provider.chatCompletionsUrl);
+  const usesSubscription = protocol === "chatgpt-responses";
+  if ((usesSubscription || provider.id === chatGptSubscriptionId)
+    && (!usesSubscription || provider.id !== chatGptSubscriptionId || endpoint.href !== chatGptSubscriptionEndpoint.url)) {
+    throw new ProviderError("ENDPOINT");
+  }
   const key = await readApiKey(credentials, provider.id);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const request = { model, messages: [{ role: "user", content: hideApiKey(prompt, key) }] };
@@ -120,7 +171,9 @@ export async function sendPrompt(
     body = JSON.stringify({ ...request, max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS });
   } else {
     headers.Authorization = `Bearer ${key}`;
-    body = JSON.stringify(request);
+    body = usesSubscription
+      ? JSON.stringify({ model, input: request.messages, store: false, stream: true })
+      : JSON.stringify(request);
   }
   const sentAt = Date.now();
   let tokens = readUsage(undefined);
@@ -139,14 +192,22 @@ export async function sendPrompt(
       method: "POST",
       headers,
       body,
+      ...(usesSubscription ? { signal: AbortSignal.timeout(120_000) } : {}),
     }).catch(() => {
       throw new ProviderError("NETWORK");
     });
     if (!response.ok) {
       await reportUsage(response);
       if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
+      if (usesSubscription) throw subscriptionError(undefined, response.status);
       const authRejected = response.status === 401 || response.status === 403;
       throw new ProviderError(authRejected ? "AUTHENTICATION" : "PROVIDER");
+    }
+    if (usesSubscription) {
+      const result = await readSubscriptionReply(response);
+      tokens = readUsage(result.usage);
+      if (result.text.includes(key)) throw new ProviderError("PROVIDER");
+      return result.text;
     }
     const replyBody = await response.text().catch(() => {
       throw new ProviderError("NETWORK");
