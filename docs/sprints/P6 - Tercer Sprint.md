@@ -67,8 +67,6 @@ La disponibilidad sube 1 h para todos respecto al Sprint 2, como se avisó en su
 | TG03 Auditoría de métricas de calidad y seguridad | 3h |
 | TG04 Cierre de iteración e informe de estado externo | 2h |
 
-En ClickUp, las tareas de HU13 se llaman T01.1, T01.2 y T01.3. Aquí se numeran T01 a T03, igual que en el resto de historias.
-
 # Carga de Trabajo
 
 | Alumno | Capacidad | Tareas | Revisiones (0,5 h c/u) | Carga total |
