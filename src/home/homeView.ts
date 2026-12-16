@@ -3,8 +3,11 @@ import type * as vscode from "vscode";
 import type { ProviderView } from "../providers/providersService";
 import type { Chat } from "../persistence/chatStore";
 import { parseSelectorMessage, type SavedChatAction } from "../chat/selectorMessages";
+import type { MonthlyBudgetView } from "../providers/monthlyBudget";
+import { supportsMonthlySpend, type SpendProvider } from "../providers/monthlySpend";
 
 import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
+import type { BillingPanelState } from "./monthlySpendHtml";
 export { renderHome } from "./homeHtml";
 
 const allowed = new Set(["aura.history.focus", "aura.providers.add", "aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.edit", "aura.account.delete", "aura.account.logout"]);
@@ -15,6 +18,10 @@ export function registerHomeView(api: typeof vscode, deps: {
   onChanged(listener: () => void): vscode.Disposable;
   onChatsChanged?(listener: () => void): vscode.Disposable;
   onChatAction?(action: SavedChatAction): Promise<void>;
+  billing?: {
+    read(provider: SpendProvider): Promise<MonthlyBudgetView>;
+    configure(provider: SpendProvider): Promise<boolean>;
+  };
   isSignedIn?(): Promise<boolean>;
   guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> };
 }): vscode.Disposable[] {
@@ -31,6 +38,11 @@ export function registerHomeView(api: typeof vscode, deps: {
       let signedIn = false;
       let lastSummaries: Summary[] = [];
       let lastChats: Chat[] = [];
+      const configuringBilling = new Set<SpendProvider>();
+      const currentBillingQueries = new Map<SpendProvider, symbol>();
+      const billingStates = new Map<SpendProvider, BillingPanelState>();
+      const postBilling = (provider: SpendProvider, result: BillingPanelState) =>
+        view.webview.postMessage({ type: "monthlySpend", provider, result });
       const update = async () => {
         const revision = ++generation;
         try {
@@ -40,17 +52,60 @@ export function registerHomeView(api: typeof vscode, deps: {
           const providers = await deps.listProviders();
           if (revision !== generation) return;
           providerIds = new Set(providers.map((p) => p.id));
+          for (const id of billingStates.keys()) {
+            if (providerIds.has(id)) continue;
+            billingStates.delete(id);
+            currentBillingQueries.delete(id);
+          }
           const summaries: Summary[] = providers.map((p) => ({ id: p.id, name: p.name, status: p.maskedApiKey === undefined ? "missing" : p.status }));
           lastSummaries = summaries;
           lastChats = deps.listChats();
-          view.webview.html = renderHome(summaries, lastChats, randomUUID(), signedIn, activePage);
+          view.webview.html = renderHome(summaries, lastChats, randomUUID(), signedIn, activePage, false, billingStates);
         } catch {
-          if (revision === generation) view.webview.html = renderHome(lastSummaries, lastChats, randomUUID(), signedIn, activePage, true);
+          if (revision === generation) view.webview.html = renderHome(lastSummaries, lastChats, randomUUID(), signedIn, activePage, true, billingStates);
         }
       };
       refresh = () => { void update(); };
       view.webview.onDidReceiveMessage(async (message: unknown) => {
         if (typeof message !== "object" || message === null) return;
+        const billingAction = Reflect.get(message, "billingAction");
+        if (billingAction === "ready") {
+          // La respuesta puede llegar mientras el webview está cargando un HTML nuevo.
+          for (const [provider, result] of billingStates) void postBilling(provider, result);
+          return;
+        }
+        if (billingAction === "refresh" || billingAction === "configure") {
+          const provider = Reflect.get(message, "provider");
+          if (!deps.billing || typeof provider !== "string" || !supportsMonthlySpend(provider) || !providerIds.has(provider)) return;
+          const publish = async (read: () => Promise<MonthlyBudgetView>) => {
+            if (!providerIds.has(provider)) return;
+            const query = Symbol();
+            currentBillingQueries.set(provider, query);
+            const loading = { status: "loading" } as const;
+            billingStates.set(provider, loading);
+            void postBilling(provider, loading);
+            const result = await read().catch(() => ({ status: "error" } as const));
+            if (currentBillingQueries.get(provider) === query) {
+              currentBillingQueries.delete(provider);
+              billingStates.set(provider, result);
+              await postBilling(provider, result);
+            }
+          };
+          const { billing } = deps;
+          if (billingAction === "configure") {
+            if (configuringBilling.has(provider)) return;
+            configuringBilling.add(provider);
+            try {
+              if (!await billing.configure(provider)) return;
+              await publish(() => billing.read(provider));
+            } catch {
+              await publish(async () => ({ status: "error" }));
+            } finally { configuringBilling.delete(provider); }
+          } else {
+            await publish(() => billing.read(provider));
+          }
+          return;
+        }
         const chatAction = parseSelectorMessage({ type: Reflect.get(message, "chatAction"), chatId: Reflect.get(message, "chatId") });
         if (chatAction && "chatId" in chatAction) {
           if (lastChats.some(({ id }) => id === chatAction.chatId)) await deps.onChatAction?.(chatAction);
@@ -80,7 +135,7 @@ export function registerHomeView(api: typeof vscode, deps: {
         });
       });
       view.onDidChangeVisibility(() => { if (view.visible) refresh?.(); });
-      view.onDidDispose(() => { refresh = undefined; generation++; });
+      view.onDidDispose(() => { refresh = undefined; generation++; currentBillingQueries.clear(); billingStates.clear(); });
       refresh();
     },
   });

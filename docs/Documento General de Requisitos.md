@@ -26,6 +26,8 @@
 ### **1.2. Configuración de Proveedores y Selección de Modelos**
 
 * **RF-06: Gestión CRUD de proveedores de IA** *(Origen: HU09)* El sistema deberá permitir al usuario añadir, consultar, modificar y eliminar la configuración y suscripciones de sus proveedores de IA (incluyendo API Keys), validando los campos y comprobando la conectividad con el proveedor configurado.  
+
+  Para los proveedores con un informe de costes compatible, podrá consultar el gasto mensual publicado de la organización o de una API key identificada por el proveedor y compararlo con un presupuesto explícito del mismo ámbito y moneda. Las credenciales opcionales de facturación se guardarán cifradas y separadas de las claves de chat.
 * **RF-07: Selección manual de proveedor/modelo de IA** *(Origen: HU07)* El chat deberá permitir al usuario seleccionar el modo manual y elegir tanto el proveedor disponible como el modelo que procesará sus interacciones.
 * **RF-08: Enrutamiento y selección automática de modelo ("Modo Auto")** *(Origen: HU12 y HU14 — Propuesta de fusión)* El chat deberá permitir seleccionar el modo automático. En este modo, el sistema clasificará la consulta y elegirá el proveedor y modelo más adecuados entre los disponibles, según coste y capacidades, mediante una arquitectura de decisión multinivel (Nivel 0: reglas de selección de palabras; Nivel 1: embeddings \+ KNN; Nivel 2: modelo local LLM).
 * **RF-16: Avisos de saldo y límites** El chat deberá avisar cuando el saldo disponible de la cuenta del proveedor sea bajo o se acerquen los límites de uso del modelo, siempre que el proveedor facilite información fiable; si no está disponible, deberá indicarlo sin presentar cifras supuestas.

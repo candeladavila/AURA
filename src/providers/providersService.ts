@@ -89,6 +89,7 @@ export class ProvidersService {
     private readonly state: Pick<Memento, "get" | "update">,
     private readonly credentials: ProviderCredentials,
     private readonly checkConnection: CheckConnection,
+    private readonly removeBilling?: (id: string) => Promise<void>,
   ) {}
 
   async listCatalog(): Promise<CatalogEntry[]> {
@@ -167,6 +168,7 @@ export class ProvidersService {
       const providers = this.read();
       const provider = configuredProvider(providers, id);
       const previousKey = await this.credentials.getApiKey(id);
+      await this.removeBilling?.(id);
       await this.credentials.deleteApiKey(id);
       await this.writeWithKeyRollback(providers.filter((entry) => entry !== provider), id, previousKey);
     });
