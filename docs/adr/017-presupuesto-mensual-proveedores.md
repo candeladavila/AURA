@@ -16,4 +16,4 @@ La credencial opcional de facturación se introduce en un diálogo nativo y se g
 
 ## Consecuencias
 
-La ficha distingue un cero publicado de la ausencia de datos y muestra cuándo el gasto supera el presupuesto. El informe de un proveedor puede llegar con retraso y no siempre cubre todos sus tipos de facturación. Los proveedores sin una integración compatible se muestran sin cifra.
+La ficha distingue un cero publicado de la ausencia de datos y muestra cuándo el gasto publicado supera el presupuesto. El informe de un proveedor puede llegar con retraso y su cobertura depende del tipo de facturación. La ficha indica el corte en días UTC cerrados del informe de organización de Anthropic. Los proveedores sin una integración compatible se muestran sin cifra. Eliminar un proveedor borra también su configuración local de facturación.
