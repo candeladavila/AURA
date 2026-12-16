@@ -8,6 +8,7 @@ export type AccountApi = Pick<
 export type SecretStorageLike = Pick<vscode.SecretStorage, "get" | "store" | "delete">;
 
 const SESSION_KEY = "aura.session";
+export { SESSION_KEY as accountSessionStorageKey };
 
 /** Sesión guardada: el token, su caducidad y el origen HTTPS del servidor que la emitió. */
 interface StoredSession extends SessionToken {

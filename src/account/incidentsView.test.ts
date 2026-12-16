@@ -37,7 +37,7 @@ function openView(read: ReadIncidents) {
 }
 
 it("abre la vista desde Cuenta y muestra tipo, fecha y hora", async () => {
-  expect(renderHome([], [], "test", true, "account")).toContain('data-command="aura.incidents.open"');
+  expect(renderHome([], [], undefined, true, "account")).toContain('data-command="aura.incidents.open"');
   const { load } = openView(async () => [incident]);
   const [row] = await load();
   expect(row?.label).toMatch(/GitHub/i);
