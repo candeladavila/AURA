@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { chatMenuHtml, chatMenuScript, chatMenuStyles } from "../chat/chatContextMenu";
 import type { Chat } from "../persistence/chatStore";
+import { monthlySpendHtml, monthlySpendScript, monthlySpendStyle } from "./monthlySpendHtml";
 
 export type Summary = { id?: string; name: string; status: "valid" | "invalid" | "unchecked" | "missing" };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -23,7 +24,7 @@ function chatRows(chats: readonly ListedChat[]): string {
 export function renderHome(providers: readonly Summary[], chats: readonly ListedChat[] = [], nonce = randomUUID(), signedIn = false, activePage: "home" | "providers" | "account" | "history" = "home", loadError = false): string {
   const labels = { valid: "Conectado", invalid: "Error de conexión", unchecked: "Sin comprobar", missing: "Sin clave" };
   const rows = providers.map((p) => `<li><span>${escapeHtml(p.name)}</span><span class="status ${p.status}"><span aria-hidden="true">●</span> ${labels[p.status]}</span></li>`).join("");
-  const management = providers.map((p) => `<li><div class="provider-header"><span>${escapeHtml(p.name)}</span><span class="status ${p.status}"><span aria-hidden="true">●</span> ${labels[p.status]}</span></div><div class="usage"><span>Consumo no disponible</span><div class="usage-track" aria-hidden="true"></div></div><div class="provider-actions"><button data-command="aura.providers.testConnection" data-provider="${escapeHtml(p.id ?? "")}">Comprobar conexión</button><button data-command="aura.providers.edit" data-provider="${escapeHtml(p.id ?? "")}">Editar</button><button data-command="aura.providers.delete" data-provider="${escapeHtml(p.id ?? "")}">Eliminar</button></div></li>`).join("");
+  const management = providers.map((p) => `<li><div class="provider-header"><span>${escapeHtml(p.name)}</span><span class="status ${p.status}"><span aria-hidden="true">●</span> ${labels[p.status]}</span></div>${monthlySpendHtml(p.id)}<div class="provider-actions"><button data-command="aura.providers.testConnection" data-provider="${escapeHtml(p.id ?? "")}">Comprobar conexión</button><button data-command="aura.providers.edit" data-provider="${escapeHtml(p.id ?? "")}">Editar</button><button data-command="aura.providers.delete" data-provider="${escapeHtml(p.id ?? "")}">Eliminar</button></div></li>`).join("");
   const recent = chatRows(chats.slice(0, 5));
   const savedChats = chatRows(chats);
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'"><style nonce="${nonce}">
@@ -33,10 +34,12 @@ export function renderHome(providers: readonly Summary[], chats: readonly Listed
   .chat-open{display:flex;width:100%;gap:12px;padding:10px 4px;align-items:flex-start;text-align:start}
   .chat-open{background:transparent;border:0;overflow-wrap:anywhere}
   ${chatMenuStyles}
+  ${monthlySpendStyle}
   </style></head><body><nav class="nav" aria-label="Navegación de AURA">${([['home','Inicio'],['providers','Proveedores'],['history','Historial'],['account','Cuenta']] as const).map(([id,label]) => `<button data-page="${id}"${activePage === id ? ' class="selected" aria-current="page"' : ''}>${label}</button>`).join('')}</nav><main><div class="page" data-screen="home"${activePage === "home" ? "" : " hidden"}><div class="brand"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><defs><path id="p" d="M128 119 C116 102 98 72 98 49 C98 8 158 8 158 49 C158 72 140 102 128 119 Z"/></defs><g fill="currentColor"><use href="#p"/><use href="#p" transform="rotate(72 128 128)"/><use href="#p" transform="rotate(144 128 128)"/><use href="#p" transform="rotate(216 128 128)"/><use href="#p" transform="rotate(288 128 128)"/></g></svg><span>AURA</span><svg class="shield" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" role="img" aria-label="El enmascaramiento se realiza en local"><title>El enmascaramiento se realiza en local</title><path d="M12 2 3.5 5.5v5.7c0 5 3.4 8.6 8.5 10.8 5.1-2.2 8.5-5.8 8.5-10.8V5.5z"/><path d="m8 12 2.7 2.7L16.5 9"/></svg></div><section><div class="heading"><h2>Proveedores</h2><button class="icon-button" data-command="aura.providers.add" aria-label="Añadir proveedor">+</button></div>${rows ? `<ul class="providers">${rows}</ul>` : (loadError ? '' : '<p class="empty">Todavía no has configurado ningún proveedor.</p><button class="link" data-command="aura.providers.add">Añadir proveedor</button>')}</section><section><div class="heading"><h2>Conversaciones recientes</h2><button class="icon-button" data-command="aura.chat.open" aria-label="Abrir chat">+</button></div>${recent ? `<ul class="recent">${recent}</ul><button type="button" class="link" data-show-history aria-controls="conversation-history">Mostrar más</button>` : '<p class="empty">Aún no hay conversaciones. Abre el chat para empezar.</p>'}</section></div><section class="page" data-screen="account"${activePage === "account" ? "" : " hidden"}><div class="heading"><h2>Cuenta</h2></div><p>${signedIn ? "Sesión iniciada" : "Sin iniciar sesión"}</p><div class="account">${signedIn ? '<button data-command="aura.account.edit">Modificar cuenta</button><button data-command="aura.account.delete">Eliminar cuenta</button><button data-command="aura.account.logout">Cerrar sesión</button>' : '<button data-command="aura.account.login">Iniciar sesión</button><button data-command="aura.account.create">Crear cuenta</button>'}</div></section><section class="page" data-screen="providers"${activePage === "providers" ? "" : " hidden"}><div class="heading"><h2>Proveedores de IA</h2><button class="icon-button" data-command="aura.providers.add" aria-label="Añadir proveedor">+</button></div>${management ? `<ul class="providers management">${management}</ul>` : (loadError ? '' : '<p class="empty">Todavía no has configurado ningún proveedor.</p><button class="link" data-command="aura.providers.add">Añadir proveedor</button>')}</section><section id="conversation-history" class="page" data-screen="history"${activePage === "history" ? "" : " hidden"}><div class="heading"><h2>Conversaciones</h2></div>${savedChats ? `<ul class="recent">${savedChats}</ul>` : '<p class="empty">Aún no hay conversaciones.</p>'}<button class="link" data-command="aura.history.focus">Historial de peticiones</button></section>${loadError ? '<div role="alert"><p>No se pudieron cargar los proveedores.</p><button class="link" data-command="aura.home.retry">Reintentar</button></div>' : ''}</main>
 ${chatMenuHtml}
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
+${monthlySpendScript}
 ${chatMenuScript}
 const closeChatMenu = bindChatMenu((chatAction, chatId) => vscode.postMessage({ chatAction, chatId }));
 const tabs = [...document.querySelectorAll('button[data-page]')];
@@ -44,7 +47,8 @@ const screens = [...document.querySelectorAll('[data-screen]')];
 
 function focusKey(button) {
   return [button.closest('[data-screen]')?.dataset.screen, button.dataset.page,
-    button.dataset.command, button.dataset.provider, button.dataset.chatId].join('|');
+    button.dataset.command, button.dataset.provider, button.dataset.chatId,
+    button.dataset.billingAction, button.closest('[data-billing-provider]')?.dataset.billingProvider].join('|');
 }
 const saved = vscode.getState?.();
 if (saved?.focusKey) {

@@ -14,6 +14,8 @@ import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
 import { checkableProviders, createConnectionChecker } from "./providers/connectivityAdapter";
 import { ProvidersService } from "./providers/providersService";
+import { MonthlyBudget } from "./providers/monthlyBudget";
+import { configureMonthlyBudget } from "./providers/ui/monthlyBudgetFlow";
 import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
@@ -164,11 +166,16 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           },
           chatViewId,
         );
+      const billing = new MonthlyBudget(context.secrets);
       context.subscriptions.push(sidebar, ...registerHomeView(vscode, {
         listProviders: () => service.listProviders(),
         listChats: () => history.listChats(),
         onChanged: onProvidersChanged,
         onChatsChanged: (listener) => history.onChatsChanged(listener),
+        billing: {
+          read: (provider) => billing.read(provider),
+          configure: (provider) => configureMonthlyBudget(vscode.window, billing, provider),
+        },
         async onChatAction(action) {
           try {
             if (action.type === "openChat") await vscode.commands.executeCommand(`${chatViewId}.focus`);

@@ -3,6 +3,8 @@ import type * as vscode from "vscode";
 import type { ProviderView } from "../providers/providersService";
 import type { Chat } from "../persistence/chatStore";
 import { parseSelectorMessage, type SavedChatAction } from "../chat/selectorMessages";
+import type { MonthlyBudgetView } from "../providers/monthlyBudget";
+import { supportsMonthlySpend, type SpendProvider } from "../providers/monthlySpend";
 
 import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
 export { renderHome } from "./homeHtml";
@@ -15,6 +17,10 @@ export function registerHomeView(api: typeof vscode, deps: {
   onChanged(listener: () => void): vscode.Disposable;
   onChatsChanged?(listener: () => void): vscode.Disposable;
   onChatAction?(action: SavedChatAction): Promise<void>;
+  billing?: {
+    read(provider: SpendProvider): Promise<MonthlyBudgetView>;
+    configure(provider: SpendProvider): Promise<boolean>;
+  };
   isSignedIn?(): Promise<boolean>;
   guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> };
 }): vscode.Disposable[] {
@@ -31,6 +37,8 @@ export function registerHomeView(api: typeof vscode, deps: {
       let signedIn = false;
       let lastSummaries: Summary[] = [];
       let lastChats: Chat[] = [];
+      const configuringBilling = new Set<SpendProvider>();
+      const currentBillingQueries = new Map<SpendProvider, symbol>();
       const update = async () => {
         const revision = ++generation;
         try {
@@ -51,6 +59,34 @@ export function registerHomeView(api: typeof vscode, deps: {
       refresh = () => { void update(); };
       view.webview.onDidReceiveMessage(async (message: unknown) => {
         if (typeof message !== "object" || message === null) return;
+        const billingAction = Reflect.get(message, "billingAction");
+        if (billingAction === "refresh" || billingAction === "configure") {
+          const provider = Reflect.get(message, "provider");
+          if (!deps.billing || typeof provider !== "string" || !supportsMonthlySpend(provider) || !providerIds.has(provider)) return;
+          const revision = generation;
+          const publish = async (read: () => Promise<MonthlyBudgetView>) => {
+            const query = Symbol();
+            currentBillingQueries.set(provider, query);
+            const result = await read();
+            if (revision === generation && currentBillingQueries.get(provider) === query) {
+              await view.webview.postMessage({ type: "monthlySpend", provider, result });
+            }
+          };
+          const { billing } = deps;
+          if (billingAction === "configure") {
+            if (configuringBilling.has(provider)) return;
+            configuringBilling.add(provider);
+            try {
+              if (!await billing.configure(provider)) return;
+              await publish(() => billing.read(provider));
+            } catch {
+              await publish(async () => ({ status: "error" }));
+            } finally { configuringBilling.delete(provider); }
+          } else {
+            await publish(() => billing.read(provider));
+          }
+          return;
+        }
         const chatAction = parseSelectorMessage({ type: Reflect.get(message, "chatAction"), chatId: Reflect.get(message, "chatId") });
         if (chatAction && "chatId" in chatAction) {
           if (lastChats.some(({ id }) => id === chatAction.chatId)) await deps.onChatAction?.(chatAction);
