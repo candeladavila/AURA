@@ -46,6 +46,45 @@ const anthropic = {
   protocol: "anthropic-messages",
 } as const;
 
+const subscription = {
+  id: "chatgpt-subscription",
+  url: "https://api.openai.com/v1/responses",
+  protocol: "chatgpt-responses",
+} as const;
+
+it("envía el prompt enmascarado con el token OAuth y solo acepta una respuesta completada", async () => {
+  const key = "credencial-oauth-ficticia";
+  const model = "modelo-de-suscripcion";
+  const attempt = vi.fn();
+  transport.get("https://api.openai.com").intercept({
+    path: "/v1/responses", method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({ model, input: [{ role: "user", content: prompt }], store: false, stream: true }),
+  }).reply(200, [
+    'event: response.output_text.delta\r\ndata: {"type":"response.output_text.delta","delta":"Hola "}\r\n\r\n',
+    'data: {"type":"response.output_text.delta","delta":"mundo"}\n\n',
+    'data: {"type":"response.completed","response":{"usage":{"input_tokens":4,"output_tokens":2,"total_tokens":6}}}\n\n',
+  ].join(""), { headers: { "content-type": "text/event-stream" } });
+  await expect(sendPrompt({ provider: subscription, model, prompt }, { getApiKey: async () => key }, attempt))
+    .resolves.toBe("Hola mundo");
+  expect(attempt).toHaveBeenCalledWith({ sentAt: expect.any(Number), tokens: { input: 4, output: 2, total: 6 } });
+});
+
+it("rechaza un stream truncado aunque haya recibido texto", async () => {
+  transport.get("https://api.openai.com").intercept({ path: "/v1/responses", method: "POST" })
+    .reply(200, 'data: {"type":"response.output_text.delta","delta":"Texto incompleto"}\n\n');
+  await expect(sendPrompt({ provider: subscription, model: "modelo-elegido", prompt }, { getApiKey: async () => "token-ficticio" }))
+    .rejects.toMatchObject({ code: "PROVIDER" });
+});
+
+it("no envía el token de ChatGPT a un endpoint distinto del oficial", async () => {
+  const getApiKey = vi.fn(async () => "token-ficticio");
+  await expect(sendPrompt({
+    provider: { ...subscription, url: "https://ejemplo.invalid/v1/responses" }, model: "modelo-elegido", prompt,
+  }, { getApiKey })).rejects.toMatchObject({ code: "ENDPOINT" });
+  expect(getApiKey).not.toHaveBeenCalled();
+});
+
 it("envía el modelo seleccionado a Anthropic y reúne los bloques de texto en orden", async () => {
   const key = "credencial-ficticia-de-anthropic";
   const model = "claude-haiku-4-5-20251001";
