@@ -1,4 +1,5 @@
 import type { SecretIncident } from "../persistence/incidentQueue";
+import { isRequestDetectionType } from "../persistence/requestHistory";
 
 /** Respuesta del backend de cuentas ya leída. */
 export interface HttpResponse {
@@ -16,6 +17,8 @@ export type Transport = (request: {
 }) => Promise<HttpResponse>;
 
 const INCIDENT_TIMEOUT_MS = 2_000;
+
+export interface IncidentRange { from: string; to: string }
 
 export interface NewAccount {
   firstName: string;
@@ -132,6 +135,28 @@ export class AccountClient {
     const { status } = await this.request("POST", "/incidents", { authorization: `Bearer ${token}` },
       { credentialType, detectedAt }, INCIDENT_TIMEOUT_MS);
     if (status !== 201) throw new AccountApiError(status, INVALID_RESPONSE);
+  }
+
+  /** Metadatos de incidencias de la cuenta de la sesión, en orden de detección descendente. */
+  async listIncidents(token: string, range?: IncidentRange): Promise<SecretIncident[]> {
+    const path = range ? "/incidents?" + new URLSearchParams({ from: range.from, to: range.to }) : "/incidents";
+    let response: HttpResponse;
+    try {
+      response = await this.request("GET", path, { authorization: `Bearer ${token}` }, undefined, INCIDENT_TIMEOUT_MS);
+    } catch (error) {
+      const status = error instanceof AccountApiError ? error.status : 0;
+      throw new AccountApiError(status, status === 401 ? "La sesión no es válida." : "No se pudieron consultar las incidencias.");
+    }
+    const incidents = (response.body as { incidents?: unknown } | null)?.incidents;
+    if (response.status !== 200 || !Array.isArray(incidents)) throw new AccountApiError(0, INVALID_RESPONSE);
+    return incidents.map((incident: unknown) => {
+      const { credentialType, detectedAt } = (incident as Partial<SecretIncident> | null) ?? {};
+      if (typeof credentialType !== "string" || !isRequestDetectionType(credentialType)
+        || !isDateText(detectedAt) || new Date(detectedAt).toISOString() !== detectedAt) {
+        throw new AccountApiError(0, INVALID_RESPONSE);
+      }
+      return { credentialType, detectedAt };
+    });
   }
 
   private async send<T>(
