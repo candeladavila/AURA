@@ -5,6 +5,7 @@ import type { Chat } from "../persistence/chatStore";
 import { parseSelectorMessage, type SavedChatAction } from "../chat/selectorMessages";
 import type { MonthlyBudgetView } from "../providers/monthlyBudget";
 import { supportsMonthlySpend, type SpendProvider } from "../providers/monthlySpend";
+import { isSubscriptionProvider, type SubscriptionProvider, type SubscriptionUsage } from "../providers/subscriptionUsage";
 
 import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
 import type { BillingPanelState } from "./monthlySpendHtml";
@@ -21,6 +22,10 @@ export function registerHomeView(api: typeof vscode, deps: {
   billing?: {
     read(provider: SpendProvider): Promise<MonthlyBudgetView>;
     configure(provider: SpendProvider): Promise<boolean>;
+  };
+  subscriptions?: {
+    read(provider: SubscriptionProvider): Promise<SubscriptionUsage>;
+    manage(provider: SubscriptionProvider): PromiseLike<unknown>;
   };
   isSignedIn?(): Promise<boolean>;
   guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> };
@@ -41,6 +46,8 @@ export function registerHomeView(api: typeof vscode, deps: {
       const configuringBilling = new Set<SpendProvider>();
       const currentBillingQueries = new Map<SpendProvider, symbol>();
       const billingStates = new Map<SpendProvider, BillingPanelState>();
+      const subscriptionStates = new Map<SubscriptionProvider, SubscriptionUsage>();
+      let disposed = false;
       const postBilling = (provider: SpendProvider, result: BillingPanelState) =>
         view.webview.postMessage({ type: "monthlySpend", provider, result });
       const update = async () => {
@@ -60,18 +67,38 @@ export function registerHomeView(api: typeof vscode, deps: {
           const summaries: Summary[] = providers.map((p) => ({ id: p.id, name: p.name, status: p.maskedApiKey === undefined ? "missing" : p.status }));
           lastSummaries = summaries;
           lastChats = deps.listChats();
-          view.webview.html = renderHome(summaries, lastChats, randomUUID(), signedIn, activePage, false, billingStates);
+          view.webview.html = renderHome(summaries, lastChats, randomUUID(), signedIn, activePage, false, billingStates, subscriptionStates);
         } catch {
-          if (revision === generation) view.webview.html = renderHome(lastSummaries, lastChats, randomUUID(), signedIn, activePage, true, billingStates);
+          if (revision === generation) view.webview.html = renderHome(lastSummaries, lastChats, randomUUID(), signedIn, activePage, true, billingStates, subscriptionStates);
         }
       };
       refresh = () => { void update(); };
       view.webview.onDidReceiveMessage(async (message: unknown) => {
         if (typeof message !== "object" || message === null) return;
+        const subscriptionAction = Reflect.get(message, "subscriptionAction");
+        if (subscriptionAction === "refresh" || subscriptionAction === "manage") {
+          const provider = Reflect.get(message, "provider");
+          const { subscriptions } = deps;
+          if (!subscriptions || !isSubscriptionProvider(provider)) return;
+          if (subscriptionAction === "manage") {
+            await subscriptions.manage(provider);
+          } else if (subscriptionStates.get(provider)?.status !== "loading") {
+            subscriptionStates.set(provider, { status: "loading" });
+            const result = await subscriptions.read(provider).catch(() => ({ status: "unavailable" } as const));
+            if (!disposed) {
+              subscriptionStates.set(provider, result);
+              await view.webview.postMessage({ type: "subscriptionUsage", provider, result });
+            }
+          }
+          return;
+        }
         const billingAction = Reflect.get(message, "billingAction");
         if (billingAction === "ready") {
           // La respuesta puede llegar mientras el webview está cargando un HTML nuevo.
           for (const [provider, result] of billingStates) void postBilling(provider, result);
+          for (const [provider, result] of subscriptionStates) {
+            void view.webview.postMessage({ type: "subscriptionUsage", provider, result });
+          }
           return;
         }
         if (billingAction === "refresh" || billingAction === "configure") {
@@ -135,7 +162,10 @@ export function registerHomeView(api: typeof vscode, deps: {
         });
       });
       view.onDidChangeVisibility(() => { if (view.visible) refresh?.(); });
-      view.onDidDispose(() => { refresh = undefined; generation++; currentBillingQueries.clear(); billingStates.clear(); });
+      view.onDidDispose(() => {
+        disposed = true; refresh = undefined; generation++;
+        currentBillingQueries.clear(); billingStates.clear(); subscriptionStates.clear();
+      });
       refresh();
     },
   });

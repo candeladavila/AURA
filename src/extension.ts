@@ -17,6 +17,7 @@ import { ProvidersService } from "./providers/providersService";
 import { MonthlyBudget } from "./providers/monthlyBudget";
 import { configureMonthlyBudget } from "./providers/ui/monthlyBudgetFlow";
 import { supportsMonthlySpend } from "./providers/monthlySpend";
+import { readSubscriptionUsage } from "./providers/subscriptionClients";
 import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
@@ -178,6 +179,13 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           read: (provider) => billing.read(provider),
           configure: (provider) => configureMonthlyBudget(vscode.window, billing, provider,
             async () => (await service.listProviders()).some(({ id }) => id === provider)),
+        },
+        subscriptions: {
+          read: (provider) => vscode.env.remoteName || !vscode.workspace.isTrusted
+            ? Promise.resolve({ status: "unsupported" })
+            : readSubscriptionUsage(provider),
+          manage: (provider) => vscode.env.openExternal(vscode.Uri.parse(provider === "chatgpt"
+            ? "https://chatgpt.com/settings/usage" : "https://claude.ai/settings/usage")),
         },
         async onChatAction(action) {
           try {
