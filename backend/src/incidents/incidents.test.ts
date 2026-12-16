@@ -191,3 +191,52 @@ describe("recepción de incidencias de secretos (HU04-T02)", () => {
     expect(rows[0].total).toBe(1);
   });
 });
+
+describe("consulta de incidencias de secretos (HU04-T03)", () => {
+  const list = (token?: string, params = "") => app.inject({
+    method: "GET", url: "/incidents" + params,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+
+  it("devuelve solo metadatos de la cuenta autenticada, de más reciente a más antigua", async () => {
+    const ada = await login("ada@example.com");
+    const grace = await login("grace@example.com");
+    expect((await list(grace)).json()).toEqual({ incidents: [] });
+    const earlier = { credentialType: "jwt", detectedAt: "2026-12-13T23:00:00.000Z" };
+    const latest = { credentialType: "github-token", detectedAt: DETECTED_AT };
+    await sendIncident(ada, earlier);
+    await sendIncident(ada, latest);
+    await sendIncident(grace, { credentialType: "known-secret", detectedAt: DETECTED_AT });
+
+    const response = await list(ada);
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.json()).toEqual({ incidents: [latest, earlier] });
+  });
+
+  it("acepta el inicio del intervalo y excluye su fin", async () => {
+    const token = await login("ada@example.com");
+    const from = "2026-12-13T23:00:00.000Z";
+    const to = "2026-12-14T09:00:00.000Z";
+    const inside = { credentialType: "jwt", detectedAt: from };
+    await sendIncident(token, { credentialType: "github-token", detectedAt: to });
+    await sendIncident(token, { credentialType: "jwt", detectedAt: "2026-12-13T22:59:59.999Z" });
+    await sendIncident(token, inside);
+    const response = await list(token, "?" + new URLSearchParams({ from, to }));
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ incidents: [inside] });
+  });
+
+  it("comprueba la sesión y rechaza filtros inválidos sin repetir su valor", async () => {
+    expect((await list(undefined, "?from=" + FAKE_SECRET)).statusCode).toBe(401);
+    const token = await login("ada@example.com");
+    const response = await list(token, "?from=" + FAKE_SECRET);
+    expect(response.statusCode).toBe(400);
+    expect(response.body).not.toContain(FAKE_SECRET);
+    expect(logs).not.toContain(FAKE_SECRET);
+    const day = "2026-12-14T00:00:00.000Z";
+    expect((await list(token, "?" + new URLSearchParams({ from: day, to: day }))).statusCode).toBe(400);
+    expect((await list(token, "?" + new URLSearchParams({ from: day }))).statusCode).toBe(400);
+    expect((await list(token, "?userId=otro-usuario")).statusCode).toBe(400);
+  });
+});
