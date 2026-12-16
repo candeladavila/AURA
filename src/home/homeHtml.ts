@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { chatMenuHtml, chatMenuScript, chatMenuStyles } from "../chat/chatContextMenu";
 import type { Chat } from "../persistence/chatStore";
-import { monthlySpendHtml, monthlySpendScript, monthlySpendStyle } from "./monthlySpendHtml";
+import type { SpendProvider } from "../providers/monthlySpend";
+import { billingSnapshot, monthlySpendHtml, monthlySpendScript, monthlySpendStyle, type BillingPanelState } from "./monthlySpendHtml";
 
 export type Summary = { id?: string; name: string; status: "valid" | "invalid" | "unchecked" | "missing" };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -21,7 +22,7 @@ function chatRows(chats: readonly ListedChat[]): string {
 }
 
 /** El HTML solo recibe nombres, estados y títulos enmascarados, nunca claves ni mensajes. */
-export function renderHome(providers: readonly Summary[], chats: readonly ListedChat[] = [], nonce = randomUUID(), signedIn = false, activePage: "home" | "providers" | "account" | "history" = "home", loadError = false): string {
+export function renderHome(providers: readonly Summary[], chats: readonly ListedChat[] = [], nonce = randomUUID(), signedIn = false, activePage: "home" | "providers" | "account" | "history" = "home", loadError = false, billing: ReadonlyMap<SpendProvider, BillingPanelState> = new Map()): string {
   const labels = { valid: "Conectado", invalid: "Error de conexión", unchecked: "Sin comprobar", missing: "Sin clave" };
   const rows = providers.map((p) => `<li><span>${escapeHtml(p.name)}</span><span class="status ${p.status}"><span aria-hidden="true">●</span> ${labels[p.status]}</span></li>`).join("");
   const management = providers.map((p) => `<li><div class="provider-header"><span>${escapeHtml(p.name)}</span><span class="status ${p.status}"><span aria-hidden="true">●</span> ${labels[p.status]}</span></div>${monthlySpendHtml(p.id)}<div class="provider-actions"><button data-command="aura.providers.testConnection" data-provider="${escapeHtml(p.id ?? "")}">Comprobar conexión</button><button data-command="aura.providers.edit" data-provider="${escapeHtml(p.id ?? "")}">Editar</button><button data-command="aura.providers.delete" data-provider="${escapeHtml(p.id ?? "")}">Eliminar</button></div></li>`).join("");
@@ -39,6 +40,7 @@ export function renderHome(providers: readonly Summary[], chats: readonly Listed
 ${chatMenuHtml}
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
+const initialBilling = ${billingSnapshot(billing)};
 ${monthlySpendScript}
 ${chatMenuScript}
 const closeChatMenu = bindChatMenu((chatAction, chatId) => vscode.postMessage({ chatAction, chatId }));

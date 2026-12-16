@@ -16,6 +16,7 @@ import { checkableProviders, createConnectionChecker } from "./providers/connect
 import { ProvidersService } from "./providers/providersService";
 import { MonthlyBudget } from "./providers/monthlyBudget";
 import { configureMonthlyBudget } from "./providers/ui/monthlyBudgetFlow";
+import { supportsMonthlySpend } from "./providers/monthlySpend";
 import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
@@ -94,10 +95,12 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     }));
     if (context.globalState) {
       const credentials = new SecretStorageCredentialStore(context.secrets);
+      const billing = new MonthlyBudget(context.secrets);
       const service = new ProvidersService(
         context.globalState,
         credentials,
         createConnectionChecker(),
+        async (id) => { if (supportsMonthlySpend(id)) await billing.remove(id); },
       );
       const providersChanged = new Set<() => unknown>();
       const onProvidersChanged = (listener: () => unknown) => {
@@ -166,7 +169,6 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           },
           chatViewId,
         );
-      const billing = new MonthlyBudget(context.secrets);
       context.subscriptions.push(sidebar, ...registerHomeView(vscode, {
         listProviders: () => service.listProviders(),
         listChats: () => history.listChats(),
@@ -174,7 +176,8 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         onChatsChanged: (listener) => history.onChatsChanged(listener),
         billing: {
           read: (provider) => billing.read(provider),
-          configure: (provider) => configureMonthlyBudget(vscode.window, billing, provider),
+          configure: (provider) => configureMonthlyBudget(vscode.window, billing, provider,
+            async () => (await service.listProviders()).some(({ id }) => id === provider)),
         },
         async onChatAction(action) {
           try {

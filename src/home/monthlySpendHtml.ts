@@ -1,4 +1,11 @@
-import { supportsMonthlySpend } from "../providers/monthlySpend";
+import type { MonthlyBudgetView } from "../providers/monthlyBudget";
+import { supportsMonthlySpend, type SpendProvider } from "../providers/monthlySpend";
+
+export type BillingPanelState = MonthlyBudgetView | { status: "loading" };
+
+export function billingSnapshot(states: ReadonlyMap<SpendProvider, BillingPanelState>): string {
+  return JSON.stringify([...states]).replace(/</g, "\\u003c");
+}
 
 const unavailable: ReadonlyMap<string, string> = new Map([
   ["gemini", "Google Cloud Billing publica el gasto por proyecto y servicio."],
@@ -32,25 +39,24 @@ const billingPanels = new Map([...document.querySelectorAll('[data-billing-provi
   (panel) => [panel.dataset.billingProvider, panel],
 ));
 const usd = new Intl.NumberFormat('es', { style: 'currency', currency: 'USD', currencyDisplay: 'code' });
+const utcDate = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 document.addEventListener('click', (event) => {
   const action = event.target.closest('button[data-billing-action]');
   if (!action || action.disabled) return;
   const panel = action.closest('[data-billing-provider]');
   if (action.dataset.billingAction === 'refresh') {
-    panel.querySelector('[data-billing-status]').textContent = 'Consultando el gasto mensual…';
-    panel.querySelector('progress').hidden = true;
+    renderBilling(panel.dataset.billingProvider, { status: 'loading' });
   }
   vscode.postMessage({ billingAction: action.dataset.billingAction, provider: panel.dataset.billingProvider });
 });
-window.addEventListener('message', ({ data }) => {
-  if (data?.type !== 'monthlySpend') return;
-  const panel = billingPanels.get(data.provider);
+function renderBilling(provider, result) {
+  const panel = billingPanels.get(provider);
   if (!panel) return;
-  const { result } = data;
   const status = panel.querySelector('[data-billing-status]');
   const progress = panel.querySelector('progress');
   progress.hidden = true;
   const messages = {
+    loading: 'Consultando el gasto mensual…',
     unconfigured: 'Consumo no disponible. Configura la credencial y el presupuesto.',
     permission: 'Consumo no disponible. Revisa la credencial y los permisos de facturación.',
     'no-data': result.scope === 'api-key'
@@ -66,15 +72,27 @@ window.addEventListener('message', ({ data }) => {
   const month = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
   const scope = result.scope === 'api-key' ? 'API key' : 'Organización';
   const period = ' · ' + scope + ' · ' + month + ' (UTC)';
+  let cutoff = '';
+  if (provider === 'anthropic' && result.scope === 'organization') {
+    const through = result.through ? utcDate.format(new Date(result.through + 'T00:00:00Z')) : '';
+    cutoff = through
+      ? ' · Días cerrados hasta el ' + through + ' (UTC). El último día puede estar incompleto.'
+      : ' · El informe solo incluye días UTC cerrados.';
+  }
   if (result.status !== 'available') {
-    status.textContent = messages[result.status] + ' Presupuesto: ' + usd.format(result.budget) + period;
+    status.textContent = messages[result.status] + ' Presupuesto: ' + usd.format(result.budget) + period + cutoff;
     return;
   }
   status.textContent = usd.format(result.amount) + ' de ' + usd.format(result.budget)
     + period
-    + (result.amount > result.budget ? ' · Presupuesto superado' : '');
+    + (result.amount > result.budget ? ' · Presupuesto superado' : '') + cutoff;
   progress.setAttribute('max', String(result.budget));
   progress.setAttribute('value', String(Math.max(0, Math.min(result.amount, result.budget))));
   progress.hidden = false;
+}
+window.addEventListener('message', ({ data }) => {
+  if (data?.type === 'monthlySpend') renderBilling(data.provider, data.result);
 });
+for (const [provider, result] of initialBilling) renderBilling(provider, result);
+if (billingPanels.size) vscode.postMessage({ billingAction: 'ready' });
 `;

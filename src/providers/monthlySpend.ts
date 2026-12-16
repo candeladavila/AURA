@@ -61,8 +61,12 @@ export async function fetchMonthlySpend(
     if (end <= start.getTime() / 1000) return { status: "no-data" };
     url.searchParams.set("end_time", String(end));
   } else {
+    const end = new Date(now);
+    if (analytics) end.setUTCMinutes(0, 0, 0);
+    else end.setUTCHours(0, 0, 0, 0);
+    if (end <= start) return { status: "no-data" };
     url.searchParams.set("starting_at", start.toISOString());
-    url.searchParams.set("ending_at", now.toISOString());
+    url.searchParams.set("ending_at", end.toISOString());
   }
   if (apiKeyId !== undefined) {
     url.searchParams.set(openai ? "api_key_ids" : "api_key_ids[]", apiKeyId);
@@ -86,6 +90,8 @@ export async function fetchMonthlySpend(
       if (!Array.isArray(page?.data) || typeof page.has_more !== "boolean") return { status: "error" };
       const rows = costRows(page.data, analytics);
       if (!rows) return { status: "error" };
+      // El informe diario de Anthropic publica también días cerrados sin cargos.
+      if (!openai && !analytics && page.data.length > 0) found = true;
       for (const result of rows) {
         const row = record(result);
         const dimensions = analytics ? record(row?.group) : row;
