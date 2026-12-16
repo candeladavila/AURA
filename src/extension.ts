@@ -18,7 +18,7 @@ import { MonthlyBudget } from "./providers/monthlyBudget";
 import { configureMonthlyBudget } from "./providers/ui/monthlyBudgetFlow";
 import { supportsMonthlySpend } from "./providers/monthlySpend";
 import { ChatGptPlan, readSubscriptionUsage } from "./providers/subscriptionClients";
-import { runChatGptAction } from "./providers/ui/chatGptPlanFlow";
+import { runChatGptAction, type ChatGptAction } from "./providers/ui/chatGptPlanFlow";
 import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
@@ -113,8 +113,23 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         providersChanged.add(listener);
         return { dispose: () => { providersChanged.delete(listener); } };
       };
+      let chatGptActionPending = false;
+      const actOnChatGpt = async (action: ChatGptAction) => {
+        if (!subscriptionSupported() || chatGptActionPending) return;
+        chatGptActionPending = true;
+        try {
+          await runChatGptAction(vscode, chatGpt, action);
+          for (const listener of [...providersChanged]) listener();
+        } finally { chatGptActionPending = false; }
+      };
+      const canConnectChatGpt = () => subscriptionSupported()
+        ? chatGpt.view().then((connection) => connection === undefined, () => false)
+        : Promise.resolve(false);
       context.subscriptions.push(...registerProvidersView(createProvidersViewHost(vscode), {
         service, checkableProviders,
+        chatGpt: { canConnect: canConnectChatGpt, connect: async () => {
+          if (await canConnectChatGpt()) await actOnChatGpt("connect");
+        } },
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
       }));
       context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
@@ -200,10 +215,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           chatGpt: {
             supported: subscriptionSupported,
             view: () => chatGpt.view(),
-            act: async (action) => {
-              await runChatGptAction(vscode, chatGpt, action);
-              for (const listener of [...providersChanged]) listener();
-            },
+            act: actOnChatGpt,
           },
         },
         async onChatAction(action) {

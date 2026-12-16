@@ -23,6 +23,7 @@ export interface ProvidersViewDeps {
   service: Pick<ProvidersService,
     "listCatalog" | "listProviders" | "addProvider" | "updateApiKey" | "updateModels" | "deleteProvider" | "testConnection">;
   checkableProviders: readonly string[];
+  chatGpt?: AddProviderDeps["chatGpt"];
   /** Se llama cada vez que cambian los proveedores, para que otras vistas (la conversación) los vuelvan a leer. */
   onProvidersChanged?: () => void;
   /** Flujos de la vista; se pueden sustituir en las pruebas. */
@@ -74,8 +75,10 @@ export function registerProvidersView(host: ProvidersViewHost, deps: ProvidersVi
   return [
     host.createTreeView(providersViewId, { treeDataProvider }),
     host.registerCommand("aura.providers.refresh", refresh),
-    host.registerCommand("aura.providers.add", () =>
-      flows.add({ service: deps.service, ui: flowUi, checkableProviders: deps.checkableProviders, onChanged: refresh })),
+    host.registerCommand("aura.providers.add", () => flows.add({
+      service: deps.service, ui: flowUi, checkableProviders: deps.checkableProviders, onChanged: refresh,
+      ...(deps.chatGpt && { chatGpt: deps.chatGpt }),
+    })),
     host.registerCommand("aura.providers.testConnection", async (item?: unknown) => {
       if (isProviderItem(item)) {
         await flows.testConnection({ service: deps.service, ui: flowUi, onChanged: refresh, editApiKey: editProvider }, item.id);
