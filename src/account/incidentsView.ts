@@ -28,44 +28,72 @@ export function registerIncidentsView(api: VsCode, deps: IncidentViewDeps): vsco
   let date: { label: string; range: IncidentRange } | undefined;
   let revision = 0;
   let sessionRevision = 0;
-  const refresh = () => { revision++; changes.fire(); };
+  let sessionLoad: { rows?: vscode.TreeItem[] } | undefined;
   const tree = api.window.createTreeView(viewId, {
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
       getTreeItem: (row: vscode.TreeItem) => row,
-      async getChildren(parent?: vscode.TreeItem) {
+      getChildren(parent?: vscode.TreeItem) {
         if (parent) return [];
-        const request = ++revision;
-        try {
-          const incidents = await deps.read(date?.range);
-          if (request !== revision) return [];
-          if (!incidents) {
-            tree.message = loginMessage;
-            return [];
-          }
-          tree.message = date
-            ? incidents.length ? "Fecha: " + date.label : "No hay incidencias de secretos el " + date.label + "."
-            : incidents.length ? "" : "Todavía no hay incidencias de secretos.";
-          return incidents.map(({ credentialType, detectedAt }) => {
-            const row = new api.TreeItem(detectionTypeLabel(credentialType) ?? "Credencial detectada", api.TreeItemCollapsibleState.None);
-            row.description = dateTime.format(new Date(detectedAt));
-            row.accessibilityInformation = { label: row.label + ", " + row.description };
-            return row;
-          });
-        } catch (error) {
-          if (request === revision) {
-            tree.message = error instanceof AccountApiError && error.status === 401
-              ? loginMessage : "No se pudieron cargar las incidencias de secretos. Pulsa Actualizar para reintentar.";
-          }
-          return [];
-        }
+        if (sessionLoad) return sessionLoad.rows ?? [];
+        return readRows(++revision);
       },
     },
   });
+
+  async function readRows(request: number): Promise<vscode.TreeItem[]> {
+    try {
+      const incidents = await deps.read(date?.range);
+      if (request !== revision) return [];
+      if (!incidents) {
+        tree.message = loginMessage;
+        return [];
+      }
+      tree.message = date
+        ? incidents.length ? "Fecha: " + date.label : "No hay incidencias de secretos el " + date.label + "."
+        : incidents.length ? "" : "Todavía no hay incidencias de secretos.";
+      return incidents.map(({ credentialType, detectedAt }) => {
+        const row = new api.TreeItem(detectionTypeLabel(credentialType) ?? "Credencial detectada", api.TreeItemCollapsibleState.None);
+        row.description = dateTime.format(new Date(detectedAt));
+        row.accessibilityInformation = { label: row.label + ", " + row.description };
+        return row;
+      });
+    } catch (error) {
+      if (request === revision) {
+        tree.message = error instanceof AccountApiError && error.status === 401
+          ? loginMessage : "No se pudieron cargar las incidencias de secretos. Pulsa Actualizar para reintentar.";
+      }
+      return [];
+    }
+  }
+
+  function loadSession() {
+    // VS Code puede mantener las filas visibles hasta que getChildren devuelve el nuevo árbol.
+    const loading: NonNullable<typeof sessionLoad> = {};
+    sessionLoad = loading;
+    const request = ++revision;
+    changes.fire();
+    void readRows(request).then((rows) => {
+      if (request !== revision) return;
+      loading.rows = rows;
+      changes.fire();
+    });
+  }
+
+  function refresh() {
+    if (sessionLoad && sessionLoad.rows === undefined) {
+      loadSession();
+      return;
+    }
+    sessionLoad = undefined;
+    revision++;
+    changes.fire();
+  }
+
   return [
-    changes, tree,
+    { dispose: () => { revision++; } }, changes, tree,
     tree.onDidChangeVisibility(({ visible }) => { if (visible) refresh(); }),
-    deps.onSessionChanged(() => { sessionRevision++; date = undefined; tree.message = ""; refresh(); }),
+    deps.onSessionChanged(() => { sessionRevision++; date = undefined; tree.message = ""; loadSession(); }),
     api.commands.registerCommand("aura.incidents.open", () => api.commands.executeCommand(viewId + ".focus")),
     api.commands.registerCommand("aura.incidents.refresh", refresh),
     api.commands.registerCommand("aura.incidents.filter", async () => {
