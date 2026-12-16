@@ -354,6 +354,20 @@ Registra una incidencia del usuario de la sesión (RF-14). Lleva la cabecera `Au
 - En ningún caso se retiene el prompt: se envía igualmente al proveedor (HU04-T01).
 - Dos incidencias iguales no se agrupan: cada llamada guarda una.
 
+### `GET /incidents`
+
+Devuelve las incidencias de la cuenta autenticada, de más reciente a más antigua. Usa `Authorization: Bearer <token>`. El servidor obtiene la identidad de la sesión.
+
+La consulta acepta el intervalo opcional `from` y `to`. Ambos parámetros deben estar presentes si se usa uno, deben ser fechas ISO 8601 con zona horaria y el inicio debe ser anterior al fin. El inicio es inclusivo y el fin exclusivo. La extensión convierte el día local elegido en el intervalo entre sus dos medianoches.
+
+| Respuesta | Cuándo | Cuerpo |
+| :--- | :--- | :--- |
+| `200` | Sesión activa | `{ "incidents": [{ "credentialType", "detectedAt" }] }`; la lista está vacía si no hay incidencias en el intervalo. |
+| `400` | Intervalo inválido o parámetros no admitidos | `{ "message": "El intervalo de fechas no es válido." }`, con `field` cuando se identifica un campo inválido. |
+| `401` | Sin sesión activa | `{ "message": "La sesión no es válida." }` |
+
+La respuesta envía `detectedAt` en UTC y `Cache-Control: no-store`. El listado solo contiene el tipo de credencial y el instante. La vista nativa **Incidencias de secretos** se abre desde **Cuenta → Ver incidencias de secretos** y muestra cada instante en la zona horaria local de VS Code.
+
 ### Cola local de la extensión
 
 Contrato de la cola que implementa HU04-T01, acordado con su responsable. Guarda las incidencias que no se han podido entregar porque el backend no respondía ([ADR-015](../adr/015-incidencias-en-el-backend.md)).

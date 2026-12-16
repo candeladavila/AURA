@@ -39,4 +39,4 @@ Las incidencias de secreto se guardan en el backend de cuentas, en la tabla `sec
 - Las detectadas con el backend caído se registran más tarde, siempre que la sesión siga abierta cuando vuelva la conexión. Si se cierra antes, se pierden: así nunca se atribuyen a otra cuenta, porque la sesión local no guarda el identificador del usuario. La extensión lo comprueba comparando el SHA-256 del token guardado en la cola con el del token actual.
 - La baja de la cuenta borra las incidencias en el backend, en cascada, y en la extensión solo tiene que vaciar la cola local. HU04-T01 añade la cola al borrado local de HU06-T05, que ya está integrado.
 - Si el catálogo de detección añade un tipo, hay que añadirlo también en el backend. Una prueba de contrato compara las dos listas y falla si no coinciden.
-- HU04-T03 devuelve las incidencias desde el backend, con otra ruta protegida por sesión.
+- HU04-T03 devuelve las incidencias de la cuenta autenticada con [`GET /incidents`](../backend/api-cuentas.md#get-incidents). La vista nativa muestra tipo, fecha y hora y permite filtrar por el día local de la detección.
