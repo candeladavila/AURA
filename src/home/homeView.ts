@@ -6,6 +6,8 @@ import { parseSelectorMessage, type SavedChatAction } from "../chat/selectorMess
 import type { MonthlyBudgetView } from "../providers/monthlyBudget";
 import { supportsMonthlySpend, type SpendProvider } from "../providers/monthlySpend";
 import { isSubscriptionProvider, type SubscriptionProvider, type SubscriptionUsage } from "../providers/subscriptionUsage";
+import type { ChatGptAction } from "../providers/ui/chatGptPlanFlow";
+import type { ChatGptPlanView } from "../providers/chatGptPlan";
 
 import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
 import type { BillingPanelState } from "./monthlySpendHtml";
@@ -26,6 +28,11 @@ export function registerHomeView(api: typeof vscode, deps: {
   subscriptions?: {
     read(provider: SubscriptionProvider): Promise<SubscriptionUsage>;
     manage(provider: SubscriptionProvider): PromiseLike<unknown>;
+    chatGpt?: {
+      supported(): boolean;
+      view(): Promise<ChatGptPlanView | undefined>;
+      act(action: ChatGptAction): Promise<void>;
+    };
   };
   isSignedIn?(): Promise<boolean>;
   guestState?: { get(key: string): unknown; update(key: string, value: boolean): Thenable<void> };
@@ -47,9 +54,20 @@ export function registerHomeView(api: typeof vscode, deps: {
       const currentBillingQueries = new Map<SpendProvider, symbol>();
       const billingStates = new Map<SpendProvider, BillingPanelState>();
       const subscriptionStates = new Map<SubscriptionProvider, SubscriptionUsage>();
+      let connecting = false;
       let disposed = false;
       const postBilling = (provider: SpendProvider, result: BillingPanelState) =>
         view.webview.postMessage({ type: "monthlySpend", provider, result });
+      const postChatGptConnection = async () => {
+        const chatGpt = deps.subscriptions?.chatGpt;
+        if (!chatGpt) return;
+        const supported = chatGpt.supported();
+        const connection = supported ? await chatGpt.view().catch(() => undefined) : undefined;
+        if (!disposed) await view.webview.postMessage({
+          type: "chatGptConnection", supported, connected: connection !== undefined,
+          modelCount: connection?.models.length, accountHint: connection?.accountHint,
+        });
+      };
       const update = async () => {
         const revision = ++generation;
         try {
@@ -76,6 +94,14 @@ export function registerHomeView(api: typeof vscode, deps: {
       view.webview.onDidReceiveMessage(async (message: unknown) => {
         if (typeof message !== "object" || message === null) return;
         const subscriptionAction = Reflect.get(message, "subscriptionAction");
+        if (subscriptionAction === "connect" || subscriptionAction === "disconnect" || subscriptionAction === "models") {
+          const chatGpt = deps.subscriptions?.chatGpt;
+          if (!chatGpt?.supported() || connecting || Reflect.get(message, "provider") !== "chatgpt") return;
+          connecting = true;
+          try { await chatGpt.act(subscriptionAction); }
+          finally { connecting = false; await postChatGptConnection(); }
+          return;
+        }
         if (subscriptionAction === "refresh" || subscriptionAction === "manage") {
           const provider = Reflect.get(message, "provider");
           const { subscriptions } = deps;
@@ -99,6 +125,7 @@ export function registerHomeView(api: typeof vscode, deps: {
           for (const [provider, result] of subscriptionStates) {
             void view.webview.postMessage({ type: "subscriptionUsage", provider, result });
           }
+          await postChatGptConnection();
           return;
         }
         if (billingAction === "refresh" || billingAction === "configure") {

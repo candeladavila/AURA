@@ -17,7 +17,8 @@ import { ProvidersService } from "./providers/providersService";
 import { MonthlyBudget } from "./providers/monthlyBudget";
 import { configureMonthlyBudget } from "./providers/ui/monthlyBudgetFlow";
 import { supportsMonthlySpend } from "./providers/monthlySpend";
-import { readSubscriptionUsage } from "./providers/subscriptionClients";
+import { ChatGptPlan, readSubscriptionUsage } from "./providers/subscriptionClients";
+import { runChatGptAction } from "./providers/ui/chatGptPlanFlow";
 import { registerProvidersView } from "./providers/ui/providersView";
 import { createMiniLmLevel } from "./routing/miniLmLevel";
 import { createRouterFromSettings } from "./routing/routerFromSettings";
@@ -97,6 +98,9 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
     if (context.globalState) {
       const credentials = new SecretStorageCredentialStore(context.secrets);
       const billing = new MonthlyBudget(context.secrets);
+      const chatGpt = new ChatGptPlan(context.secrets);
+      const subscriptionSupported = () => !vscode.env.remoteName && vscode.workspace.isTrusted;
+      const openChatGptUsage = () => vscode.env.openExternal(vscode.Uri.parse("https://chatgpt.com/settings/usage"));
       const service = new ProvidersService(
         context.globalState,
         credentials,
@@ -146,13 +150,21 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
           validateInput: (value) => value.trim() ? undefined : "Escribe un nombre para la conversación.",
         });
         if (!title?.trim() || title.trim() === chat.title) return false;
-        return history.renameChat(chat.id, title, (await service.readChatApiKeys()).values());
+        return history.renameChat(chat.id, title, [
+          ...(await service.readChatApiKeys()).values(), ...await chatGpt.protectedValues(),
+        ]);
       }
 
       const sidebar = registerChatSidebar(
           vscode.window,
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
+            subscription: {
+              view: async () => subscriptionSupported() ? chatGpt.view() : undefined,
+              accessToken: async () => subscriptionSupported() ? chatGpt.accessToken() : undefined,
+              protectedValues: () => chatGpt.protectedValues(),
+            },
+            manageSubscription: openChatGptUsage,
             sidebarHistory: history, startWithHistory: chatViewId === "aura.chatRight", manageChat,
             reportIncidents: incidents.report,
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
@@ -181,11 +193,17 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             async () => (await service.listProviders()).some(({ id }) => id === provider)),
         },
         subscriptions: {
-          read: (provider) => vscode.env.remoteName || !vscode.workspace.isTrusted
-            ? Promise.resolve({ status: "unsupported" })
-            : readSubscriptionUsage(provider),
-          manage: (provider) => vscode.env.openExternal(vscode.Uri.parse(provider === "chatgpt"
-            ? "https://chatgpt.com/settings/usage" : "https://claude.ai/settings/usage")),
+          read: (provider) => subscriptionSupported() ? readSubscriptionUsage(provider) : Promise.resolve({ status: "unsupported" }),
+          manage: (provider) => provider === "chatgpt" ? openChatGptUsage()
+            : vscode.env.openExternal(vscode.Uri.parse("https://claude.ai/settings/usage")),
+          chatGpt: {
+            supported: subscriptionSupported,
+            view: () => chatGpt.view(),
+            act: async (action) => {
+              await runChatGptAction(vscode, chatGpt, action);
+              for (const listener of [...providersChanged]) listener();
+            },
+          },
         },
         async onChatAction(action) {
           try {

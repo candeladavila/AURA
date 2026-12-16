@@ -11,10 +11,15 @@ export const subscriptionUsageHtml = `
     ${([["chatgpt", "ChatGPT", "Codex"], ["claude", "Claude", "Claude Code"]] as const).map(([id, name, client]) => `
       <li class="subscription-card" data-subscription-provider="${id}" data-subscription-name="${name}">
         <h3 data-subscription-title>Suscripción ${name}</h3>
+        ${id === "chatgpt" ? '<div aria-live="polite" data-chatgpt-connection></div>' : ''}
         <div class="usage" aria-live="polite" data-subscription-status>Consulta las cuotas que publica ${client}.</div>
         <div class="provider-actions">
           <button type="button" data-subscription-action="refresh">Consultar cuotas</button>
           <button type="button" data-subscription-action="manage">Ver en ${name}</button>
+          ${id === "chatgpt" ? `
+            <button type="button" data-subscription-action="connect" hidden>Continuar con ChatGPT</button>
+            <button type="button" data-subscription-action="models" hidden>Actualizar modelos de ChatGPT</button>
+            <button type="button" data-subscription-action="disconnect" hidden>Desconectar ChatGPT</button>` : ""}
         </div>
       </li>`).join("")}
   </ul>
@@ -51,7 +56,7 @@ function renderSubscription(provider, result) {
   }
   if (!result.plan) message('Plan sin identificar.');
   if (result.capturedAt) message('Última lectura de Claude Code: ' + resetFormat.format(new Date(result.capturedAt)) + '.');
-  else if (provider === 'chatgpt') message('Cuotas de Codex.');
+  else if (provider === 'chatgpt') message('Cuotas de la cuenta activa en Codex.');
   const activeWindows = result.windows.filter(window => !window.resetsAt || Date.parse(window.resetsAt) > Date.now());
   for (const limit of activeWindows) {
     const label = limit.label + ' · ' + remainingFormat.format(limit.remaining) + ' % disponible';
@@ -67,6 +72,20 @@ function renderSubscription(provider, result) {
 }
 window.addEventListener('message', ({ data }) => {
   if (data?.type === 'subscriptionUsage') renderSubscription(data.provider, data.result);
+  if (data?.type === 'chatGptConnection') {
+    const card = subscriptionCards.get('chatgpt');
+    if (!card) return;
+    const connected = data.connected === true;
+    const supported = data.supported !== false;
+    const account = data.accountHint ? ' Cuenta: ' + data.accountHint + '.' : '';
+    const models = data.modelCount === 0 ? ' Actualiza el catálogo para ver los modelos del plan.' : '';
+    card.querySelector('[data-chatgpt-connection]').textContent = !supported
+      ? 'El envío con tu plan requiere una ventana local y de confianza.'
+      : connected ? 'Plan conectado al chat de AURA.' + account + models : 'Conecta tu plan para usarlo en el chat de AURA.';
+    card.querySelector('[data-subscription-action="connect"]').hidden = !supported || connected;
+    card.querySelector('[data-subscription-action="disconnect"]').hidden = !supported || !connected;
+    card.querySelector('[data-subscription-action="models"]').hidden = !supported || !connected;
+  }
 });
 for (const [provider, result] of initialSubscriptions) renderSubscription(provider, result);
 document.addEventListener('click', (event) => {

@@ -11,7 +11,8 @@ export type SelectorMessage =
   | ({ type: "retry"; mode?: "auto" } & ModelPair)
   | { type: "showChatHistory" }
   | SavedChatAction
-  | { type: "openProviders" };
+  | { type: "openProviders" }
+  | { type: "manageSubscription" };
 
 function readText(message: object, field: string): string | undefined {
   const value: unknown = Reflect.get(message, field);
@@ -30,7 +31,7 @@ function readPair(message: object): ModelPair | undefined {
 export function parseSelectorMessage(message: unknown): SelectorMessage | undefined {
   if (typeof message !== "object" || message === null) return undefined;
   const type: unknown = Reflect.get(message, "type");
-  if (type === "ready" || type === "openProviders" || type === "showChatHistory") return { type };
+  if (type === "ready" || type === "openProviders" || type === "showChatHistory" || type === "manageSubscription") return { type };
   if (type === "openChat" || type === "renameChat" || type === "deleteChat") {
     const chatId = readText(message, "chatId");
     if (chatId === undefined) return undefined;

@@ -9,7 +9,8 @@ import type { DetectionReport } from "./detectionReport";
 import { resolveAutoPair, type ChoosePair, type ModelPair } from "./pairChooser";
 import type { ProviderUsageNotice } from "./providerUsage";
 import { parseSelectorMessage, type ManageChatAction, type SavedChatAction } from "./selectorMessages";
-import type { ChatEndpoint } from "./sendPrompt";
+import { chatGptSubscriptionEndpoint, chatGptSubscriptionId, type ChatEndpoint } from "./sendPrompt";
+import type { ChatGptPlan } from "../providers/chatGptPlan";
 
 type SendOptions = Parameters<typeof sendConversation>[0];
 type PreparedPrompt = NonNullable<SendOptions["preparedPrompt"]>;
@@ -27,6 +28,8 @@ export interface ConversationDeps {
   chatEndpoints?: Readonly<Record<string, string>>;
   selections: Pick<ChatSelections, "get" | "remember" | "initialPair">;
   openProviders(): unknown;
+  subscription?: Pick<ChatGptPlan, "view" | "accessToken" | "protectedValues">;
+  manageSubscription?(): unknown;
   /** Enrutador del modo Auto (HU12-T02). Sin él, el modo Auto aparece desactivado. */
   choosePair?: ChoosePair;
   /** Ajuste experimental del modo Auto, leído cada vez (#122). Sin él, el modo Auto se ofrece si hay enrutador. */
@@ -62,7 +65,16 @@ function autoState(session: ConversationSession) {
 }
 
 async function readOptions(session: ConversationSession) {
-  const [providers, catalog] = await Promise.all([session.providers.listProviders(), session.providers.listCatalog()]);
+  const [providers, configuredCatalog, subscription] = await Promise.all([
+    session.providers.listProviders(),
+    session.providers.listCatalog(),
+    session.subscription?.view().catch(() => undefined),
+  ]);
+  const catalog = [...configuredCatalog];
+  if (subscription) catalog.push({
+    id: chatGptSubscriptionId, name: "Suscripción ChatGPT",
+    models: subscription.models.map(({ id }) => id), chat: chatGptSubscriptionEndpoint,
+  });
   const destinations = Object.fromEntries<ChatEndpoint>([
     ...catalog.flatMap(({ id, chat }) => chat ? [[id, chat] as const] : []),
     ...Object.entries(session.chatEndpoints ?? {}).map(
@@ -70,6 +82,11 @@ async function readOptions(session: ConversationSession) {
     ),
   ]);
   const options = listPairOptions(providers, destinations);
+  if (subscription) {
+    for (const { id, label } of subscription.models) {
+      options.push({ providerId: chatGptSubscriptionId, providerName: "Suscripción ChatGPT", model: id, modelLabel: label, available: true });
+    }
+  }
   session.lastOptions = options;
   return { options, destinations, catalog };
 }
@@ -129,7 +146,8 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
 function autoRoute(session: ConversationSession, choose: ChoosePair, manual: ModelPair, provider: SendOptions["provider"]): Route {
   return async (maskedPrompt) => {
     const { options, destinations } = await readOptions(session);
-    const available = options.filter((option) => option.available).map(({ providerId, model }) => ({ providerId, model }));
+    const available = options.filter((option) => option.available && option.providerId !== chatGptSubscriptionId)
+      .map(({ providerId, model }) => ({ providerId, model }));
     const { pair, level } = await resolveAutoPair(choose, maskedPrompt, available, manual);
     const endpoint = destinations[pair.providerId];
     if (!endpoint) return { provider, model: manual.model };
@@ -149,7 +167,7 @@ async function send(
   session.chatId = chatId;
   await session.selections.remember(chatId, pair);
   const pending = session.pending;
-  const router = activeRouter(session);
+  const router = pair.providerId === chatGptSubscriptionId ? undefined : activeRouter(session);
   let report: DetectionReport | undefined;
   let sent: { original: string; optimized?: string } | undefined;
   let usage: { usedPair: ModelPair; notice: ProviderUsageNotice } | undefined;
@@ -157,6 +175,7 @@ async function send(
     history: session.history, chatId,
     text, model: pair.model, provider,
     readChatApiKeys: () => session.providers.readChatApiKeys(),
+    ...(session.subscription ? { subscription: session.subscription } : {}),
     ...(session.reportIncidents ? { reportIncidents: session.reportIncidents } : {}),
     ...(pending ? { preparedPrompt: pending } : {}),
     ...(session.optimize ? { optimize: session.optimize } : {}),
@@ -237,6 +256,9 @@ export async function handleConversationMessage(message: unknown, session: Conve
     case "openProviders":
       // Si no se puede abrir la vista de proveedores, la conversación sigue igual: no hay nada que avisar en el chat.
       await Promise.resolve(session.openProviders()).catch(() => undefined);
+      return;
+    case "manageSubscription":
+      await Promise.resolve(session.manageSubscription?.()).catch(() => undefined);
   }
 }
 

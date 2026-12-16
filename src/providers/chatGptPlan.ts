@@ -10,7 +10,8 @@ const hostKey = "aura.chatgpt.host";
 const sessionError = "No se pudo verificar la conexión con ChatGPT.";
 
 export interface ChatGptModel { id: string; label: string }
-type Registration = { clientId: string; subject: string; session?: Session };
+type Registration = { clientId: string; subject: string; accountHint?: string; session?: Session };
+export interface ChatGptPlanView { models: ChatGptModel[]; accountHint?: string }
 type Session = {
   accessToken: string; refreshToken: string; idToken: string;
   expiresAt: number; refreshAfter: number; models: ChatGptModel[];
@@ -30,7 +31,7 @@ function decode(segment: string): Record<string, unknown> {
   return record(JSON.parse(Buffer.from(segment, "base64url").toString("utf8")));
 }
 
-function validateIdentity(idToken: string, jwks: Record<string, unknown>, clientId: string, nonce: string, now: number): string {
+function validateIdentity(idToken: string, jwks: Record<string, unknown>, clientId: string, nonce: string, now: number): Omit<Registration, "clientId" | "session"> {
   const [headerPart, claimsPart, signature, extra] = idToken.split(".");
   if (!headerPart || !claimsPart || !signature || extra !== undefined || !/^[A-Za-z0-9_-]+$/.test(signature)) {
     throw new Error(sessionError);
@@ -51,7 +52,8 @@ function validateIdentity(idToken: string, jwks: Record<string, unknown>, client
     || typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp * 1_000 <= now
     || (claims.nbf !== undefined && (typeof claims.nbf !== "number" || claims.nbf * 1_000 > now + 30_000))
     || typeof claims.sub !== "string" || !claims.sub.trim()) throw new Error(sessionError);
-  return claims.sub;
+  const firstEmailLetter = typeof claims.email === "string" ? /^([a-z0-9])[^\s@]*@[^\s@]+$/i.exec(claims.email)?.[1] : undefined;
+  return { subject: claims.sub, ...(firstEmailLetter ? { accountHint: firstEmailLetter + "•••@•••" } : {}) };
 }
 
 function sessionFromTokens(value: Record<string, unknown>, now: number, previous?: Session): Session {
@@ -76,9 +78,9 @@ export class ChatGptPlan {
 
   constructor(private readonly vault: Vault, private readonly transport: typeof fetch = fetch, private readonly now = Date.now) {}
 
-  async view(): Promise<{ models: ChatGptModel[] } | undefined> {
-    const { session } = await this.registration() ?? {};
-    return session && { models: session.models };
+  async view(): Promise<ChatGptPlanView | undefined> {
+    const { session, accountHint } = await this.registration() ?? {};
+    return session && { models: session.models, ...(accountHint ? { accountHint } : {}) };
   }
 
   async hasRegistration(): Promise<boolean> {
@@ -121,11 +123,11 @@ export class ChatGptPlan {
       }, signal);
       const session = sessionFromTokens(value, this.now());
       const jwks = await this.fetchJson(issuer + "/.well-known/jwks.json", {}, signal);
-      const subject = validateIdentity(session.idToken, jwks, callback.clientId, nonce, this.now());
-      if (previous && subject !== previous.subject) throw new Error("La autorización corresponde a otra cuenta de ChatGPT.");
+      const identity = validateIdentity(session.idToken, jwks, callback.clientId, nonce, this.now());
+      if (previous && identity.subject !== previous.subject) throw new Error("La autorización corresponde a otra cuenta de ChatGPT.");
       session.models = await this.readModels(session.accessToken, signal);
       if (signal?.aborted) throw new Error("Se canceló la conexión con ChatGPT.");
-      await this.vault.store(registrationKey, JSON.stringify({ clientId: callback.clientId, subject, session }));
+      await this.vault.store(registrationKey, JSON.stringify({ clientId: callback.clientId, ...identity, session }));
       return { models: session.models };
     });
   }
@@ -153,8 +155,9 @@ export class ChatGptPlan {
     return this.run(async () => {
       const current = await this.registration();
       if (!current?.session) return true;
-      const { clientId, subject, session } = current;
-      await this.vault.store(registrationKey, JSON.stringify({ clientId, subject }));
+      const { session, ...registration } = current;
+      const { clientId } = registration;
+      await this.vault.store(registrationKey, JSON.stringify(registration));
       try {
         const response = await this.transport(issuer + "/api/accounts/oauth/revoke", {
           method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
@@ -222,8 +225,13 @@ export class ChatGptPlan {
     if (!stored) return undefined;
     try {
       const saved = JSON.parse(stored) as Registration | null;
-      return saved && typeof saved.clientId === "string" && /^oaiapp_[A-Za-z0-9_-]+$/.test(saved.clientId)
-        && typeof saved.subject === "string" && saved.subject.length > 0 ? saved : undefined;
+      if (!saved || typeof saved.clientId !== "string" || !/^oaiapp_[A-Za-z0-9_-]+$/.test(saved.clientId)
+        || typeof saved.subject !== "string" || !saved.subject.trim()) return undefined;
+      const { clientId, subject, accountHint, session } = saved;
+      const registration = { clientId, subject, ...(typeof accountHint === "string" ? { accountHint } : {}) };
+      return session && token(session.accessToken) && token(session.refreshToken) && token(session.idToken)
+        && Number.isFinite(session.expiresAt) && Number.isFinite(session.refreshAfter) && Array.isArray(session.models)
+        ? { ...registration, session } : registration;
     } catch { return undefined; }
   }
 
