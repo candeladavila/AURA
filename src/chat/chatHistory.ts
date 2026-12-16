@@ -1,4 +1,4 @@
-import { maskSecrets, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
+import { hideApiKeys, maskSecrets, type DetectionMetadata, type MaskedText } from "../masking/mask-secrets";
 import type { SecretMapStore } from "../masking/secretMapStore";
 import type { ChatStore, Chat, Message, SentPair } from "../persistence/chatStore";
 import { createRequestHistoryEntry, type RequestHistoryEntry, type RequestHistoryFilter } from "../persistence/requestHistory";
@@ -12,6 +12,7 @@ function isMappingExpired(chat: Chat): boolean {
 
 export class ChatHistory {
   private pending = Promise.resolve();
+  private readonly chatListeners = new Set<() => void>();
 
   constructor(
     private readonly database: ChatStore,
@@ -19,11 +20,31 @@ export class ChatHistory {
   ) {}
 
   createChat(title: string): Promise<Chat> {
-    return this.database.createChat({ title: maskSecrets(title) });
+    return this.run(async () => {
+      const chat = await this.database.createChat({ title: maskSecrets(title) });
+      this.notifyChatsChanged();
+      return chat;
+    });
   }
 
   listChats(): Chat[] {
     return this.database.listChats();
+  }
+
+  onChatsChanged(listener: () => void): { dispose(): void } {
+    this.chatListeners.add(listener);
+    return { dispose: () => { this.chatListeners.delete(listener); } };
+  }
+
+  renameChat(chatId: string, title: string, apiKeys: Iterable<string> = []): Promise<boolean> {
+    const trimmed = title.trim();
+    if (!trimmed) return Promise.resolve(false);
+    const masked = maskSecrets(hideApiKeys(trimmed, apiKeys));
+    return this.run(async () => {
+      const renamed = await this.database.renameChat(chatId, masked);
+      if (renamed) this.notifyChatsChanged();
+      return renamed;
+    });
   }
 
   recordRequest(
@@ -58,6 +79,7 @@ export class ChatHistory {
       await this.discardExpiredMapping(chat);
       const { requestId, content, detections } = await this.secretMaps.maskPrompt(chatId, text, apiKeys);
       const message = await this.database.appendMessage(chatId, { role: "user", content, requestId });
+      this.notifyChatsChanged();
       return { ...message, requestId, detections };
     });
   }
@@ -78,7 +100,9 @@ export class ChatHistory {
         await this.secretMaps.delete(chatId);
         throw new Error("El mapeo de la petición ya no está disponible.");
       }
-      return this.database.appendMessage(chatId, { role: "assistant", content, requestId });
+      const message = await this.database.appendMessage(chatId, { role: "assistant", content, requestId });
+      this.notifyChatsChanged();
+      return message;
     });
   }
 
@@ -129,6 +153,7 @@ export class ChatHistory {
     return this.run(async () => {
       await this.secretMaps.delete(chatId);
       await this.database.deleteChat(chatId);
+      this.notifyChatsChanged();
     });
   }
 
@@ -142,6 +167,10 @@ export class ChatHistory {
 
   private async discardExpiredMapping(chat: Chat): Promise<void> {
     if (isMappingExpired(chat)) await this.secretMaps.delete(chat.id);
+  }
+
+  private notifyChatsChanged(): void {
+    for (const listener of this.chatListeners) listener();
   }
 
   private run<T>(operation: () => Promise<T>): Promise<T> {

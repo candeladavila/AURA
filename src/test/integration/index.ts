@@ -206,7 +206,7 @@ const checks: Check[] = [
         selections: { get: () => undefined, remember: async () => {}, initialPair: () => undefined },
         openProviders: () => undefined,
       });
-      assert.match(panel.webview.html, /AURA CHAT/);
+      assert.match(panel.webview.html, /Chat de AURA/);
       assert.match(panel.webview.html, /Content-Security-Policy/);
       listener.dispose();
     } finally {
@@ -284,7 +284,11 @@ const checks: Check[] = [
     );
     await withTimeout(vscode.commands.executeCommand(`${viewId}.focus`), "no se pudo enfocar la vista lateral");
     await pause();
-    assert.ok(history.listChats().length > before, "la vista no cargó una conversación");
+    if (viewId === "aura.chatRight") {
+      assert.equal(history.listChats().length, before, "abrir el historial no debe crear un chat vacío");
+    } else {
+      assert.ok(history.listChats().length > before, "la vista compatible no cargó una conversación");
+    }
     const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((item) => item.label === "AURA Chat");
     assert.equal(tab, undefined, "el chat no debe ocupar una pestaña del editor");
   }],

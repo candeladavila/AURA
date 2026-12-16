@@ -21,6 +21,8 @@ La conversación debe mostrar prompts y respuestas en orden, informar de fallos 
 
 La conversación usa una webview de VS Code. El proceso de la extensión conserva la configuración, las credenciales y el historial; la webview recibe únicamente los mensajes destinados a mostrarse y los estados del flujo. Los prompts se enmascaran localmente antes de enviarse al proveedor. La webview no recibe API Keys ni el mapeo de secretos.
 
+Enter envía el prompt. Cmd+Enter en macOS y Ctrl+Enter en Windows y Linux insertan un salto de línea. El historial del chat usa la misma lista de conversaciones que Inicio y ofrece sus acciones con clic derecho o Mayús+F10. Renombrar cambia solo el título enmascarado y conserva la fecha de actividad. Eliminar requiere confirmación y borra la conversación, sus mensajes, las peticiones asociadas y su mapeo local de secretos.
+
 El contenido de usuario y proveedor se representa como texto, sin ejecutarlo como HTML. La webview restringe sus recursos mediante una política de seguridad de contenido y usa los colores y la tipografía del tema de VS Code.
 
 ## Consecuencias

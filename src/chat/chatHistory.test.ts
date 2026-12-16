@@ -48,6 +48,23 @@ afterEach(async () => {
   }
 });
 
+it("persiste el título enmascarado sin renovar la fecha del chat", async () => {
+  const history = await activate(context);
+  const chat = await history.createChat("Antes");
+  await history.savePrompt(chat.id, "Primer mensaje");
+  const saved = history.listChats()[0]!;
+  const renamed = await history.renameChat(chat.id, `  Caso ${fakeSecret} clave-ficticia  `, ["clave-ficticia"]);
+  expect(renamed).toBe(true);
+  await deactivate();
+  const reopened = await activate(context);
+  const updated = reopened.listChats()[0]!;
+  expect(updated.title).toContain("Caso <SECRET_");
+  expect(updated.title).not.toContain(fakeSecret);
+  expect(updated.title).not.toContain("clave-ficticia");
+  expect(updated.lastActivityAt).toEqual(saved.lastActivityAt);
+  expect(reopened.getMaskedMessages(chat.id).map(({ content }) => content)).toEqual(["Primer mensaje"]);
+});
+
 it("registra cada intento que llega al proveedor y conserva el historial al reabrir SQLite", async () => {
   const history = await activate(context);
   const chat = await history.createChat("Prueba de historial");

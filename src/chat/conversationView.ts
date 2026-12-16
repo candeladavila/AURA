@@ -8,7 +8,7 @@ import { conversationHtml } from "./conversationHtml";
 import type { DetectionReport } from "./detectionReport";
 import { resolveAutoPair, type ChoosePair, type ModelPair } from "./pairChooser";
 import type { ProviderUsageNotice } from "./providerUsage";
-import { parseSelectorMessage } from "./selectorMessages";
+import { parseSelectorMessage, type ManageChatAction, type SavedChatAction } from "./selectorMessages";
 import type { ChatEndpoint } from "./sendPrompt";
 
 type SendOptions = Parameters<typeof sendConversation>[0];
@@ -37,7 +37,7 @@ export interface ConversationDeps {
 
 /** Estado de una conversación abierta. `pending` es el prompt ya guardado del último envío fallido. */
 export interface ConversationSession extends ConversationDeps {
-  chatId: string;
+  chatId: string | undefined;
   postMessage(message: unknown): PromiseLike<boolean>;
   pending?: PreparedPrompt | undefined;
   /** Pareja mostrada en el selector. La inicial cuenta como elegida aunque el usuario no la haya cambiado. */
@@ -91,7 +91,8 @@ async function readOptionsForList(session: ConversationSession): Promise<PairOpt
 }
 
 async function postSelection(session: ConversationSession, options: PairOption[], keepSelection = true): Promise<void> {
-  const chosen = session.selections.get(session.chatId) ?? session.shown;
+  const saved = session.chatId === undefined ? undefined : session.selections.get(session.chatId);
+  const chosen = saved ?? session.shown;
   let selected: ModelPair | undefined;
   if (keepSelection && chosen) selected = isAvailablePair(chosen, options) ? chosen : undefined;
   else if (keepSelection) selected = session.selections.initialPair(session.chatId, options);
@@ -118,7 +119,6 @@ async function resolvePair(session: ConversationSession, pair: ModelPair): Promi
     await session.postMessage({ type: "unavailable", message: unavailableMessage(catalog, pair) });
     return undefined;
   }
-  await session.selections.remember(session.chatId, pair);
   return { id: pair.providerId, ...endpoint };
 }
 
@@ -145,13 +145,16 @@ function providerName(session: ConversationSession, providerId: string): string 
 async function send(
   session: ConversationSession, pair: ModelPair, provider: SendOptions["provider"], text: string, mode?: "auto",
 ): Promise<void> {
+  const chatId = session.chatId ?? (await session.history.createChat("Nuevo chat")).id;
+  session.chatId = chatId;
+  await session.selections.remember(chatId, pair);
   const pending = session.pending;
   const router = activeRouter(session);
   let report: DetectionReport | undefined;
   let sent: { original: string; optimized?: string } | undefined;
   let usage: { usedPair: ModelPair; notice: ProviderUsageNotice } | undefined;
   const result = await sendConversation({
-    history: session.history, chatId: session.chatId,
+    history: session.history, chatId,
     text, model: pair.model, provider,
     readChatApiKeys: () => session.providers.readChatApiKeys(),
     ...(session.reportIncidents ? { reportIncidents: session.reportIncidents } : {}),
@@ -211,7 +214,10 @@ export async function handleConversationMessage(message: unknown, session: Conve
     case "select":
       await updateList(session, async () => {
         const options = await readOptionsForList(session);
-        if (isAvailablePair(parsed, options)) await session.selections.remember(session.chatId, parsed);
+        if (isAvailablePair(parsed, options)) {
+          if (session.chatId !== undefined) await session.selections.remember(session.chatId, parsed);
+          session.shown = { providerId: parsed.providerId, model: parsed.model };
+        }
         await postSelection(session, options);
       });
       return;
@@ -245,28 +251,103 @@ export function registerConversationView(
 export interface OpenConversation {
   dispose(): unknown;
   refresh(): Promise<void>;
+  runChatAction(action: SavedChatAction): Promise<void>;
 }
 
-/** Abre un chat nuevo en la webview, con el selector de modo, proveedor y modelo. */
+/** Abre la webview. En el lateral, muestra el historial y guarda el chat nuevo al primer envío válido. */
 export async function openConversation(options: ConversationDeps & {
+  sidebarHistory?: Pick<SendOptions["history"], "listChats" | "getMessagesForDisplay">;
+  startWithHistory?: boolean;
+  manageChat?(action: ManageChatAction): Promise<boolean>;
   webview: {
     html: string;
     postMessage(message: unknown): PromiseLike<boolean>;
     onDidReceiveMessage(listener: (message: unknown) => unknown): { dispose(): unknown };
   };
 }): Promise<OpenConversation> {
-  const { webview, ...deps } = options;
-  const chat = await deps.history.createChat("Nuevo chat");
-  webview.html = conversationHtml(randomUUID());
-  const session: ConversationSession = { ...deps, chatId: chat.id, postMessage: (value) => webview.postMessage(value) };
+  const { webview, sidebarHistory, manageChat, startWithHistory = Boolean(sidebarHistory), ...deps } = options;
+  const initialChatId = startWithHistory ? undefined : (await deps.history.createChat("Nuevo chat")).id;
+  let closed = false;
+  let session = createSession(initialChatId);
   let sending = false;
-  const listener = webview.onDidReceiveMessage(async (message) => {
-    const delivers = parseSelectorMessage(message)?.type;
-    const isSend = delivers === "send" || delivers === "retry";
+  let navigating = false;
+  let markReady!: () => void;
+  const ready = new Promise<void>((resolve) => { markReady = resolve; });
+
+  function createSession(chatId?: string): ConversationSession {
+    const next: ConversationSession = {
+      ...deps, chatId,
+      postMessage: (value) => !closed && next === session ? webview.postMessage(value) : Promise.resolve(false),
+    };
+    return next;
+  }
+
+  async function postHistory(): Promise<void> {
+    if (!sidebarHistory) return;
+    await session.postMessage({
+      type: "chatHistory",
+      chats: sidebarHistory.listChats().map(({ id, title, lastActivityAt }) => ({
+        id, title, lastActivityAt: lastActivityAt.toISOString(),
+      })),
+      ...(manageChat ? { canManage: true } : {}),
+    });
+  }
+
+  function refresh(): Promise<void> {
+    const current = session;
+    return updateList(current, async () => { await postSelection(current, await readOptionsForList(current)); });
+  }
+
+  async function navigate(chatId?: string): Promise<void> {
+    if (!sidebarHistory || sending || navigating) return;
+    navigating = true;
+    try {
+      if (chatId === undefined) {
+        session = createSession();
+        await postHistory();
+      } else {
+        if (!sidebarHistory.listChats().some(({ id }) => id === chatId)) return;
+        const messages = await sidebarHistory.getMessagesForDisplay(chatId);
+        if (closed) return;
+        session = createSession(chatId);
+        await session.postMessage({
+          type: "chatRestored",
+          messages: messages.map(({ role, content }) => ({ role, text: content })),
+        });
+      }
+      await refresh();
+    } finally { navigating = false; }
+  }
+
+  async function manage(action: ManageChatAction): Promise<void> {
+    if (!manageChat || sending || navigating) return;
+    navigating = true;
+    try {
+      if (!await manageChat(action) || closed) return;
+      if (action.type === "deleteChat" && session.chatId === action.chatId) {
+        session = createSession();
+        await postHistory();
+        await refresh();
+      } else if (session.chatId === undefined) {
+        await postHistory();
+      }
+    } finally { navigating = false; }
+  }
+
+  async function receive(message: unknown): Promise<void> {
+    const parsed = parseSelectorMessage(message);
+    if (!parsed || navigating || closed) return;
+    const isSend = parsed.type === "send" || parsed.type === "retry";
     if (isSend && sending) return;
     if (isSend) sending = true;
     try {
-      await handleConversationMessage(message, session);
+      if (parsed.type === "openChat") await navigate(parsed.chatId);
+      else if (parsed.type === "showChatHistory") await navigate();
+      else if (parsed.type === "renameChat" || parsed.type === "deleteChat") await manage(parsed);
+      else {
+        if (parsed.type === "ready" && session.chatId === undefined) await postHistory();
+        await handleConversationMessage(parsed, session);
+      }
     } catch (error) {
       const storageUnavailable = error instanceof CredentialStoreUnavailableError;
       if (!storageUnavailable) session.pending = undefined;
@@ -277,10 +358,19 @@ export async function openConversation(options: ConversationDeps & {
       });
     } finally {
       if (isSend) sending = false;
+      if (parsed.type === "ready") markReady();
     }
-  });
+  }
+
+  const listener = webview.onDidReceiveMessage(receive);
+  webview.html = conversationHtml(randomUUID(), Boolean(sidebarHistory) && !startWithHistory);
   return {
-    dispose: () => listener.dispose(),
-    refresh: () => updateList(session, async () => { await postSelection(session, await readOptionsForList(session)); }),
+    dispose: () => { closed = true; markReady(); return listener.dispose(); },
+    refresh,
+    async runChatAction(action) {
+      await ready;
+      if (closed || sending || navigating) throw new Error("El chat está ocupado o no está disponible.");
+      await receive(action);
+    },
   };
 }

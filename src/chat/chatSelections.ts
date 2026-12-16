@@ -39,8 +39,9 @@ export class ChatSelections {
   }
 
   /** Pareja con la que empieza el chat. */
-  initialPair(chatId: string, options: readonly PairOption[]): ModelPair | undefined {
-    const candidates = [this.get(chatId), toPair(this.state.get(lastSelectionKey)), ...options];
+  initialPair(chatId: string | undefined, options: readonly PairOption[]): ModelPair | undefined {
+    const saved = chatId === undefined ? undefined : this.get(chatId);
+    const candidates = [saved, toPair(this.state.get(lastSelectionKey)), ...options];
     const chosen = candidates.find((pair) => pair !== undefined && isAvailablePair(pair, options));
     if (!chosen) return undefined;
     return { providerId: chosen.providerId, model: chosen.model };

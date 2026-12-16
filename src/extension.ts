@@ -6,8 +6,9 @@ import { createIncidentReporter } from "./account/secretIncidents";
 import { localAccountDataOf } from "./account/localAccountData";
 import { runConnectivityCheck } from "./chat/sendPrompt";
 import { ChatHistory } from "./chat/chatHistory";
-import { ChatSelections } from "./chat/chatSelections";
+import { ChatSelections, deleteChat } from "./chat/chatSelections";
 import { openConversation, registerConversationView } from "./chat/conversationView";
+import type { ManageChatAction, SavedChatAction } from "./chat/selectorMessages";
 import { SecretStorageCredentialStore } from "./credentials/secretStorageCredentialStore";
 import { SecretMapStore } from "./masking/secretMapStore";
 import { ChatStore } from "./persistence/chatStore";
@@ -105,11 +106,6 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         service, checkableProviders,
         onProvidersChanged: () => { for (const listener of [...providersChanged]) listener(); },
       }));
-      context.subscriptions.push(...registerHomeView(vscode, {
-        listProviders: () => service.listProviders(), listChats: () => history.listChats(), onChanged: onProvidersChanged,
-        isSignedIn: () => isAccountSignedIn(vscode, context.secrets),
-        guestState: context.globalState,
-      }));
       context.subscriptions.push(...registerHistoryView(createHistoryViewHost(vscode), {
         readHistory: readerFor({ list: (filter) => history.listRequests(filter) }),
         chats: history,
@@ -124,10 +120,34 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       });
       const chatViewId = chatViewForManifest(context.extension?.packageJSON);
       await vscode.commands.executeCommand("setContext", "aura.secondarySidebar", chatViewId === "aura.chatRight");
-      context.subscriptions.push(registerChatSidebar(
+      async function manageChat(action: ManageChatAction): Promise<boolean> {
+        const chat = history.listChats().find(({ id }) => id === action.chatId);
+        if (!chat) return false;
+        if (action.type === "deleteChat") {
+          const choice = await vscode.window.showWarningMessage(
+            `¿Eliminar «${chat.title}»?`,
+            { modal: true, detail: "Se eliminarán sus mensajes y las peticiones asociadas." },
+            "Eliminar",
+          );
+          if (choice !== "Eliminar") return false;
+          await deleteChat(history, selections, chat.id);
+          await vscode.commands.executeCommand("aura.history.refresh");
+          return true;
+        }
+        const title = await vscode.window.showInputBox({
+          title: "Renombrar conversación",
+          value: chat.title,
+          validateInput: (value) => value.trim() ? undefined : "Escribe un nombre para la conversación.",
+        });
+        if (!title?.trim() || title.trim() === chat.title) return false;
+        return history.renameChat(chat.id, title, (await service.readChatApiKeys()).values());
+      }
+
+      const sidebar = registerChatSidebar(
           vscode.window,
           (webview) => openConversation({
             history, providers: service, selections, choosePair,
+            sidebarHistory: history, startWithHistory: chatViewId === "aura.chatRight", manageChat,
             reportIncidents: incidents.report,
             isAutoEnabled: () => vscode.workspace.getConfiguration("aura.routing").get("experimental") === true,
             openProviders: () => vscode.commands.executeCommand("aura.home.focus"),
@@ -143,7 +163,25 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             return { dispose: () => { providers.dispose(); settings.dispose(); } };
           },
           chatViewId,
-        ));
+        );
+      context.subscriptions.push(sidebar, ...registerHomeView(vscode, {
+        listProviders: () => service.listProviders(),
+        listChats: () => history.listChats(),
+        onChanged: onProvidersChanged,
+        onChatsChanged: (listener) => history.onChatsChanged(listener),
+        async onChatAction(action) {
+          try {
+            if (action.type === "openChat") await vscode.commands.executeCommand(`${chatViewId}.focus`);
+            if (await sidebar.runChatAction(action)) return;
+            if (action.type === "openChat") throw new Error("Vista de chat no disponible");
+            await manageChat(action);
+          } catch {
+            void vscode.window.showErrorMessage("No se pudo completar la acción sobre la conversación.");
+          }
+        },
+        isSignedIn: () => isAccountSignedIn(vscode, context.secrets),
+        guestState: context.globalState,
+      }));
       context.subscriptions.push(registerConversationView(vscode.commands, {
         open: () => vscode.commands.executeCommand(`${chatViewId}.focus`),
       }));
@@ -163,6 +201,7 @@ interface ConversationPanel<W> {
 interface OpenedConversation {
   dispose(): unknown;
   refresh(): Promise<void>;
+  runChatAction?(action: SavedChatAction): Promise<void>;
 }
 
 type Subscribe = (listener: () => unknown) => { dispose(): unknown };
@@ -187,26 +226,44 @@ export function registerChatSidebar(
   showError: (message: string) => unknown,
   onProvidersChanged?: Subscribe,
   viewId: string = "aura.chat",
-): vscode.Disposable {
-  return host.registerWebviewViewProvider(viewId, {
+): vscode.Disposable & { runChatAction(action: SavedChatAction): Promise<boolean> } {
+  let current: Promise<OpenedConversation> | undefined;
+  const registration = host.registerWebviewViewProvider(viewId, {
     async resolveWebviewView(view) {
       view.webview.options = { enableScripts: true };
       let closed = false;
       let conversation: OpenedConversation | undefined;
       let subscription: { dispose(): unknown } | undefined;
-      view.onDidDispose(() => { closed = true; conversation?.dispose(); subscription?.dispose(); });
+      const opening = open(view.webview);
+      current = opening;
+      view.onDidDispose(() => {
+        closed = true;
+        if (current === opening) current = undefined;
+        conversation?.dispose();
+        subscription?.dispose();
+      });
       try {
-        conversation = await open(view.webview);
+        conversation = await opening;
         if (closed) { conversation.dispose(); return; }
         const opened = conversation;
         const refresh = () => { void opened.refresh().catch(() => undefined); };
         view.onDidChangeVisibility(() => { if (view.visible) refresh(); });
         subscription = onProvidersChanged?.(refresh);
       } catch {
+        if (current === opening) current = undefined;
         void showError("No se pudo abrir la conversación.");
       }
     },
   }, { webviewOptions: { retainContextWhenHidden: true } });
+  return {
+    dispose: () => registration.dispose(),
+    async runChatAction(action) {
+      const conversation = await current;
+      if (!conversation?.runChatAction) return false;
+      await conversation.runChatAction(action);
+      return true;
+    },
+  };
 }
 
 /** El panel conserva su contenido al ocultarlo: el borrador, los mensajes y el reintento siguen ahí al volver. */

@@ -68,7 +68,7 @@
 
 ### **2.3. Usabilidad e Interfaz (UI/UX)**
 
-* **RNF-10: Interfaz de gestión e historial en la extensión** *(Origen: HU07, HU09, HU11)* La extensión de VS Code deberá proporcionar vistas específicas e intuitivas para: selector manual de modelos, panel CRUD de proveedores y vista de historial de peticiones con controles de filtrado.  
+* **RNF-10: Interfaz de gestión e historial en la extensión** *(Origen: HU07, HU09, HU11)* La extensión de VS Code deberá proporcionar vistas específicas e intuitivas para: selector manual de modelos, panel CRUD de proveedores y vista de historial de peticiones con controles de filtrado. El historial de conversaciones permitirá abrir, renombrar y eliminar chats guardados.
 * **RNF-11: Feedback visual de operaciones** *(Origen: HU08, HU10)* El sistema deberá presentar notificaciones claras de éxito/error en formularios de usuario e integrar de forma legible las alertas de seguridad junto con las respuestas generadas por el LLM.
 
 ### **2.4. Eficiencia y Optimización de Recursos**

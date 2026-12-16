@@ -51,6 +51,11 @@ async function load() {
     retry: element<HTMLButtonElement>("retry"),
     messages: element<HTMLElement>("messages"),
     error: element<HTMLElement>("error"),
+    chooseProvider(value: string) {
+      const provider = element<HTMLSelectElement>("provider");
+      provider.value = value;
+      provider.dispatchEvent(new page.Event("change"));
+    },
     keydown(init: { key: string; ctrlKey?: boolean; metaKey?: boolean }) {
       element<HTMLTextAreaElement>("prompt").dispatchEvent(
         new page.KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }),
@@ -81,7 +86,7 @@ describe("página de la conversación", () => {
   it("restringe los recursos con la CSP y el nonce, y conserva el título y el reintento", () => {
     const html = conversationHtml("nonce-de-prueba");
     expect(html).toContain("default-src 'none'; style-src 'nonce-nonce-de-prueba'; script-src 'nonce-nonce-de-prueba'");
-    expect(html).toContain("AURA CHAT");
+    expect(html).toContain("Chat de AURA");
     expect(html).toContain("Reintentar");
   });
 
@@ -103,18 +108,17 @@ describe("página de la conversación", () => {
     expect(view.document.querySelector("[role='radiogroup']")?.getAttribute("aria-label")).toBe("Modo");
   });
 
-  it("muestra las parejas agrupadas por proveedor, con la elegida y las no disponibles en gris con su motivo", async () => {
+  it("muestra solo los modelos del proveedor elegido y avisa si otro proveedor no está disponible", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [openai, openaiMini, anthropic], selected: { providerId: "openai", model: "gpt-4.1-mini" }, auto });
 
     const groups = [...view.model.querySelectorAll("optgroup")].map((group) => group.getAttribute("label"));
-    expect(groups).toEqual(["OpenAI", "Anthropic"]);
+    expect(groups).toEqual(["OpenAI"]);
     expect(view.document.querySelector("label[for='model']")?.textContent).toBe("Modelo");
     const options = [...view.model.querySelectorAll("optgroup option")] as HTMLOptionElement[];
     expect(options.map((option) => [option.textContent, option.disabled])).toEqual([
       ["gpt-4.1", false],
       ["gpt-4.1-mini", false],
-      ["claude-sonnet-5 — clave inválida, revísala en Proveedores", true],
     ]);
     expect(view.model.disabled).toBe(false);
     expect(view.model.selectedOptions[0]?.textContent).toBe("gpt-4.1-mini");
@@ -136,18 +140,18 @@ describe("página de la conversación", () => {
     expect(billing?.textContent).toContain("ChatGPT");
     expect(billing?.textContent).not.toContain("Claude Console");
 
-    view.choose(JSON.stringify([claude.providerId, claude.model]));
+    view.chooseProvider(claude.providerId);
     expect(billing?.textContent).toContain("Claude Console");
     expect(billing?.textContent).toContain("Max, Ultra o Team");
     expect(billing?.textContent).not.toContain("OpenAI Platform");
 
-    view.choose(JSON.stringify([gemini.providerId, gemini.model]));
+    view.chooseProvider(gemini.providerId);
     expect(billing?.textContent).toContain("proyecto de Google Cloud");
     expect(billing?.textContent).toContain("cuota gratuita");
     expect(billing?.textContent).not.toContain("Claude Console");
     expect(view.posted).not.toContainEqual(expect.objectContaining({ type: "send" }));
 
-    view.choose(JSON.stringify([groq.providerId, groq.model]));
+    view.chooseProvider(groq.providerId);
     expect(billing?.textContent).toBe("");
   });
 
@@ -278,22 +282,21 @@ describe("página de la conversación", () => {
     expect(view.model.disabled).toBe(false);
   });
 
-  it("envía con Ctrl+Enter y con Cmd+Enter, pero no con Enter solo", async () => {
+  it("envía con Enter y permite saltos de línea con Ctrl+Enter y Cmd+Enter", async () => {
     const view = await load();
     view.receive({ type: "selection", pairs: [openai], selected: { providerId: "openai", model: "gpt-4.1" }, auto });
-    view.prompt.value = "Uno";
-    view.keydown({ key: "Enter" });
-    expect(view.posted.filter((message) => (message as { type: string }).type === "send")).toHaveLength(0);
-
+    view.prompt.value = "UnoDos";
+    view.prompt.setSelectionRange(3, 3);
     view.keydown({ key: "Enter", ctrlKey: true });
-    view.receive({ type: "accepted" });
-    view.receive({ type: "reply", text: "Respuesta" });
-    view.prompt.value = "Dos";
+    expect(view.prompt.value).toBe("Uno\nDos");
+    view.prompt.setSelectionRange(7, 7);
     view.keydown({ key: "Enter", metaKey: true });
+    expect(view.prompt.value).toBe("Uno\nDos\n");
+    expect(view.posted.filter((message) => (message as { type: string }).type === "send")).toHaveLength(0);
+    view.keydown({ key: "Enter" });
 
     expect(view.posted.filter((message) => (message as { type: string }).type === "send")).toEqual([
-      { type: "send", text: "Uno", providerId: "openai", model: "gpt-4.1" },
-      { type: "send", text: "Dos", providerId: "openai", model: "gpt-4.1" },
+      { type: "send", text: "Uno\nDos\n", providerId: "openai", model: "gpt-4.1" },
     ]);
   });
 
@@ -364,7 +367,7 @@ it("muestra la versión redactada del prompt aceptado y vacía el compositor", a
   view.receive({ type: "selection", pairs: [openai], selected: openai, auto });
   const key = "credencial-ficticia-sin-patron";
   view.prompt.value = `Revisa ${key}`;
-  view.keydown({ key: "Enter", ctrlKey: true });
+  view.keydown({ key: "Enter" });
 
   view.receive({ type: "accepted", text: "Revisa <SECRET_API_KEY>" });
 
