@@ -94,5 +94,4 @@ window.addEventListener('message', ({ data }) => {
   if (data?.type === 'monthlySpend') renderBilling(data.provider, data.result);
 });
 for (const [provider, result] of initialBilling) renderBilling(provider, result);
-if (billingPanels.size) vscode.postMessage({ billingAction: 'ready' });
 `;

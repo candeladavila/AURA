@@ -118,8 +118,7 @@ export function registerHomeView(api: typeof vscode, deps: {
           }
           return;
         }
-        const billingAction = Reflect.get(message, "billingAction");
-        if (billingAction === "ready") {
+        if (Reflect.get(message, "type") === "homeReady") {
           // La respuesta puede llegar mientras el webview está cargando un HTML nuevo.
           for (const [provider, result] of billingStates) void postBilling(provider, result);
           for (const [provider, result] of subscriptionStates) {
@@ -128,6 +127,7 @@ export function registerHomeView(api: typeof vscode, deps: {
           await postChatGptConnection();
           return;
         }
+        const billingAction = Reflect.get(message, "billingAction");
         if (billingAction === "refresh" || billingAction === "configure") {
           const provider = Reflect.get(message, "provider");
           if (!deps.billing || typeof provider !== "string" || !supportsMonthlySpend(provider) || !providerIds.has(provider)) return;

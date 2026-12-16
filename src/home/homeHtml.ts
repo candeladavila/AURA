@@ -93,6 +93,7 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-command]');
   if (button) vscode.postMessage({ command: button.dataset.command, provider: button.dataset.provider });
 });
+vscode.postMessage({ type: 'homeReady' });
 </script></body></html>`;
 }
 
