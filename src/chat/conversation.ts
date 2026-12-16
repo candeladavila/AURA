@@ -6,7 +6,7 @@ import { tokenCounterFor } from "../optimization/tokenCounters";
 import type { ChatHistory } from "./chatHistory";
 import type { ModelPair, RoutingLevel } from "./pairChooser";
 import { createDetectionReport, type DetectionReport } from "./detectionReport";
-import { ProviderError, readApiKey, sendPrompt, type PromptRequest } from "./sendPrompt";
+import { chatGptSubscriptionId, ProviderError, readApiKey, sendPrompt, type PromptRequest } from "./sendPrompt";
 import type { ProviderUsageNotice } from "./providerUsage";
 
 /** Aviso O-01 (docs/hu05-modulo-optimizacion.md). Es fijo para no filtrar contenido del prompt. */
@@ -61,6 +61,7 @@ export async function sendConversation(options: {
   model: string;
   provider: PromptRequest["provider"];
   readChatApiKeys: () => Promise<ReadonlyMap<string, string>>;
+  subscription?: { accessToken(): Promise<string | undefined>; protectedValues(): Promise<readonly string[]> };
   preparedPrompt?: PreparedPrompt;
   onPrepared?: (prompt: PreparedPrompt, redactedText: string) => void | Promise<void>;
   reportIncidents?: (types: readonly DetectionMetadata["type"][], detectedAt: string) => Promise<void>;
@@ -79,10 +80,14 @@ export async function sendConversation(options: {
   let apiKey: string;
   let apiKeys: readonly string[];
   let configured: ReadonlyMap<string, string>;
+  const readCredential = (id: string) => readApiKey({
+    getApiKey: async (providerId) => providerId === chatGptSubscriptionId
+      ? options.subscription?.accessToken() : configured.get(providerId),
+  }, id);
   try {
     configured = await options.readChatApiKeys();
-    apiKey = await readApiKey({ getApiKey: async (id) => configured.get(id) }, options.provider.id);
-    apiKeys = [...configured.values()];
+    apiKey = await readCredential(options.provider.id);
+    apiKeys = [...configured.values(), ...(await options.subscription?.protectedValues() ?? [])];
   } catch (error) {
     if (error instanceof ProviderError || error instanceof CredentialStoreUnavailableError) {
       return { ok: false, message: error.message };
@@ -104,7 +109,7 @@ export async function sendConversation(options: {
   const target = await routeSafely(options.route, maskedPrompt, { provider: options.provider, model: options.model });
   if (target.provider.id !== options.provider.id) {
     try {
-      apiKey = await readApiKey({ getApiKey: async (id) => configured.get(id) }, target.provider.id);
+      apiKey = await readCredential(target.provider.id);
     } catch (error) {
       if (error instanceof ProviderError) return { ok: false, message: error.message };
       throw error;
@@ -120,6 +125,8 @@ export async function sendConversation(options: {
   const { onUsage } = options;
   let reply: string;
   try {
+    // La autorización puede haberse revocado mientras se preparaba el prompt.
+    if (target.provider.id === chatGptSubscriptionId) apiKey = await readCredential(target.provider.id);
     reply = await sendPrompt({ provider: target.provider, model: target.model, prompt: outgoingPrompt }, {
       getApiKey: async () => apiKey,
     }, ({ sentAt, tokens }) => options.history.recordRequest(

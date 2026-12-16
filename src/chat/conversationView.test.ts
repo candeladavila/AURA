@@ -92,6 +92,42 @@ function postedTypes(postMessage: ReturnType<typeof fakeWebview>["postMessage"])
   return postMessage.mock.calls.map(([message]) => (message as { type?: unknown }).type);
 }
 
+it("ofrece el catálogo de la suscripción y envía al plan sin guardar sus credenciales en el chat", async () => {
+  const history = await activateWithSecrets();
+  const { webview, postMessage, receive } = fakeWebview();
+  const token = "acceso-suscripcion-ficticio";
+  const refresh = "renovacion-suscripcion-ficticia";
+  const options = {
+    ...conversationDeps([]), history, webview,
+    subscription: {
+      view: async () => ({ models: [{ id: "modelo-plan", label: "Modelo del plan" }] }),
+      accessToken: async () => token,
+      protectedValues: async () => [token, refresh],
+    },
+  };
+  await view.openConversation(options);
+  await receive({ type: "ready" });
+  expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({
+    type: "selection",
+    pairs: [expect.objectContaining({ providerId: "chatgpt-subscription", model: "modelo-plan", modelLabel: "Modelo del plan" })],
+  }));
+  provider.get("https://api.openai.com").intercept({
+    path: "/v1/responses", method: "POST", headers: { authorization: `Bearer ${token}` },
+    body: (body) => {
+      const request = JSON.parse(String(body));
+      expect(request).toMatchObject({ model: "modelo-plan", stream: true, store: false });
+      expect(request.input[0].content).toMatch(/\<SECRET/);
+      expect(String(body)).not.toContain(refresh);
+      return true;
+    },
+  }).reply(200, 'data: {"type":"response.output_text.delta","delta":"Hola desde el plan"}\n\ndata: {"type":"response.completed"}\n\n');
+  await receive({ type: "send", text: "Revisa " + refresh, providerId: "chatgpt-subscription", model: "modelo-plan" });
+  expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "reply", text: "Hola desde el plan" }));
+  expect(inspect(postMessage.mock.calls)).not.toContain(refresh);
+  expect(inspect(postMessage.mock.calls)).not.toContain(token);
+  provider.assertNoPendingInterceptors();
+});
+
 it("lista los chats guardados en el lateral y restaura uno sin crear otro", async () => {
   const history = await activateWithSecrets();
   const chat = await history.createChat("Conversación guardada");

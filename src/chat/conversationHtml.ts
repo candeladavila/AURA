@@ -2,6 +2,7 @@ import { apiBillingNotices } from "../providers/apiBillingNotices";
 import { chatMenuHtml, chatMenuScript, chatMenuStyles } from "./chatContextMenu";
 import { renderMarkdown } from "./renderMarkdown";
 import type { ProviderUsageNotice } from "./providerUsage";
+import { chatGptSubscriptionId } from "./sendPrompt";
 
 const usageMessages: Record<ProviderUsageNotice, string> = {
   "near-limit": "Se acerca un límite de uso. Consulta los límites activos en el proveedor. Saldo no comunicado.",
@@ -113,11 +114,13 @@ const send = byId('send');
 const notice = byId('notice');
 const billing = byId('api-billing');
 const billingNotes = new Map(${JSON.stringify([...apiBillingNotices])});
+const chatGptSubscription = ${JSON.stringify(chatGptSubscriptionId)};
 const configure = byId('configure');
 const autoReason = byId('auto-reason');
 const autoMode = document.querySelector('input[name="mode"][value="auto"]');
 const manualMode = document.querySelector('input[name="mode"][value="manual"]');
 let autoUnavailableReason = autoReason.textContent;
+let autoAvailable = false;
 let pairs = [];
 let selected;
 let busy = false;
@@ -255,7 +258,11 @@ function refresh() {
   for (const button of historyList.querySelectorAll('button')) button.disabled = busy;
 }
 function updateMode() {
-  if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
+  const subscription = selected?.providerId === chatGptSubscription;
+  autoMode.disabled = !autoAvailable || subscription;
+  if (autoMode.disabled && autoMode.checked) manualMode.checked = true;
+  if (subscription) autoReason.textContent = 'La suscripción de ChatGPT se selecciona en modo Manual.';
+  else if (autoMode.disabled) autoReason.textContent = autoUnavailableReason;
   else autoReason.textContent = isAuto() ? 'Lo elige AURA. Si no decide, usa el modelo elegido.' : '';
 }
 function updateBilling() {
@@ -264,6 +271,17 @@ function updateBilling() {
     : [selected.providerId];
   const notes = [...new Set(providerIds)].map((id) => billingNotes.get(id)).filter(Boolean);
   billing.replaceChildren(...notes.map((text) => element('p', text)));
+  if (selected?.providerId === chatGptSubscription) {
+    const usage = element('p', 'Usando tu plan de ChatGPT. ');
+    const link = element('a', 'Gestionar uso');
+    link.href = '#';
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      vscode.postMessage({ type: 'manageSubscription' });
+    });
+    usage.append(link);
+    billing.append(usage);
+  }
 }
 function withMode(message) { return isAuto() ? Object.assign(message, { mode: 'auto' }) : message; }
 function routingText(routed) {
@@ -295,7 +313,8 @@ function renderModels() {
     const group = element('optgroup');
     group.label = matching[0].providerName;
     for (const pair of matching) {
-      group.append(option(pair.available ? pair.model : pair.model + ' — ' + pair.reason, keyOf(pair), !pair.available));
+      const label = pair.modelLabel ?? pair.model;
+      group.append(option(pair.available ? label : label + ' — ' + pair.reason, keyOf(pair), !pair.available));
     }
     model.replaceChildren(placeholder, group);
   }
@@ -309,8 +328,7 @@ function render(data) {
   pairs = Array.isArray(data.pairs) ? data.pairs : [];
   selected = data.selected && isAvailable(data.selected) ? data.selected : undefined;
   if (data.auto && typeof data.auto.reason === 'string') autoUnavailableReason = data.auto.reason;
-  autoMode.disabled = !(data.auto && data.auto.enabled === true);
-  if (autoMode.disabled && autoMode.checked) manualMode.checked = true;
+  autoAvailable = data.auto?.enabled === true;
   updateMode();
   const providerOptions = new Map();
   for (const pair of pairs) {
@@ -357,7 +375,7 @@ provider.addEventListener('change', () => {
   const pair = pairs.find((item) => item.providerId === provider.value && item.available);
   if (!pair) return;
   selected = { providerId: pair.providerId, model: pair.model };
-  renderModels(); updateNotice(); updateBilling(); refresh();
+  renderModels(); updateMode(); updateNotice(); updateBilling(); refresh();
   vscode.postMessage({ type: 'select', providerId: selected.providerId, model: selected.model });
 });
 model.addEventListener('change', () => {

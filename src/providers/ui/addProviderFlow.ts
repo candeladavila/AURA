@@ -8,11 +8,12 @@ export interface AddProviderDeps {
   ui: ProviderFlowUi;
   /** Proveedores cuya conexión se puede comprobar; solo esos se ofrecen en el alta. */
   checkableProviders: readonly string[];
+  chatGpt?: { canConnect(): Promise<boolean>; connect(): Promise<void> };
   /** Avisa de que la lista ha cambiado para refrescar la vista. */
   onChanged(): void;
 }
 
-interface ProviderPick extends QuickPickItem { provider: CatalogEntry }
+type ProviderPick = QuickPickItem & ({ provider: CatalogEntry } | { connect(): Promise<void> });
 
 /** Lo elegido hasta ahora en el alta, que se conserva al volver atrás. */
 interface AddState {
@@ -22,7 +23,7 @@ interface AddState {
 
 const totalSteps = 3;
 
-/** Alta de un proveedor en tres pasos: proveedor, modelos y API Key. */
+/** Selección de proveedor y alta con API Key o consentimiento de ChatGPT. */
 export function runAddProvider(deps: AddProviderDeps): Promise<void> {
   return reportingErrors(deps.ui, () => addProvider(deps));
 }
@@ -31,18 +32,21 @@ async function addProvider(deps: AddProviderDeps): Promise<void> {
   const configured = new Set((await deps.service.listProviders()).map((provider) => provider.id));
   const available = (await deps.service.listCatalog())
     .filter((entry) => deps.checkableProviders.includes(entry.id) && !configured.has(entry.id));
-  if (available.length === 0) {
+  const chatGpt = await deps.chatGpt?.canConnect() ? deps.chatGpt : undefined;
+  if (available.length === 0 && !chatGpt) {
     void deps.ui.showInformationMessage("Ya están configurados todos los proveedores disponibles.");
     return;
   }
 
   const state: AddState = {};
   for (;;) {
-    const chosen = await pickProvider(deps.ui, available, state.provider);
+    const chosen = await pickProvider(deps.ui, available, state.provider, chatGpt);
     if (chosen === cancelled || chosen === back) return;
-    if (chosen.id !== state.provider?.id) delete state.models;
-    state.provider = chosen;
-    if (await completeProvider(deps, chosen, state) !== back) return;
+    if ("connect" in chosen) return chosen.connect();
+    const { provider } = chosen;
+    if (provider.id !== state.provider?.id) delete state.models;
+    state.provider = provider;
+    if (await completeProvider(deps, provider, state) !== back) return;
   }
 }
 
@@ -77,16 +81,18 @@ async function completeProvider(deps: AddProviderDeps, provider: CatalogEntry, s
   }
 }
 
-function pickProvider(ui: ProviderFlowUi, available: CatalogEntry[], previous: CatalogEntry | undefined) {
+function pickProvider(ui: ProviderFlowUi, available: CatalogEntry[], previous: CatalogEntry | undefined, chatGpt: AddProviderDeps["chatGpt"]) {
   const pick = ui.createQuickPick<ProviderPick>();
   pick.title = "Añadir proveedor";
   pick.step = 1;
   pick.totalSteps = totalSteps;
   pick.placeholder = "Elige un proveedor";
-  pick.items = available.map((provider) => {
+  const items = available.map<ProviderPick>((provider) => {
     const detail = apiBillingNotices.get(provider.id);
     return { label: provider.name, provider, ...(detail === undefined ? {} : { detail }) };
   });
-  pick.activeItems = pick.items.filter((item) => item.provider.id === previous?.id);
-  return prompt(pick, ui.backButton, () => (pick.selectedItems[0] ?? pick.activeItems[0])?.provider);
+  if (chatGpt) items.push({ label: "Suscripción ChatGPT", description: "Conectar con tu cuenta", connect: () => chatGpt.connect() });
+  pick.items = items;
+  pick.activeItems = items.filter((item) => "provider" in item && item.provider.id === previous?.id);
+  return prompt(pick, ui.backButton, () => pick.selectedItems[0] ?? pick.activeItems[0]);
 }

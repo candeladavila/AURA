@@ -25,3 +25,33 @@ Fuentes oficiales consultadas el **11 de diciembre de 2026**. [Issue #167](https
 3. **Gemini.** Reclama los créditos desde AI Studio con la cuenta titular de un plan AI Pro o Ultra elegible. Vincula el proyecto a la cuenta de facturación que recibe los créditos y usa su API Key de pago. Se aplican los límites del nivel de API y el tope de gasto del proyecto. Con prepago, Google exige que el saldo de pago sea positivo para aplicar los créditos promocionales. [Activación y límites](https://aistudio.google.com/docs/google-ai-plans#claim-api-credits).
 
 AURA muestra el aviso en el selector del alta, antes de pedir la clave y comprobar la conexión. El compositor lo muestra con la pareja seleccionada, incluidas las configuraciones guardadas. En modo Auto muestra cada proveedor disponible de los tres, porque el destino se resuelve al enviar y la pareja manual puede actuar de respaldo. Se mantiene el enmascarado local previo al envío y el uso de `SecretStorage` para las API Keys. Cada proveedor gestiona sus créditos y la elegibilidad fuera de AURA. La extensión no consulta saldos ni activa beneficios.
+
+## Seguimiento de suscripciones y cuotas
+
+El seguimiento continúa en la [issue #228](https://github.com/candeladavila/AURA/issues/228). El 16 de diciembre de 2026 GitHub confirma que el repositorio es público y usa Apache 2.0. AURA incorpora el flujo oficial para aplicaciones de código abierto que se ejecutan localmente, sujeto al consentimiento de la cuenta elegible. [Guía de acceso](https://developers.openai.com/siwc/quickstart) · [Condiciones](https://openai.com/policies/sign-in-with-chatgpt-terms/) · [ADR-018](../adr/018-chatgpt-con-oauth-local.md).
+
+En una ventana local y de confianza, abre **AURA → Proveedores → Añadir proveedor** y elige **Suscripción ChatGPT**. También puedes pulsar **Continuar con ChatGPT** en la sección **Suscripciones**. Completa el consentimiento en el navegador y vuelve al chat de AURA. Selecciona **Suscripción ChatGPT** en modo Manual y elige uno de los modelos que publica tu cuenta. **Actualizar modelos de ChatGPT** vuelve a leer ese catálogo y **Desconectar ChatGPT** borra la sesión local.
+
+En el primer inicio de sesión, OpenAI pide un nombre para el «agente». Ese nombre identifica la conexión en tu cuenta de ChatGPT. Puedes conservar **AURA** y pulsar **Continuar** para revisar los permisos. En AURA, el plan se usa al enviar un mensaje con **Suscripción ChatGPT** seleccionada. La extensión envía el texto enmascarado y recibe la respuesta sin habilitar herramientas. [Registro y consentimiento de OpenAI](https://developers.openai.com/siwc/token-sharing-open-source/sign-in).
+
+Para enviar mensajes a Claude desde AURA, selecciona **Anthropic** en **Añadir proveedor** y configura una clave de Claude Console. Anthropic reserva el inicio de sesión con suscripción para sus clientes oficiales, incluido Claude Code. En AURA, la ficha **Suscripción Claude** consulta las cuotas exportadas por ese cliente. [Condiciones de Claude Code](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
+
+**Consultar cuotas** es una consulta de solo lectura. Las fichas muestran el plan si el cliente lo informa, el porcentaje disponible y el reinicio de cada ventana activa.
+
+- **ChatGPT.** La consulta de cuotas requiere Codex instalado, en el PATH de VS Code y conectado con ChatGPT. AURA consulta la cuenta y la cuota de Codex por su protocolo oficial. Esa cuenta se gestiona independientemente de la conexión del chat de AURA. Plus puede tener una ventana de cinco horas. Los tokens diarios de actividad carecen de un límite publicado para calcular el porcentaje restante. [Protocolo de cuotas](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt) · [Uso según el plan](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions#tracking-usage).
+- **Claude.** AURA lee la última exportación opcional del cliente oficial de Claude Code. La barra de estado documenta las ventanas de cinco horas y siete días. La cuota mensual de gasto de un gateway tiene otro ámbito y la ficha de suscripción no la atribuye al plan. [Datos de la barra de estado](https://code.claude.com/docs/en/statusline#available-data) · [Límites de los planes](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work).
+
+### Exportar las cuotas de Claude Code
+
+En los ajustes de usuario de Claude Code, configura su barra de estado para ejecutar el [exportador del repositorio](../../scripts/claude-plan-statusline.cjs) con Node.js. Usa la ruta absoluta de tu copia del repositorio.
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node \"/ruta/a/AURA/scripts/claude-plan-statusline.cjs\""
+  }
+}
+```
+
+Claude Code invoca el exportador cuando actualiza la barra. Después de la primera respuesta elegible, el exportador guarda localmente la fecha de captura, el plan si se identifica y los porcentajes con sus reinicios. La ficha muestra la fecha de esa lectura y omite ventanas vencidas. La exportación excluye credenciales, correos, prompts, rutas del chat y el consumo de API. [Configuración oficial](https://code.claude.com/docs/en/statusline#manually-configure-a-status-line).

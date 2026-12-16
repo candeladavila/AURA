@@ -106,6 +106,8 @@ flowchart TD
 
 Los pasos 2 y 3 tienen un botón **Atrás** que vuelve al paso anterior conservando lo ya elegido: el proveedor al volver al paso 1 y los modelos al volver al paso 2. La clave nunca se conserva: al volver al paso 3, el campo está vacío. Pulsar Esc en cualquier paso cancela el alta sin guardar nada y sin mostrar mensaje.
 
+En una ventana local y de confianza, **Añadir proveedor** también ofrece **Suscripción ChatGPT** mientras no haya un plan conectado. Al seleccionarla, AURA abre el consentimiento de ChatGPT en el navegador. La cuenta autorizada aporta su propio catálogo de modelos y se puede gestionar en **Proveedores → Suscripciones**. [ADR-018](../adr/018-chatgpt-con-oauth-local.md)
+
 ### Edición
 
 La acción **Editar** abre un `QuickPick` «Editar {proveedor}» (paso 1/2) con dos opciones. El paso 2 tiene un botón **Atrás** que vuelve a este menú con la opción elegida marcada:

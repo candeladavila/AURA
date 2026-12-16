@@ -5,6 +5,7 @@ import { samePair, type ModelPair } from "./pairChooser";
 /** Opción del selector: una pareja de proveedor y modelo, con su disponibilidad. */
 export interface PairOption extends ModelPair {
   readonly providerName: string;
+  readonly modelLabel?: string;
   readonly available: boolean;
   readonly reason?: string;
 }
