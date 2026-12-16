@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fromClaudeSnapshot, fromCodexAccount, type SubscriptionProvider, type SubscriptionUsage } from "./subscriptionUsage";
+export { ChatGptPlan } from "./chatGptPlan";
 
 type Reply = { id?: number; result?: unknown; error?: unknown };
 const maxOutput = 1024 * 1024;

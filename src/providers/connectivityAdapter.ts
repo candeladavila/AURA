@@ -30,6 +30,8 @@ const thrownReasons: Record<ProviderError["code"], Failure["reason"]> = {
   NETWORK: "network",
   PROVIDER: "provider-error",
   ENDPOINT: "provider-error",
+  SUBSCRIPTION_ACCESS: "invalid-key",
+  SUBSCRIPTION_LIMIT: "provider-error",
 };
 
 /**
