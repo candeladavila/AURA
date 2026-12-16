@@ -120,6 +120,48 @@ function setup(options: {
 }
 
 describe("alta de proveedor", () => {
+  it("ofrece la suscripción de ChatGPT junto a OpenAI y abre el consentimiento sin pedir clave", async () => {
+    const { deps, service, next, shown } = setup();
+    const connect = vi.fn(async () => {});
+    const withSubscription = { ...deps, chatGpt: { canConnect: async () => true, connect } };
+    const done = runAddProvider(withSubscription);
+
+    const picker = await next();
+    expect(picker.items.map(({ label }) => label)).toEqual(["OpenAI", "Suscripción ChatGPT"]);
+    picker.choose("Suscripción ChatGPT");
+    await done;
+
+    expect(connect).toHaveBeenCalledOnce();
+    expect(service.addProvider).not.toHaveBeenCalled();
+    expect(shown).toHaveLength(1);
+  });
+
+  it("permite añadir la suscripción aunque no queden proveedores de API Key", async () => {
+    const { deps, next } = setup({ checkableProviders: [] });
+    const connect = vi.fn(async () => {});
+    const withSubscription = { ...deps, chatGpt: { canConnect: async () => true, connect } };
+    const done = runAddProvider(withSubscription);
+
+    const picker = await next();
+    expect(picker.items.map(({ label }) => label)).toEqual(["Suscripción ChatGPT"]);
+    picker.choose("Suscripción ChatGPT");
+    await done;
+    expect(connect).toHaveBeenCalledOnce();
+  });
+
+  it("deja el alta de API Key disponible si la suscripción no se puede conectar", async () => {
+    const { deps, next } = setup();
+    const connect = vi.fn(async () => {});
+    const withSubscription = { ...deps, chatGpt: { canConnect: async () => false, connect } };
+    const done = runAddProvider(withSubscription);
+
+    const picker = await next();
+    expect(picker.items.map(({ label }) => label)).toEqual(["OpenAI"]);
+    picker.hide();
+    await done;
+    expect(connect).not.toHaveBeenCalled();
+  });
+
   it("ofrece los cinco proveedores cuando el adaptador anuncia que puede comprobarlos", async () => {
     const entries = [
       ...catalog,
