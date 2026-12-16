@@ -65,6 +65,21 @@ it("persiste altas, ediciones y bajas entre instancias y solo muestra claves enm
   expect(credentials.deleteApiKey).toHaveBeenCalledWith("openai");
 });
 
+it("elimina la configuración de facturación antes de dar de baja el proveedor", async () => {
+  const { state, credentials, check } = setup();
+  const removeBilling = vi.fn<(id: string) => Promise<void>>()
+    .mockRejectedValueOnce(new Error("No se pudo borrar del almacén seguro."))
+    .mockResolvedValueOnce(undefined);
+  const service = new ProvidersService(state, credentials, check, removeBilling);
+  await service.addProvider("openai", models, fakeKey);
+  await expect(service.deleteProvider("openai")).rejects.toThrow();
+  expect(await service.listProviders()).toMatchObject([{ id: "openai", maskedApiKey: "••••••••a1b2" }]);
+
+  await service.deleteProvider("openai");
+  expect(removeBilling).toHaveBeenLastCalledWith("openai");
+  expect(await service.listProviders()).toEqual([]);
+});
+
 it.each([
   { id: "openai", name: "OpenAI", model: "gpt-4.1" },
   { id: "anthropic", name: "Anthropic", model: "claude-sonnet-5" },

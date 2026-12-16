@@ -61,3 +61,12 @@ it("rechaza que se use una clave de chat como identificador de facturación", as
   expect(await budget.read("openai")).toEqual({ status: "unconfigured" });
   expect(spend).not.toHaveBeenCalled();
 });
+
+it("indica el último día UTC cerrado para el gasto de organización de Anthropic", async () => {
+  const { secrets, spend, now } = setup();
+  const budget = new billing.MonthlyBudget(secrets, spend, now);
+  await budget.save("anthropic", 10, "admin-ficticia");
+  expect(await budget.read("anthropic")).toMatchObject({ scope: "organization", through: "2026-12-15" });
+  await budget.save("anthropic", 10, "admin-ficticia", "apikey_ficticia");
+  expect(await budget.read("anthropic")).not.toHaveProperty("through");
+});

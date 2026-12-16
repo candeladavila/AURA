@@ -33,6 +33,26 @@ it("convierte los centavos decimales de Anthropic sin usar credenciales de chat"
   expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ headers: { "x-api-key": key }, redirect: "error" });
 });
 
+it("interpreta los días cerrados vacíos de Anthropic como cero y un informe sin días como no disponible", async () => {
+  const fetcher = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(Response.json({ data: [], has_more: false, next_page: null }));
+  await expect(billing.fetchMonthlySpend("anthropic", key, now, fetcher)).resolves.toEqual({ status: "available", amount: 0 });
+  const url = new URL(String(fetcher.mock.calls[0]?.[0]));
+  expect(url.searchParams.get("ending_at")).toBe("2026-12-16T00:00:00.000Z");
+  await expect(billing.fetchMonthlySpend("anthropic", key, now, fetcher)).resolves.toEqual({ status: "no-data" });
+});
+
+it("evita consultar Anthropic cuando no se ha cerrado ningún tramo del mes", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 400 }));
+  const firstHour = new Date("2026-12-01T00:59:59Z");
+  await expect(billing.fetchMonthlySpend("anthropic", key, firstHour, fetcher, "apikey_ficticia"))
+    .resolves.toEqual({ status: "no-data" });
+  await expect(billing.fetchMonthlySpend("anthropic", key, new Date("2026-12-01T18:00:00Z"), fetcher))
+    .resolves.toEqual({ status: "no-data" });
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
 it("filtra y suma el gasto de OpenAI atribuido a la clave elegida", async () => {
   const apiKeyId = "key_ficticia";
   const fetcher = vi.fn<typeof fetch>()

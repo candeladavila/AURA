@@ -77,3 +77,47 @@ it("acepta peticiones de gasto solo para un proveedor compatible y configurado e
   expect(read).toHaveBeenCalledExactlyOnceWith("openai");
   expect(postMessage).toHaveBeenLastCalledWith({ type: "monthlySpend", provider: "openai", result: view });
 });
+
+it("conserva una consulta en curso y su barra al volver a renderizar Inicio", async () => {
+  let resolveView: ((view: unknown) => void) | undefined;
+  let receive: ((message: unknown) => Promise<void>) | undefined;
+  let chatsChanged: (() => void) | undefined;
+  const postMessage = vi.fn(async () => true);
+  let finishRead!: (value: typeof view) => void;
+  const pending = new Promise<typeof view>((resolve) => { finishRead = resolve; });
+  const read = vi.fn(() => pending);
+  const api = { window: { registerWebviewViewProvider: (_id: string, provider: { resolveWebviewView: typeof resolveView }) => {
+    resolveView = provider.resolveWebviewView;
+    return { dispose() {} };
+  } } };
+  registerHomeView(api as never, {
+    listProviders: async () => [{ id: "openai", name: "OpenAI", status: "valid", models: [] }],
+    listChats: () => [], onChanged: () => ({ dispose() {} }),
+    onChatsChanged: (listener) => { chatsChanged = listener; return { dispose() {} }; },
+    billing: { read, configure: async () => false },
+  });
+  const webview = { options: {}, html: "", postMessage, onDidReceiveMessage: (listener: typeof receive) => { receive = listener; } };
+  resolveView?.({ webview, onDidChangeVisibility() {}, onDidDispose() {} });
+  await vi.waitFor(() => expect(webview.html).toContain("OpenAI"));
+  const refresh = receive?.({ billingAction: "refresh", provider: "openai" });
+  let previousHtml = webview.html;
+  chatsChanged?.();
+  await vi.waitFor(() => expect(webview.html).not.toBe(previousHtml));
+  finishRead(view);
+  await refresh;
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "monthlySpend", provider: "openai", result: view });
+
+  previousHtml = webview.html;
+  chatsChanged?.();
+  await vi.waitFor(() => expect(webview.html).not.toBe(previousHtml));
+  const { Window } = await import("happy-dom");
+  const page = new Window({ settings: { enableJavaScriptEvaluation: false } });
+  try {
+    page.document.write(webview.html);
+    new Function("window", "document", "acquireVsCodeApi", page.document.querySelector("script")?.textContent ?? "")(
+      page, page.document, () => ({ postMessage() {} }),
+    );
+    expect(page.document.querySelector("progress:not([hidden])")?.getAttribute("value")).toBe("10");
+    expect(read).toHaveBeenCalledTimes(1);
+  } finally { await page.happyDOM.close(); }
+});
