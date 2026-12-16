@@ -1,6 +1,6 @@
 import type { window } from "vscode";
 import { validBudget, type MonthlyBudget } from "../monthlyBudget";
-import type { SpendProvider } from "../monthlySpend";
+import { validBillingKeyId, type SpendProvider } from "../monthlySpend";
 
 type BudgetUi = Pick<typeof window, "showQuickPick" | "showInputBox" | "showWarningMessage">;
 
@@ -9,11 +9,12 @@ export async function configureMonthlyBudget(
   ui: BudgetUi, billing: MonthlyBudget, provider: SpendProvider,
 ): Promise<boolean> {
   const providerName = provider === "openai" ? "OpenAI" : "Anthropic";
-  const current = await billing.getBudget(provider);
+  const current = await billing.getConfiguration(provider);
   let replaceKey = true;
-  if (current !== undefined) {
+  let selectScope = true;
+  if (current) {
     const action = await ui.showQuickPick([
-      "Editar presupuesto", "Sustituir credencial y presupuesto", "Quitar configuración",
+      "Editar presupuesto", "Cambiar clave o ámbito", "Sustituir credencial y presupuesto", "Quitar configuración",
     ], { title: `Gasto mensual de ${providerName}` });
     if (action === undefined) return false;
     if (action === "Quitar configuración") {
@@ -25,13 +26,35 @@ export async function configureMonthlyBudget(
       return true;
     }
     replaceKey = action === "Sustituir credencial y presupuesto";
+    selectScope = replaceKey || action === "Cambiar clave o ámbito";
   }
+  let apiKeyId: string | null | undefined;
+  if (selectScope) {
+    const scope = await ui.showQuickPick(["Una API key", "Organización"], {
+      title: `Ámbito del gasto de ${providerName}`,
+    });
+    if (scope === undefined) return false;
+    apiKeyId = null;
+    if (scope === "Una API key") {
+      const example = provider === "openai" ? "key_…" : "apikey_…";
+      const input = await ui.showInputBox({
+        title: `Identificador de la API key de ${providerName}`,
+        prompt: `Usa el identificador de la clave en el panel del proveedor (${example}).`,
+        password: true,
+        validateInput: (value) => validBillingKeyId(provider, value.trim())
+          ? undefined : `Introduce un identificador de clave válido (${example}).`,
+      });
+      if (input === undefined) return false;
+      apiKeyId = input.trim();
+    }
+  }
+  const scope = selectScope ? (apiKeyId ? "api-key" : "organization") : current?.scope;
   const parseBudget = (value: string) => /^\d+(?:[.,]\d{1,2})?$/.test(value.trim())
     ? Number(value.trim().replace(",", ".")) : NaN;
   const value = await ui.showInputBox({
     title: `Presupuesto mensual de ${providerName}`,
-    prompt: "Presupuesto local en USD para la organización de la credencial",
-    ...(current !== undefined && !replaceKey ? { value: String(current) } : {}),
+    prompt: scope === "api-key" ? "Presupuesto local en USD para esta API key" : "Presupuesto local en USD para esta organización",
+    ...(current && !selectScope ? { value: String(current.budget) } : {}),
     validateInput: (input) => validBudget(parseBudget(input)) ? undefined : "Introduce un importe positivo en USD con hasta dos decimales.",
   });
   if (value === undefined) return false;
@@ -45,6 +68,6 @@ export async function configureMonthlyBudget(
     });
     if (key === undefined) return false;
   }
-  await billing.save(provider, parseBudget(value), key);
+  await billing.save(provider, parseBudget(value), key, apiKeyId);
   return true;
 }

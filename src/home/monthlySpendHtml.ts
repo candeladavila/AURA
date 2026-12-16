@@ -1,11 +1,18 @@
 import { supportsMonthlySpend } from "../providers/monthlySpend";
 
+const unavailable: ReadonlyMap<string, string> = new Map([
+  ["gemini", "Google Cloud Billing publica el gasto por proyecto y servicio."],
+  ["groq", "Groq Console publica el gasto de la organización y de sus proyectos."],
+  ["deepseek", "La API pública de DeepSeek ofrece el saldo de la cuenta."],
+]);
+
 export function monthlySpendHtml(id: string | undefined): string {
   if (!id || !supportsMonthlySpend(id)) {
-    return '<div class="usage"><span>Consumo no disponible</span></div>';
+    const detail = id ? unavailable.get(id) : undefined;
+    return `<div class="usage"><span>Consumo por clave no disponible.${detail ? ` ${detail}` : ""}</span></div>`;
   }
   return `<div class="usage" data-billing-provider="${id}">
-    <div role="status" aria-live="polite" data-billing-status>Consulta el gasto mensual de la organización.</div>
+    <div role="status" aria-live="polite" data-billing-status>Consulta el gasto mensual de una API key o de la organización.</div>
     <progress aria-label="Gasto frente al presupuesto mensual" hidden></progress>
     <div class="provider-actions">
       <button type="button" data-billing-action="refresh">Consultar gasto</button>
@@ -46,7 +53,9 @@ window.addEventListener('message', ({ data }) => {
   const messages = {
     unconfigured: 'Consumo no disponible. Configura la credencial y el presupuesto.',
     permission: 'Consumo no disponible. Revisa la credencial y los permisos de facturación.',
-    'no-data': 'Consumo no disponible. El proveedor aún no ha publicado datos para este mes.',
+    'no-data': result.scope === 'api-key'
+      ? 'El proveedor aún no ha publicado gasto para el identificador de esta clave durante el mes.'
+      : 'Consumo no disponible. El proveedor aún no ha publicado datos para este mes.',
     error: 'Consumo no disponible. No se pudo consultar la facturación. Vuelve a intentarlo.',
   };
   if (result.budget === undefined) {
@@ -55,7 +64,8 @@ window.addEventListener('message', ({ data }) => {
   }
   const date = new Date(result.month + '-01T00:00:00Z');
   const month = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
-  const period = ' · Organización · ' + month + ' (UTC)';
+  const scope = result.scope === 'api-key' ? 'API key' : 'Organización';
+  const period = ' · ' + scope + ' · ' + month + ' (UTC)';
   if (result.status !== 'available') {
     status.textContent = messages[result.status] + ' Presupuesto: ' + usd.format(result.budget) + period;
     return;
