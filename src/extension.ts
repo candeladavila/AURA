@@ -100,6 +100,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       const billing = new MonthlyBudget(context.secrets);
       const chatGpt = new ChatGptPlan(context.secrets);
       const subscriptionSupported = () => !vscode.env.remoteName && vscode.workspace.isTrusted;
+      const localSubscriptionSecrets = async () => subscriptionSupported() ? chatGpt.protectedValues() : [];
       const openChatGptUsage = () => vscode.env.openExternal(vscode.Uri.parse("https://chatgpt.com/settings/usage"));
       const service = new ProvidersService(
         context.globalState,
@@ -151,7 +152,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
         });
         if (!title?.trim() || title.trim() === chat.title) return false;
         return history.renameChat(chat.id, title, [
-          ...(await service.readChatApiKeys()).values(), ...await chatGpt.protectedValues(),
+          ...(await service.readChatApiKeys()).values(), ...await localSubscriptionSecrets(),
         ]);
       }
 
@@ -162,7 +163,7 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
             subscription: {
               view: async () => subscriptionSupported() ? chatGpt.view() : undefined,
               accessToken: async () => subscriptionSupported() ? chatGpt.accessToken() : undefined,
-              protectedValues: () => chatGpt.protectedValues(),
+              protectedValues: localSubscriptionSecrets,
             },
             manageSubscription: openChatGptUsage,
             sidebarHistory: history, startWithHistory: chatViewId === "aura.chatRight", manageChat,
