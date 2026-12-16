@@ -23,5 +23,12 @@ it("muestra la suscripción y el porcentaje restante de su ventana oficial", asy
     expect(card?.textContent).toMatch(/5 horas.*75.*disponible/);
     expect(card?.textContent).toContain("Cuota mensual no disponible");
     expect(card?.querySelector("progress")?.value).toBe(75);
+    page.dispatchEvent(new page.MessageEvent("message", {
+      data: { type: "chatGptConnection", connected: false },
+    }));
+    const connect = card?.querySelector<HTMLButtonElement>('[data-subscription-action="connect"]');
+    expect(connect?.hidden).toBe(false);
+    connect?.dispatchEvent(new page.MouseEvent("click", { bubbles: true }));
+    expect(sent).toContainEqual({ subscriptionAction: "connect", provider: "chatgpt" });
   } finally { await page.happyDOM.close(); }
 });
