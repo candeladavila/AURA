@@ -32,7 +32,7 @@ El seguimiento continúa en la [issue #228](https://github.com/candeladavila/AUR
 
 Anthropic distingue entre un cliente de terceros que enruta peticiones con credenciales de Claude y la ejecución del binario oficial Claude Code con la sesión propia del usuario. La segunda vía requiere mantener el binario y su autenticación oficiales y seguir las condiciones comerciales de alojamiento. Publicar AURA no autoriza la primera vía. [Condiciones de Claude Code](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
 
-En **AURA → Proveedores → Suscripciones**, elige **Continuar con ChatGPT** desde una ventana local y de confianza. Completa el consentimiento en el navegador y vuelve al chat de AURA. Selecciona **Suscripción ChatGPT** en modo Manual y elige uno de los modelos que publica tu cuenta. **Actualizar modelos de ChatGPT** vuelve a leer ese catálogo y **Desconectar ChatGPT** borra la sesión local.
+En una ventana local y de confianza, abre **AURA → Proveedores → Añadir proveedor** y elige **Suscripción ChatGPT**. También puedes pulsar **Continuar con ChatGPT** en la sección **Suscripciones**. Completa el consentimiento en el navegador y vuelve al chat de AURA. Selecciona **Suscripción ChatGPT** en modo Manual y elige uno de los modelos que publica tu cuenta. **Actualizar modelos de ChatGPT** vuelve a leer ese catálogo y **Desconectar ChatGPT** borra la sesión local.
 
 **Consultar cuotas** es una consulta de solo lectura. Las fichas muestran el plan si el cliente lo informa, el porcentaje disponible y el reinicio de cada ventana activa.
 
