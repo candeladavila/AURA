@@ -109,6 +109,29 @@
         "command": "aura.account.delete",
         "title": "Eliminar cuenta",
         "category": "AURA"
+      },
+      {
+        "command": "aura.incidents.open",
+        "title": "Ver incidencias de secretos",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.incidents.filter",
+        "title": "Filtrar incidencias por fecha…",
+        "category": "AURA",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "aura.incidents.clearFilter",
+        "title": "Quitar filtro de fecha",
+        "category": "AURA",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "aura.incidents.refresh",
+        "title": "Actualizar incidencias",
+        "category": "AURA",
+        "icon": "$(refresh)"
       }
     ],
     "viewsContainers": {
@@ -123,6 +146,11 @@
         {
           "id": "auraHistory",
           "title": "Historial de AURA",
+          "icon": "resources/aura.svg"
+        },
+        {
+          "id": "auraIncidents",
+          "title": "Incidencias de secretos",
           "icon": "resources/aura.svg"
         }
       ]
@@ -150,6 +178,12 @@
         {
           "id": "aura.history",
           "name": "Historial"
+        }
+      ],
+      "auraIncidents": [
+        {
+          "id": "aura.incidents",
+          "name": "Incidencias de secretos"
         }
       ]
     },
@@ -195,6 +229,21 @@
         {
           "command": "aura.history.refresh",
           "when": "view == aura.history",
+          "group": "navigation@3"
+        },
+        {
+          "command": "aura.incidents.filter",
+          "when": "view == aura.incidents",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aura.incidents.clearFilter",
+          "when": "view == aura.incidents",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aura.incidents.refresh",
+          "when": "view == aura.incidents",
           "group": "navigation@3"
         }
       ],

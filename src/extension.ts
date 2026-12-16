@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { registerHomeView } from "./home/homeView";
 import type * as vscode from "vscode";
-import { connectAccount, isAccountSignedIn, registerAccountCommands } from "./account/registerAccountCommands";
+import { connectAccount, isAccountSignedIn, registerAccountCommands, registerIncidentsView } from "./account/registerAccountCommands";
+import { accountSessionStorageKey } from "./account/accountSession";
 import { createIncidentReporter } from "./account/secretIncidents";
 import { localAccountDataOf } from "./account/localAccountData";
 import { runConnectivityCheck } from "./chat/sendPrompt";
@@ -33,7 +34,7 @@ let incidentReporter: ReturnType<typeof createIncidentReporter> | undefined;
 
 type ActivationContext = {
   globalStorageUri: Pick<vscode.Uri, "fsPath">;
-  secrets: Pick<vscode.SecretStorage, "get" | "store" | "delete">;
+  secrets: Pick<vscode.SecretStorage, "get" | "store" | "delete"> & Partial<Pick<vscode.SecretStorage, "onDidChange">>;
   subscriptions?: vscode.Disposable[];
   globalState?: Pick<vscode.Memento, "get" | "update">;
   extension?: { readonly packageJSON: unknown };
@@ -69,6 +70,24 @@ export async function activate(context: ActivationContext): Promise<ChatHistory>
       context.subscriptions.push(...registerAccountCommands(vscode, context.secrets, {
         ...localAccountDataOf(history), clearPendingIncidents: incidents.clear,
       }, context.globalState));
+      context.subscriptions.push(...registerIncidentsView(vscode, {
+        async read(range) {
+          const current = account ??= connectAccount(vscode, context.secrets);
+          const token = await current.session.currentToken();
+          if (!token || account !== current) return undefined;
+          const entries = await current.client.listIncidents(token, range);
+          return account === current && await current.session.currentToken() === token ? entries : undefined;
+        },
+        onSessionChanged(listener) {
+          const secrets = context.secrets.onDidChange?.(({ key }) => {
+            if (key === accountSessionStorageKey) listener();
+          });
+          const settings = vscode.workspace.onDidChangeConfiguration((event) => {
+            if (event.affectsConfiguration("aura.accounts.url") || event.affectsConfiguration("http.fetchAdditionalSupport")) listener();
+          });
+          return { dispose() { secrets?.dispose(); settings.dispose(); } };
+        },
+      }));
     }
     context.subscriptions.push(vscode.commands.registerCommand("aura.testOpenAIConnectivity", async () => {
       await runConnectivityCheck({

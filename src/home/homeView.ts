@@ -10,7 +10,7 @@ import { renderAccountEntry, renderHome, type Summary } from "./homeHtml";
 import type { BillingPanelState } from "./monthlySpendHtml";
 export { renderHome } from "./homeHtml";
 
-const allowed = new Set(["aura.history.focus", "aura.providers.add", "aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.edit", "aura.account.delete", "aura.account.logout"]);
+const allowed = new Set(["aura.history.focus", "aura.providers.add", "aura.providers.testConnection", "aura.providers.edit", "aura.providers.delete", "aura.chat.open", "aura.account.create", "aura.account.login", "aura.account.edit", "aura.account.delete", "aura.account.logout", "aura.incidents.open"]);
 
 export function registerHomeView(api: typeof vscode, deps: {
   listProviders(): Promise<readonly ProviderView[]>;

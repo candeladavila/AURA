@@ -46,7 +46,7 @@
 
 ### **1.5. Auditoría, Registro e Historial**
 
-* **RF-14: Registro de secretos interceptados** *(Origen: HU04)* El sistema deberá registrar las incidencias de secretos interceptados y permitir su visualización mostrando el usuario y el tipo de credencial detectada para monitorizar el nivel de riesgo.  
+* **RF-14: Registro de secretos interceptados** *(Origen: HU04)* El sistema deberá registrar las incidencias de secretos interceptados asociadas a su usuario. Cada usuario autenticado podrá ver sus propias incidencias con la fecha, la hora y el tipo de credencial detectada, y filtrarlas por fecha para monitorizar el nivel de riesgo.
 * **RF-15: Historial y filtrado de peticiones del desarrollador** *(Origen: HU11)* El sistema deberá registrar automáticamente cada petición procesada (fecha, modelo empleado, consumo de tokens y resumen de detecciones) y ofrecer al usuario una vista ordenada cronológicamente con filtros por modelo/proveedor y por presencia de información sensible.
 
 ## **2\. Especificación de Requisitos No Funcionales (RNF)**
