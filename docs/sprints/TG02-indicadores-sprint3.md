@@ -79,6 +79,12 @@ La fórmula es `(horas reales − horas estimadas) ÷ horas estimadas × 100` y 
 | Mitad del sprint, domingo 13/12 | 24 | 43 h | Pendiente | 45,36 h | +5,5 % |
 | Jueves 17/12 | 32 | 60,5 h | Pendiente | 63,82 h | +5,5 % |
 
+### Actualización en el cierre del sprint
+
+El cálculo definitivo está previsto en [TG04 · cierre del Sprint 3 (#171)](https://github.com/candeladavila/AURA/issues/171). En el corte del 20 de diciembre, TG04 volverá a consultar `Time Tracked` para el periodo del sprint y cotejará las horas reales y las estimaciones del mismo conjunto de tareas de P6 cerradas a esa fecha.
+
+Si faltan horas, TG04 indicará cuántas tareas tienen registro y cuáles quedan pendientes. Si hay cobertura parcial, podrá publicar la desviación del subconjunto con datos confirmados, usando solo sus estimaciones en el denominador. La desviación observada del sprint quedará pendiente hasta completar la cobertura. El +5,5 % de esta tabla seguirá como referencia histórica del corte de TG02.
+
 ## 5. Indicador 5. Tiempo de ciclo y bloqueo
 
 El ciclo sigue el criterio del Sprint 2. Se cuentan los días de lunes a viernes que transcurren desde la fecha de apertura de la primera PR hasta la fecha de cierre de la issue. Una apertura y un cierre en la misma fecha dan cero días laborables. Como el equipo integró trabajo durante el fin de semana, también se muestran las horas naturales entre los dos hitos. Ambas cifras miden actividad visible en GitHub desde la PR y pueden dejar fuera trabajo anterior.
