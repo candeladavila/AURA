@@ -1,6 +1,6 @@
 {
   "name": "aura-accounts-backend",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
   "description": "Backend de cuentas de AURA: usuarios y sesiones sobre PostgreSQL (ADR-002, ADR-010).",
   "license": "Apache-2.0",
