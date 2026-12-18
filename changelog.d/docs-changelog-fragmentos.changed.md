@@ -1,1 +1,0 @@
-- Las entradas del changelog se escriben en fragmentos de `changelog.d/`, uno por pull request, y se pasan a `CHANGELOG.md` al publicar una versión. Así, las pull requests abiertas a la vez dejan de entrar en conflicto por el changelog ([CONTRIBUTING](CONTRIBUTING.md#changelog)).

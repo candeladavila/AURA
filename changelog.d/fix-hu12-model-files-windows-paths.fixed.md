@@ -1,1 +1,0 @@
-- HU12 (#130). Las pruebas de limpieza tras una descarga fallida usan el separador del sistema y conservan la comprobación exacta de archivos en Windows y Linux (RF-08).

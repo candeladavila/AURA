@@ -1,1 +1,0 @@
-- HU11-T02 (#157). AURA registra cada envío al proveedor en el historial local con la fecha, la pareja utilizada, los tokens comunicados y un resumen de detecciones por tipo. Si el registro falla, el chat sigue entregando la respuesta (RF-15, RNF-01 y RNF-07).

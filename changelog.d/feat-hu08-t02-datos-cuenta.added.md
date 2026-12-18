@@ -1,1 +1,0 @@
-- HU08-T02 (#146). Comando **AURA: Modificar cuenta**: lee los datos actuales con `GET /auth/me` y los muestra en una lista con el nombre, los apellidos y el correo. Sin sesión o con la sesión caducada, lo indica con **Iniciar sesión** y no abre el formulario; sin conexión o con otro error, muestra su mensaje (RF-03, RNF-05 y RNF-11).

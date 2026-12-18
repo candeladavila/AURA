@@ -1,1 +1,0 @@
-- #191. Formato Markdown seguro para las respuestas del chat, con bloques de código adaptados al panel (RNF-09, RNF-11).

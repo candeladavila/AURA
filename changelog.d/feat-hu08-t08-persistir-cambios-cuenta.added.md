@@ -1,1 +1,0 @@
-- HU08-T08 (#152). Prueba que los cambios de `PATCH /auth/me` siguen guardados tras reiniciar el backend y documenta que se aplican todos o ninguno en una sola sentencia (RF-03).

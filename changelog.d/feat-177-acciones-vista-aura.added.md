@@ -1,1 +1,0 @@
-- UX (#177): Inicio reúne accesos al chat, proveedores, cuenta e historial, con el estado de conexión y acciones de cada proveedor. El consumo real queda pendiente de #211 (RF-06, RNF-09, RNF-10 y RNF-11).
