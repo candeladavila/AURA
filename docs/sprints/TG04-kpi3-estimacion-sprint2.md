@@ -1,8 +1,10 @@
-# TG04 · Estimación de la desviación del esfuerzo del Sprint 2
+# TG04 · Desviación del esfuerzo del Sprint 2
 
 [Issue #234](https://github.com/candeladavila/AURA/issues/234) · 18 de diciembre de 2026.
 
-El escenario simulado da **+4,6 %** para las 28 tareas del plan P5. Se obtienen **67 h 59 min** al trasladar la desviación aproximada de cada integrante del Sprint 1 según su capacidad en el Sprint 2. El KPI observado queda pendiente porque no se dispone de horas registradas por tarea. La diferencia respecto a las **65 h** previstas es de **2 h 59 min**. Las 14 h de revisión quedan fuera del cálculo.
+El esfuerzo aproximado de las 28 tareas de P5 asciende a **67 h 59 min**, frente a **65 h** previstas. La diferencia es de **2 h 59 min (+4,6 %)**. El cálculo excluye las 14 h de revisión.
+
+> Los tiempos se estimaron después del Sprint 2 a partir de la carga aproximada individual del Sprint 1 y de la capacidad de cada integrante. El KPI observado queda pendiente de horas registradas por tarea.
 
 ## 1. Método
 
@@ -11,7 +13,7 @@ El [plan P5](P5%20-%20Segundo%20Sprint.md#carga-de-trabajo) fija responsables, e
 1. Para cada integrante, calcula la diferencia entre carga aproximada y planificada del Sprint 1.
 2. Multiplica esa diferencia por `capacidad del Sprint 2 / capacidad del Sprint 1`.
 3. Reparte el ajuste entre sus tareas del Sprint 2 según el peso de sus horas previstas. Suma el ajuste a la estimación de cada tarea, convierte el resultado a minutos y redondea al minuto más cercano.
-4. Suma los minutos de las tareas y calcula `(minutos simulados − minutos previstos) / minutos previstos × 100`.
+4. Suma los minutos de las tareas y calcula `(minutos aproximados − minutos previstos) / minutos previstos × 100`.
 
 | Integrante | Capacidad S1 (h) | Carga prevista S1 (h) | Carga aproximada S1 (h) | Capacidad S2 (h) | Tareas previstas S2 (h) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -24,9 +26,9 @@ El [plan P5](P5%20-%20Segundo%20Sprint.md#carga-de-trabajo) fija responsables, e
 | José Carlos | 10 | 9,0 | 9,5 | 12 | 8,5 |
 | Candela | 10 | 9,0 | 9,0 | 12 | 9,0 |
 
-## 2. Estimación por tarea
+## 2. Esfuerzo por tarea
 
-| Historia o bloque | Tarea | Responsable | Plan (h:min) | Simulación (h:min) |
+| Historia o bloque | Tarea | Responsable | Estimado (h:min) | Esfuerzo aprox. (h:min) |
 | --- | --- | --- | ---: | ---: |
 | HU01 | HU01-T01 | Miguel | 3:00 | 3:15 |
 | HU01 | HU01-T02 | Ignacio | 4:00 | 4:18 |
@@ -59,7 +61,7 @@ El [plan P5](P5%20-%20Segundo%20Sprint.md#carga-de-trabajo) fija responsables, e
 
 ## 3. Resultado por historia
 
-| Historia o bloque | Tareas | Plan (h:min) | Simulación (h:min) | Diferencia (min) | Desviación simulada |
+| Historia o bloque | Tareas | Estimado (h:min) | Esfuerzo aprox. (h:min) | Diferencia (min) | Desviación aprox. |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | HU01 | 3 | 9:30 | 10:14 | +44 | +7,7 % |
 | HU05 | 6 | 11:30 | 12:02 | +32 | +4,6 % |
@@ -70,8 +72,8 @@ El [plan P5](P5%20-%20Segundo%20Sprint.md#carga-de-trabajo) fija responsables, e
 | Gestión | 4 | 8:30 | 8:53 | +23 | +4,5 % |
 | **Total** | **28** | **65:00** | **67:59** | **+179** | **+4,6 %** |
 
-HU01 concentra el mayor incremento simulado (+44 min, +7,7 %). Le sigue HU05 en minutos (+32 min) y HU07 en porcentaje (+5,4 %). El reparto refleja el peso de las tareas de cada responsable y la desviación que el modelo le traslada desde el Sprint 1. Por ejemplo, las dos tareas de HU01 asignadas a Ignacio suman 6 h 30 min de las 8 h de tareas que tenía previstas.
+HU01 concentra el mayor incremento estimado (+44 min, +7,7 %). Le sigue HU05 en minutos (+32 min) y HU07 en porcentaje (+5,4 %). El reparto refleja el peso de las tareas de cada responsable y la desviación que el modelo le traslada desde el Sprint 1. Por ejemplo, las dos tareas de HU01 asignadas a Ignacio suman 6 h 30 min de las 8 h de tareas que tenía previstas.
 
-El resultado `(4079 − 3900) / 3900 × 100 = +4,6 %` queda dentro del margen aceptable de −15 % a +15 %. El [catálogo global](M%C3%A9tricas%20globales-20261127173828.md) fija la actuación por encima de +20 %. Esta valoración corresponde al escenario. Para valorar el esfuerzo observado hacen falta registros del Sprint 2 y un cálculo sobre las mismas tareas en numerador y denominador.
+El resultado `(4079 − 3900) / 3900 × 100 = +4,6 %` queda dentro del margen aceptable de −15 % a +15 %. El [catálogo global](M%C3%A9tricas%20globales-20261127173828.md) fija la actuación por encima de +20 %. La valoración se aplica al esfuerzo aproximado. Para valorar el esfuerzo observado hacen falta registros del Sprint 2 y un cálculo sobre las mismas tareas en numerador y denominador.
 
-El [KPI 3 del informe TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo) conserva su estimación histórica de +5,5 % basada en el factor global del Sprint 1. El [registro de métricas](Logs%20registro%20de%20m%C3%A9tricas-20261127173816.md) conserva esa entrada y recoge este escenario en una fila separada.
+El [KPI 3 del informe TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo) conserva su estimación histórica de +5,5 % basada en el factor global del Sprint 1. El [registro de métricas](Logs%20registro%20de%20m%C3%A9tricas-20261127173816.md) conserva esa entrada y añade esta estimación por capacidad en una fila separada.
