@@ -72,9 +72,9 @@ Solo desarrollo: `(65,75 − 56,5) ÷ 56,5 × 100 = +16,4 %`. A diferencia del S
 
 **HU12 · Modo Auto (+24,0 %).** Aporta 3 h de las 9,5 h de exceso (32 %) y es la única historia que supera el umbral de actuación. Sus tres tareas se pasaron: el análisis y diseño del algoritmo (HU12-T01, +0,75 h), la implementación del proxy y los niveles de clasificación 0, 1 y 2 (HU12-T02, de 6,5 h a 8 h, +1,5 h, el mayor exceso del sprint) y las pruebas de selección y redirección (HU12-T03, +0,75 h, +37,5 %). La historia cerraba la cadena de dependencias: dependía de HU07 y HU09, combinó reglas, embeddings locales y Ollama opcional ([ADR-012](../adr/012-enrutador-multinivel-experimental.md)) y su última prueba entró el 09/12. Era la de mayor incertidumbre técnica y la estimación no la reflejó.
 
-**HU09 · Proveedores (+18,4 %).** El exceso se concentra en la validación de conectividad con los cinco proveedores (HU09-T08, +0,75 h) y el envío de prompts a los cinco desde el chat (HU09-T10, +0,75 h). HU09-T10 ya acumuló una espera de 94 h 30 min por el catálogo de HU09-T09, según el [cierre del Sprint 2](TG04-cierre-sprint2.md#3-esfuerzo-bloqueos-y-desviaciones).
+**HU09 · Proveedores (+18,4 %).** El exceso se concentra en la validación de conectividad con los cinco proveedores (HU09-T08, +0,75 h) y el envío de prompts a los cinco desde el chat (HU09-T10, +0,75 h).
 
-**HU07 · Selección manual (+15,4 %).** Casi toda la desviación sale de la implementación de la selección manual en la extensión (HU07-T02, de 3 h a 3,75 h). HU12 dependía de esta historia, así que su exceso se sumó a la cadena.
+**HU07 · Selección manual (+15,4 %).** Casi toda la desviación sale de la implementación de la selección manual en la extensión (HU07-T02, de 3 h a 3,75 h).
 
 **Resto.** HU01, HU05 y HU10 quedan entre +10 % y +14 %, con excesos de 0,25 h a 0,5 h por tarea y sin ninguna tarea destacada. La gestión es el bloque más preciso.
 
