@@ -101,18 +101,18 @@ Resultados de la [auditoría TG03](TG03-auditoria-calidad-seguridad-sprint3.md),
 | Sprint | Historias | KPI 1 | KPI 3 | KPI 4 · Privacidad | KPI 4 · Enrutamiento |
 | --- | --- | --- | --- | --- | --- |
 | 1 (9–22/11) | HU02, HU03, HU09 | 67 % al cierre; 100 % el 27/11 | **+6,2 %** observado | 24/24 (100 %) | Sin datos |
-| 2 (23/11–6/12) | HU01, HU05, HU07, HU09, HU10, HU12 | 16,7 % acreditado al corte | **+4,6 % aprox.** (67 h 59 min de esfuerzo aproximado sobre 65 h previstas). KPI observado pendiente. [Desglose del esfuerzo](TG04-kpi3-estimacion-sprint2.md). | 27/27 (100 %) | 16/16 (100 %) |
+| 2 (23/11–6/12) | HU01, HU05, HU07, HU09, HU10, HU12 | 16,7 % acreditado al corte | Pendiente (+5,5 % estimado) | 27/27 (100 %) | 16/16 (100 %) |
 | 3 (7–20/12) | HU04, HU06, HU08, HU09, HU11, HU12, HU13 | **100 %** | **+17,0 %** | 69/69 (100 %) | Sin datos nuevos |
 
-Con este sprint quedan implementadas todas las historias del backlog (HU01 a HU13 y la antigua HU14, fusionada en HU12). En ningún sprint ha fallado una prueba crítica de privacidad: en los casos evaluados, ningún secreto de prueba aparece en texto plano en logs, historial, incidencias ni peticiones a proveedores (RNF-01). El modo Auto (RF-08) sigue siendo experimental y desactivado por defecto ([ADR-012](../adr/012-enrutador-multinivel-experimental.md)), porque no se ha medido su precisión con modelos reales.
+Con este sprint quedan implementadas todas las historias del backlog (HU01 a HU13 y la antigua HU14, fusionada en HU12). En ningún sprint ha fallado una prueba crítica de privacidad: en los casos evaluados, ningún secreto inventado aparece en texto plano en logs, historial, incidencias ni peticiones a proveedores (RNF-01). El modo Auto (RF-08) sigue siendo experimental y desactivado por defecto ([ADR-012](../adr/012-enrutador-multinivel-experimental.md)), porque no se ha medido su precisión con modelos reales.
 
-La planificación mejoró de un sprint a otro: el cumplimiento pasó de un sprint con dependencias en cadena (Sprint 2) a uno con todas las historias cerradas en plazo, gracias al reparto por contratos. Los informes de los sprints 1 y 3 consignan desviaciones de +6,2 % y +17,0 %, respectivamente. El Sprint 2 cuenta con un cálculo aproximado por capacidad. Su KPI observado sigue pendiente.
+La planificación mejoró de un sprint a otro: el cumplimiento pasó de un sprint con dependencias en cadena (Sprint 2) a uno con todas las historias cerradas en plazo, gracias al reparto por contratos. El punto débil ha sido la estimación del esfuerzo: la desviación subió del +6,2 % del Sprint 1 al +17,0 % del último sprint, y el KPI 3 del Sprint 2 quedó sin valor observado.
 
 ## 7. Pendientes
 
 | Acción | Responsable |
 | --- | --- |
 | Marcar los criterios de aceptación en las issues de HU04, HU06, HU08, HU11 y HU13. | Responsables y revisores de cada historia según P6. |
-| Calcular el KPI 3 observado del Sprint 2 cuando estén disponibles las horas registradas por tarea. | Equipo. |
+| Calcular el KPI 3 observado del Sprint 2 con sus horas registradas, que sigue con el +5,5 % estimado. | Equipo. |
 | Publicar la versión final: pasar los fragmentos de `changelog.d/` al CHANGELOG, abrir la PR de `develop` a `main` y etiquetarla. `main` sigue sin ninguna versión publicada, tampoco la `v0.1.0` prevista en el Sprint 1. | [#172](https://github.com/candeladavila/AURA/issues/172), aprobación de @carlosgg0 o @IgnacioUMA. |
 | Dejar documentado como trabajo futuro lo que queda sin verificar: PostgreSQL real, extremo a extremo, Mailpit, precisión del modo Auto, cifrado en reposo por sistema operativo y baja con varios usuarios en un equipo. | Equipo, en la documentación de la versión final. |
