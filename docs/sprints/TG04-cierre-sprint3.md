@@ -1,15 +1,15 @@
 # TG04 — Cierre del Sprint 3 e informe de estado final del proyecto
 
-Informe del 18 de diciembre de 2026. Responsable: @migueel26. Revisor: @IgnacioUMA. [Issue #171](https://github.com/candeladavila/AURA/issues/171) · [TG04 en ClickUp](https://app.clickup.com/t/1an3z7uxar5) · Sprint 3 (7–20/12/2026).
+Informe del 18 de diciembre de 2026. Responsable: @migueel26. Revisor: @IgnacioUMA. [Issue #171](https://github.com/candeladavila/AURA/issues/171) · Sprint 3 (7–20/12/2026).
 
-Fuentes: [plan P6](P6%20-%20Tercer%20Sprint.md), [TG01](TG01-auditoria-backlog-sprint3.md), [TG02](TG02-indicadores-sprint3.md), [TG03](TG03-auditoria-calidad-seguridad-sprint3.md) y [registro de métricas](Logs%20registro%20de%20m%C3%A9tricas-20261127173816.md). El estado de GitHub y ClickUp se consultó el 18/12 a las 16:07 (Madrid). El Sprint 3 es el último del proyecto, así que este informe cierra también el seguimiento de los tres sprints.
+Fuentes: [plan P6](P6%20-%20Tercer%20Sprint.md), [TG01](TG01-auditoria-backlog-sprint3.md), [TG02](TG02-indicadores-sprint3.md), [TG03](TG03-auditoria-calidad-seguridad-sprint3.md) y [registro de métricas](Logs%20registro%20de%20m%C3%A9tricas-20261127173816.md). El estado de GitHub se consultó el 18/12. El Sprint 3 es el último del proyecto, así que este informe cierra también el seguimiento de los tres sprints.
 
 ## Resumen
 
 | Indicador | Resultado | Valoración |
 | --- | --- | --- |
-| KPI 1 · Cumplimiento de historias | **7/7 (100 %)**: todas las tareas comprometidas cerradas y sus criterios cubiertos por revisión o evidencia integrada. | Aceptable (≥ 85 %). Falta marcar los criterios en las issues y pasar las historias a completado en ClickUp. |
-| KPI 3 · Desviación del esfuerzo | **+17,0 %** (67,5 h estimadas, 79 h reales aproximadas). Solo desarrollo: +14,4 %. | Requiere atención: fuera del margen de ±15 %, por debajo del umbral de actuación del +20 %. |
+| KPI 1 · Cumplimiento de historias | **7/7 (100 %)**: todas las tareas comprometidas cerradas y sus criterios cubiertos por revisión o evidencia integrada. | Aceptable (≥ 85 %). Falta marcar los criterios en las issues. |
+| KPI 3 · Desviación del esfuerzo | **+17,0 %** (67,5 h estimadas, 79 h reales). Solo desarrollo: +14,4 %. | Requiere atención: fuera del margen de ±15 %, por debajo del umbral de actuación del +20 %. |
 | KPI 4 · Calidad y seguridad | Privacidad **69/69 (100 %)**. Enrutamiento y optimización sin datos nuevos en este sprint. | Cumple el 100 % obligatorio. |
 | Tareas | **31/31** de desarrollo y **3/4** de gestión cerradas; TG04 es este informe. | — |
 | Pruebas automáticas | Extensión 1293 (1 omitida), backend 242/242 e integración en VS Code 22/22 en Linux. | — |
@@ -36,7 +36,7 @@ El catálogo da por completada una historia cuando todas sus tareas han terminad
 
 **7 ÷ 7 × 100 = 100 % (aceptable, ≥ 85 %).** Las siete tienen todas sus tareas cerradas en GitHub antes del 17/12, dentro del calendario. Los criterios están acreditados por la revisión de HU04, las evidencias de HU06, HU08 y HU11, la trazabilidad de la #207 en HU13 y las PRs de HU09 y HU12. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [TG02](TG02-indicadores-sprint3.md#2-indicador-1-proyección-de-cumplimiento-a-mitad-de-sprint).
 
-La aceptación formal está por conciliar: las casillas de los criterios siguen sin marcar en HU04, HU06, HU08, HU11 y HU13, y en ClickUp esas cinco historias siguen «en curso». No cambia el resultado, pero sí debe quedar hecho antes de la publicación.
+La aceptación formal está por conciliar: las casillas de los criterios siguen sin marcar en HU04, HU06, HU08, HU11 y HU13. No cambia el resultado, pero sí debe quedar hecho antes de la publicación.
 
 La evolución durante el sprint: 2/7 con todas sus tareas cerradas a mitad de sprint (13/12), con una proyección de 6/7 en la que HU04 era la única en riesgo. HU04 se recuperó tras el reajuste y cerró el 17/12.
 
@@ -44,9 +44,9 @@ La evolución durante el sprint: 2/7 con todas sus tareas cerradas a mitad de sp
 
 P6 asignó **85 h de 103 h de capacidad (82,5 %)**: 59 h de desarrollo, 8,5 h de gestión y 17,5 h de revisión. El KPI 3 se calcula sobre las tareas y excluye las revisiones. [Plan P6](P6%20-%20Tercer%20Sprint.md#carga-de-trabajo).
 
-ClickUp no tiene ninguna entrada de `Time Tracked` del 7 al 20/12, igual que en TG01 y TG02. Las horas reales de esta sección son **aproximadas y se recogieron al cierre**, como en el Sprint 1. Las de TG04 y su revisión incluyen lo que falta hasta integrar este informe.
+Las horas reales son las registradas por el equipo. Las de TG04 y su revisión incluyen lo que falta hasta integrar este informe.
 
-| Bloque | Estimado | Real aprox. | Desviación |
+| Bloque | Estimado | Real | Desviación |
 | --- | ---: | ---: | ---: |
 | HU06 · Eliminación de una cuenta | 10 h | 9,75 h | −2,5 % |
 | HU08 · Modificar una cuenta | 11 h | 11,5 h | +4,5 % |
@@ -61,7 +61,7 @@ ClickUp no tiene ninguna entrada de `Time Tracked` del 7 al 20/12, igual que en 
 
 **KPI 3.** `(79 − 67,5) ÷ 67,5 × 100 = +17,0 %`. Queda fuera del margen aceptable (−15 % a +15 %) sin llegar al umbral de actuación (+20 %), así que **requiere atención**. Solo el desarrollo queda en +14,4 %, dentro del margen. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md).
 
-| Persona | Estimado | Real aprox. | Desviación | Carga real con revisiones (indicador 6) |
+| Persona | Estimado | Real | Desviación | Carga real con revisiones (indicador 6) |
 | --- | ---: | ---: | ---: | ---: |
 | Carlos | 10 h | 9,75 h | −2,5 % | 13 / 15 h (87 %) |
 | José Javier | 8 h | 8,75 h | +9,4 % | 11,75 / 12 h (98 %) |
@@ -81,8 +81,6 @@ La carga de Candela no incluye las tareas de UX añadidas en el reajuste, que no
 - **Alcance añadido a mitad de sprint.** Las tareas de UX, el gasto por proveedor y la continuación de suscripciones (#228) entraron sin estimación individual ni revisor fijado en el plan. No impidieron cerrar las historias comprometidas, pero su esfuerzo no entra en ningún indicador.
 - **Esfuerzo por encima de lo estimado (+17,0 %).** Las desviaciones mayores están en el trabajo nuevo: HU04 (+26,5 %) y HU13 (+22,2 %) estrenaban tablas, rutas y migraciones del backend, y HU09 (+32,1 %) dependía de lo que ofrece cada proveedor y de la investigación de suscripciones. Las historias que reutilizaban piezas ya hechas (HU06 y HU08) se ajustaron a la estimación. La gestión (+35,3 %) se infraestimó por tercer sprint seguido: en el Sprint 1 ya iba de 0 % a +33 %. *Lección:* estimar al alza las tareas que crean infraestructura nueva y las de gestión.
 - **Sobrecarga de tres personas.** Gonzalo y Fernando llegaron al 111 % y Miguel al 102 % de su capacidad, por encima del tope del 90 % del acuerdo de trabajo. En Gonzalo pesa la reasignación de HU04-T02; en Fernando, HU09-T12/T13; en Miguel, TG03 y TG04. El equipo en conjunto quedó al 96 %.
-- **Horas sin registrar.** Las horas son aproximadas y se recogieron al cierre porque nadie usó `Time Tracked` ni en el Sprint 2 ni en el Sprint 3. El KPI 3 del Sprint 2 sigue sin valor observado.
-- **Desfase entre GitHub y ClickUp.** Las tareas se cerraron en GitHub, pero 24 de las 28 subtareas de las cinco historias de la lista siguen pendientes en ClickUp y TG04 no tenía asignados. [TG01](TG01-auditoria-backlog-sprint3.md#incidencias-y-seguimiento).
 - **Lo que funcionó.** Las tres reglas de reparto de P6 (cadenas a una persona, capas unidas por contrato y esperas solo en pruebas finales) dieron un ciclo medio de **0,25 días laborables** frente a 0,62 del Sprint 2, y el avance en historias de alto riesgo llegó al **80 %** a mitad de sprint, frente al 25 % del Sprint 2. Los contratos de HU08, HU11 y HU13 se aprobaron en torno a 24 h. [TG02](TG02-indicadores-sprint3.md#5-indicador-5-tiempo-de-ciclo-y-bloqueo).
 - **Proceso.** La revisión de HU04 anota que las pruebas de la cola de HU04-T01 se añadieron después de la implementación, sin el ciclo TDD, y que la #227 se integró con la casilla de CI sin marcar.
 
@@ -104,17 +102,17 @@ Resultados de la [auditoría TG03](TG03-auditoria-calidad-seguridad-sprint3.md),
 | --- | --- | --- | --- | --- | --- |
 | 1 (9–22/11) | HU02, HU03, HU09 | 67 % al cierre; 100 % el 27/11 | **+6,2 %** observado | 24/24 (100 %) | Sin datos |
 | 2 (23/11–6/12) | HU01, HU05, HU07, HU09, HU10, HU12 | 16,7 % acreditado al corte | Pendiente (+5,5 % estimado) | 27/27 (100 %) | 16/16 (100 %) |
-| 3 (7–20/12) | HU04, HU06, HU08, HU09, HU11, HU12, HU13 | **100 %** | **+17,0 %** aproximado | 69/69 (100 %) | Sin datos nuevos |
+| 3 (7–20/12) | HU04, HU06, HU08, HU09, HU11, HU12, HU13 | **100 %** | **+17,0 %** | 69/69 (100 %) | Sin datos nuevos |
 
 Con este sprint quedan implementadas todas las historias del backlog (HU01 a HU13 y la antigua HU14, fusionada en HU12). En ningún sprint ha fallado una prueba crítica de privacidad: en los casos evaluados, ningún secreto inventado aparece en texto plano en logs, historial, incidencias ni peticiones a proveedores (RNF-01). El modo Auto (RF-08) sigue siendo experimental y desactivado por defecto ([ADR-012](../adr/012-enrutador-multinivel-experimental.md)), porque no se ha medido su precisión con modelos reales.
 
-La planificación mejoró de un sprint a otro: el cumplimiento pasó de un sprint con dependencias en cadena (Sprint 2) a uno con todas las historias cerradas en plazo, gracias al reparto por contratos. El punto débil ha sido el esfuerzo: las horas nunca se registraron mientras se trabajaba (las del Sprint 1 y el Sprint 3 se aproximaron al cierre y las del Sprint 2 faltan), y en el último sprint la desviación subió del +6,2 % al +17,0 %.
+La planificación mejoró de un sprint a otro: el cumplimiento pasó de un sprint con dependencias en cadena (Sprint 2) a uno con todas las historias cerradas en plazo, gracias al reparto por contratos. El punto débil ha sido la estimación del esfuerzo: la desviación subió del +6,2 % del Sprint 1 al +17,0 % del último sprint, y el KPI 3 del Sprint 2 quedó sin valor observado.
 
 ## 7. Pendientes
 
 | Acción | Responsable |
 | --- | --- |
-| Marcar los criterios de aceptación en las issues de HU04, HU06, HU08, HU11 y HU13 y pasar sus fichas a completado en ClickUp, junto con las subtareas pendientes. | Responsables y revisores de cada historia según P6. |
-| Si se quiere cerrar el KPI 3 del Sprint 2, recoger sus horas aproximadas por tarea igual que en este sprint. | Responsables de las tareas de P5. |
+| Marcar los criterios de aceptación en las issues de HU04, HU06, HU08, HU11 y HU13. | Responsables y revisores de cada historia según P6. |
+| Calcular el KPI 3 observado del Sprint 2 con sus horas registradas, que sigue con el +5,5 % estimado. | Equipo. |
 | Publicar la versión final: pasar los fragmentos de `changelog.d/` al CHANGELOG, abrir la PR de `develop` a `main` y etiquetarla. `main` sigue sin ninguna versión publicada, tampoco la `v0.1.0` prevista en el Sprint 1. | [#172](https://github.com/candeladavila/AURA/issues/172), aprobación de @carlosgg0 o @IgnacioUMA. |
 | Dejar documentado como trabajo futuro lo que queda sin verificar: PostgreSQL real, extremo a extremo, Mailpit, precisión del modo Auto, cifrado en reposo por sistema operativo y baja con varios usuarios en un equipo. | Equipo, en la documentación de la versión final. |

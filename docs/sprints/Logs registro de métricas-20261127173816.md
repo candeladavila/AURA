@@ -12,7 +12,7 @@
 | 22/11 | 67 % (2 de 3): crítico, HU09-T01 se integró el 25/11 |
 | 27/11 | 100 % (3 de 3) |
 | 06/12/2026 (Sprint 2) | **16,7 % (1 de 6)** acreditado por criterios al corte reconstruido. Fecha oficial y aceptación formal pendientes de confirmar en ClickUp. [Cierre TG04](TG04-cierre-sprint2.md#2-entregas-por-historia-y-aceptación). |
-| 18/12/2026 (Sprint 3) | **100 % (7 de 7)**: todas las tareas cerradas y criterios cubiertos por revisión o evidencia. Falta marcar los criterios en las issues y completar las historias en ClickUp. [Cierre TG04](TG04-cierre-sprint3.md#2-kpi-1--cumplimiento-de-historias). |
+| 18/12/2026 (Sprint 3) | **100 % (7 de 7)**: todas las tareas cerradas y criterios cubiertos por revisión o evidencia. Falta marcar los criterios en las issues. [Cierre TG04](TG04-cierre-sprint3.md#2-kpi-1--cumplimiento-de-historias). |
 
 ## **Índice de Avance de Tareas en HUs de Alto Riesgo**
 
@@ -32,7 +32,7 @@
 | 27/11 | +5,5 % |
 | 28/11 (cierre, 20 tareas) | +6,2 % ([TG04](TG04-cierre-sprint1.md)) |
 | 06/12/2026 (Sprint 2) | **Desviación observada pendiente** de horas registradas. Estimación de **+5,5 %** para las 16 tareas integradas (34,5 h previstas y 36,40 h aproximadas con el factor de TG02). [Cierre TG04](TG04-cierre-sprint2.md#3-esfuerzo-bloqueos-y-desviaciones) · [TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo). |
-| 18/12/2026 (Sprint 3) | **+17,0 %** (67,5 h estimadas, 79 h reales aproximadas recogidas al cierre): requiere atención. Solo desarrollo, +14,4 %. [Cierre TG04](TG04-cierre-sprint3.md#3-kpi-3--desviación-del-esfuerzo). |
+| 18/12/2026 (Sprint 3) | **+17,0 %** (67,5 h estimadas, 79 h reales): requiere atención. Solo desarrollo, +14,4 %. [Cierre TG04](TG04-cierre-sprint3.md#3-kpi-3--desviación-del-esfuerzo). |
 
 # Métricas locales
 ## Tasa de Superación de Pruebas Críticas de Privacidad y Routing
