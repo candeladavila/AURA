@@ -8,33 +8,31 @@ El plan incluye 28 tareas y 65 h estimadas, sin contar las 14 h de revisión. La
 
 | Historia o bloque | Tarea | Responsable | Plan (h) | Tiempo registrado |
 | --- | --- | --- | ---: | --- |
-| HU01 | [HU01-T01](https://github.com/candeladavila/AURA/issues/59) | Miguel | 3 | Sin registro disponible |
-| HU01 | [HU01-T02](https://github.com/candeladavila/AURA/issues/60) | Ignacio | 4 | Sin registro disponible |
-| HU01 | [HU01-T03](https://github.com/candeladavila/AURA/issues/61) | Ignacio | 2,5 | Sin registro disponible |
-| HU05 | [HU05-T01](https://github.com/candeladavila/AURA/issues/62) | Candela | 2 | Sin registro disponible |
-| HU05 | [HU05-T02](https://github.com/candeladavila/AURA/issues/63) | Miguel | 1,5 | Sin registro disponible |
-| HU05 | [HU05-T03](https://github.com/candeladavila/AURA/issues/64) | Carlos | 3 | Sin registro disponible |
-| HU05 | [HU05-T04](https://github.com/candeladavila/AURA/issues/65) | José Javier | 1,5 | Sin registro disponible |
-| HU05 | [HU05-T05](https://github.com/candeladavila/AURA/issues/66) | Miguel | 1,5 | Sin registro disponible |
-| HU05 | [HU05-T06](https://github.com/candeladavila/AURA/issues/67) | Fernando | 2 | Sin registro disponible |
-| HU07 | [HU07-T01](https://github.com/candeladavila/AURA/issues/68) | José Javier | 1,5 | Sin registro disponible |
-| HU07 | [HU07-T02](https://github.com/candeladavila/AURA/issues/69) | José Javier | 3 | Sin registro disponible |
-| HU07 | [HU07-T03](https://github.com/candeladavila/AURA/issues/70) | Gonzalo | 2 | Sin registro disponible |
-| HU09 | [HU09-T08](https://github.com/candeladavila/AURA/issues/84) | Candela | 3 | Sin registro disponible |
-| HU09 | [HU09-T09](https://github.com/candeladavila/AURA/issues/85) | José Carlos | 1 | Sin registro disponible |
-| HU09 | [HU09-T10](https://github.com/candeladavila/AURA/issues/86) | Fernando | 4 | Sin registro disponible |
-| HU09 | [HU09-T11](https://github.com/candeladavila/AURA/issues/87) | Ignacio | 1,5 | Sin registro disponible |
-| HU10 | [HU10-T01](https://github.com/candeladavila/AURA/issues/71) | Gonzalo | 1 | Sin registro disponible |
-| HU10 | [HU10-T02](https://github.com/candeladavila/AURA/issues/72) | José Carlos | 2 | Sin registro disponible |
-| HU10 | [HU10-T03](https://github.com/candeladavila/AURA/issues/73) | José Javier | 1 | Sin registro disponible |
-| HU10 | [HU10-T04](https://github.com/candeladavila/AURA/issues/74) | Miguel | 1,5 | Sin registro disponible |
-| HU10 | [HU10-T05](https://github.com/candeladavila/AURA/issues/75) | Gonzalo | 1,5 | Sin registro disponible |
-| HU12 | [HU12-T01](https://github.com/candeladavila/AURA/issues/76) | Candela | 4 | Sin registro disponible |
-| HU12 | [HU12-T02](https://github.com/candeladavila/AURA/issues/77) | Carlos | 6,5 | Sin registro disponible |
-| HU12 | [HU12-T03](https://github.com/candeladavila/AURA/issues/78) | José Carlos | 2 | Sin registro disponible |
-| Gestión | [TG01](https://github.com/candeladavila/AURA/issues/79) | José Carlos | 1,5 | Sin registro disponible |
-| Gestión | [TG02](https://github.com/candeladavila/AURA/issues/80) | José Carlos | 2 | Sin registro disponible |
-| Gestión | [TG03](https://github.com/candeladavila/AURA/issues/81) | Gonzalo | 3 | Sin registro disponible |
-| Gestión | [TG04](https://github.com/candeladavila/AURA/issues/82) | Fernando | 2 | Sin registro disponible |
-
-Cuando llegue un registro, anotar el tiempo dedicado a la tarea y su fuente. El cálculo usa solo las tareas con registros, tanto para sumar las horas reales como para sumar las previstas. Se indicará la cobertura del cálculo sobre las 28 tareas de P5.
+| HU01 | [HU01-T01](https://github.com/candeladavila/AURA/issues/59) | Miguel | 3 | 3.5 |
+| HU01 | [HU01-T02](https://github.com/candeladavila/AURA/issues/60) | Ignacio | 4 | 4  |
+| HU01 | [HU01-T03](https://github.com/candeladavila/AURA/issues/61) | Ignacio | 2,5 | 3 |
+| HU05 | [HU05-T01](https://github.com/candeladavila/AURA/issues/62) | Candela | 2 | 2 |
+| HU05 | [HU05-T02](https://github.com/candeladavila/AURA/issues/63) | Miguel | 1,5 |1|
+| HU05 | [HU05-T03](https://github.com/candeladavila/AURA/issues/64) | Carlos | 3 |3 |
+| HU05 | [HU05-T04](https://github.com/candeladavila/AURA/issues/65) | José Javier | 1,5 | 1.5 |
+| HU05 | [HU05-T05](https://github.com/candeladavila/AURA/issues/66) | Miguel | 1,5 | 2 |
+| HU05 | [HU05-T06](https://github.com/candeladavila/AURA/issues/67) | Fernando | 2 | 3 |
+| HU07 | [HU07-T01](https://github.com/candeladavila/AURA/issues/68) | José Javier | 1,5 | 2 |
+| HU07 | [HU07-T02](https://github.com/candeladavila/AURA/issues/69) | José Javier | 3 | 2.5 |
+| HU07 | [HU07-T03](https://github.com/candeladavila/AURA/issues/70) | Gonzalo | 2 | 2 |
+| HU09 | [HU09-T08](https://github.com/candeladavila/AURA/issues/84) | Candela | 3 | 2,75 |
+| HU09 | [HU09-T09](https://github.com/candeladavila/AURA/issues/85) | José Carlos | 1 | 1 |
+| HU09 | [HU09-T10](https://github.com/candeladavila/AURA/issues/86) | Fernando | 4 | 3,5 |
+| HU09 | [HU09-T11](https://github.com/candeladavila/AURA/issues/87) | Ignacio | 1,5 | 1,5 |
+| HU10 | [HU10-T01](https://github.com/candeladavila/AURA/issues/71) | Gonzalo | 1 | 1 |
+| HU10 | [HU10-T02](https://github.com/candeladavila/AURA/issues/72) | José Carlos | 2 |1|
+| HU10 | [HU10-T03](https://github.com/candeladavila/AURA/issues/73) | José Javier | 1 | 1 |
+| HU10 | [HU10-T04](https://github.com/candeladavila/AURA/issues/74) | Miguel | 1,5 | 1,5 |
+| HU10 | [HU10-T05](https://github.com/candeladavila/AURA/issues/75) | Gonzalo | 1,5 | 2 |
+| HU12 | [HU12-T01](https://github.com/candeladavila/AURA/issues/76) | Candela | 4 | 4 |
+| HU12 | [HU12-T02](https://github.com/candeladavila/AURA/issues/77) | Carlos | 6,5 | 5,5 |
+| HU12 | [HU12-T03](https://github.com/candeladavila/AURA/issues/78) | José Carlos | 2 | 2 |
+| Gestión | [TG01](https://github.com/candeladavila/AURA/issues/79) | José Carlos | 1,5 | 1,5 |
+| Gestión | [TG02](https://github.com/candeladavila/AURA/issues/80) | José Carlos | 2 | 1,5 |
+| Gestión | [TG03](https://github.com/candeladavila/AURA/issues/81) | Gonzalo | 3 | 3 |
+| Gestión | [TG04](https://github.com/candeladavila/AURA/issues/82) | Fernando | 2 | 2 |
