@@ -9,7 +9,7 @@ AURA es una extensión de VS Code que procesa los prompts antes de enviarlos a p
 | Indicador | Resultado |
 | --- | --- |
 | KPI 1 · Cumplimiento de historias | **1/6 (16,7 %) acreditada por criterios al corte reconstruido**. Tres historias tenían sus tareas completas y dos de ellas aún carecían del registro de entornos exigido. Falta contrastar la aceptación formal con ClickUp. |
-| KPI 3 · Desviación del esfuerzo | **Pendiente de confirmar** con horas registradas. TG02 estimó **+5,5 %** para las 21 tareas de su captura. |
+| KPI 3 · Desviación del esfuerzo | **+4,6 % simulado** (67 h 59 min sobre 65 h previstas). El KPI observado sigue pendiente. [Estimación por capacidad](TG04-kpi3-estimacion-sprint2.md). |
 | KPI 4 · Calidad y seguridad | Auditoría posterior del 09/12: **27/27 en privacidad** y **16/16 en enrutamiento y optimización**, ambos al 100 % en pruebas controladas. |
 
 ## 1. Fecha de corte y alcance
@@ -46,6 +46,8 @@ P5 asignó **79 h de 90 h de capacidad (87,8 %)**. Son 56,5 h de desarrollo, 8,5
 | 08/12, las 28 tareas de P5 consideradas por TG02, incluidas las abiertas | 65 h | 68,57 h | +5,5 % |
 
 **KPI 3.** El catálogo aplica `(horas reales − horas previstas) ÷ horas previstas × 100`. TG02 aproximó el esfuerzo multiplicando las estimaciones por `48 ÷ 45,5 = 1,054945…`, un factor del Sprint 1. Aplicado a las 16 tareas del corte da `34,5 × (48 ÷ 45,5) ≈ 36,40 h` y `(36,40 − 34,5) ÷ 34,5 × 100 ≈ +5,5 %`. Las 21 tareas de la captura dan `(49,05 − 46,5) ÷ 46,5 × 100 ≈ +5,5 %`. La igualdad se debe al factor común. **La desviación observada y su valoración quedan pendientes de validar** con horas reales del mismo conjunto de tareas. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [Origen del factor en TG01](TG01-auditoria-backlog-sprint2.md#tiempo-real-aproximado) · [Cálculo de TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo).
+
+La estimación retrospectiva [por capacidad individual](TG04-kpi3-estimacion-sprint2.md) cubre las 28 tareas de P5 y da **+4,6 %**. Se añade al registro como escenario simulado y queda separada de la estimación histórica de TG02.
 
 - **Dependencias.** HU09-T10 esperó **94 h 30 min** por el catálogo de HU09-T09, por encima del umbral de 48 h. HU12 dependía de HU07 y HU09. Su última prueba se integró el 09/12, lo que retrasó TG03 y el cierre. [PR #88](https://github.com/candeladavila/AURA/pull/88) · [PR #111](https://github.com/candeladavila/AURA/pull/111) · [PR #128](https://github.com/candeladavila/AURA/pull/128) · [TG02](TG02-indicadores-sprint2.md#5-indicador-5-tiempo-de-ciclo-y-bloqueo).
 - **Avance de alto riesgo.** En el seguimiento del 04/12 iban **3/12 tareas (25 %)** de HU01, HU05 y HU12, por debajo del umbral del 40 %. El 08/12, TG02 registró **9/12 (75 %)** en su captura y un ciclo medio de **0,62 días laborables** para sus 21 tareas, desde la apertura de la primera PR hasta el cierre en GitHub. [TG02](TG02-indicadores-sprint2.md#3-indicador-2-avance-en-historias-de-alto-riesgo).
