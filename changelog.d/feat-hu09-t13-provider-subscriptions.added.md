@@ -1,1 +1,0 @@
-- HU09-T13 (#167). El alta de proveedores y el chat informan de qué cuenta, proyecto o cuota de API se usa para OpenAI, Claude y Gemini, incluidos los créditos de API reclamados en planes elegibles (RF-17). [Decisión por proveedor](docs/investigacion/hu09-t13-suscripciones-proveedores.md).

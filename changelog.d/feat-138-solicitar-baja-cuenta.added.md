@@ -1,1 +1,0 @@
-- HU06-T01 (#138). Comando **AURA: Eliminar cuenta**, que pide confirmación y solicita la baja con `DELETE /auth/me`. El backend borra el usuario y sus sesiones. El contrato completo de la baja, con la confirmación de la contraseña y los datos que completan HU06-T02 a T05, está en `docs/backend/api-cuentas.md` (RF-05, RNF-11).

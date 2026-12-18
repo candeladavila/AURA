@@ -1,1 +1,0 @@
-- HU06-T02 (#139). La baja de la cuenta exige una sesión activa y la contraseña actual: **AURA: Eliminar cuenta** la pide en un campo oculto tras la confirmación, y `DELETE /auth/me` responde `401` sin sesión, `400` con un cuerpo no válido y `403` con una contraseña incorrecta, sin borrar nada (RF-05, RNF-05).

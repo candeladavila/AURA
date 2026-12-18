@@ -1,1 +1,0 @@
-- HU11-T05 (#160). El historial se limita a recuentos por tipo de detección reconocido y oculta las etiquetas desconocidas en la vista. Una prueba verifica que el secreto original queda fuera de SQLite, la vista y los logs (RF-15, RNF-01).

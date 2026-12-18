@@ -1,1 +1,0 @@
-- #176. Actualización visual del chat lateral y sus estados vacío y de error, adaptada a los temas de VS Code (RNF-09, RNF-11).
