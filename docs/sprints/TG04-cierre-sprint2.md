@@ -9,7 +9,7 @@ AURA es una extensión de VS Code que procesa los prompts antes de enviarlos a p
 | Indicador | Resultado |
 | --- | --- |
 | KPI 1 · Cumplimiento de historias | **1/6 (16,7 %) acreditada por criterios al corte reconstruido**. Tres historias tenían sus tareas completas y dos de ellas aún carecían del registro de entornos exigido. Falta contrastar la aceptación formal con ClickUp. |
-| KPI 3 · Desviación del esfuerzo | **Pendiente de confirmar** con horas registradas. TG02 estimó **+5,5 %** para las 21 tareas de su captura. |
+| KPI 3 · Desviación del esfuerzo | **+14,6 %** observado (65 h estimadas, 74,5 h reales): aceptable, en el límite del margen. HU12 llega al +24,0 %. Calculado el 18/12 en el [informe del KPI 3](TG04-kpi3-observado-sprint2.md). |
 | KPI 4 · Calidad y seguridad | Auditoría posterior del 09/12: **27/27 en privacidad** y **16/16 en enrutamiento y optimización**, ambos al 100 % en pruebas controladas. |
 
 ## 1. Fecha de corte y alcance
@@ -37,15 +37,22 @@ TG02 informó **4/6** historias con todas sus subtareas cerradas en su captura d
 
 ## 3. Esfuerzo, bloqueos y desviaciones
 
-P5 asignó **79 h de 90 h de capacidad (87,8 %)**. Son 56,5 h de desarrollo, 8,5 h de gestión y 14 h de revisión. El KPI 3 se calcula sobre las tareas y excluye las 14 h de revisión. TG02 informa que faltaba el tiempo real de las 28 tareas, y TG01 no pudo comprobar el campo `Time Tracked` en las capturas. Su valor actual en ClickUp queda pendiente de consultar. [Plan P5](P5%20-%20Segundo%20Sprint.md#carga-de-trabajo) · [TG01](TG01-auditoria-backlog-sprint2.md#campos-para-el-seguimiento) · [TG02](TG02-indicadores-sprint2.md#1-registro-por-tarea).
+P5 asignó **79 h de 90 h de capacidad (87,8 %)**. Son 56,5 h de desarrollo, 8,5 h de gestión y 14 h de revisión. El KPI 3 se calcula sobre las tareas y excluye las 14 h de revisión. Las horas reales de las 28 tareas se recogieron el 18/12, después de este informe. [Plan P5](P5%20-%20Segundo%20Sprint.md#carga-de-trabajo) · [KPI 3 observado](TG04-kpi3-observado-sprint2.md).
 
-| Corte y conjunto de tareas | Horas previstas | Horas aproximadas | Desviación estimada |
+| Historia o bloque | Horas estimadas | Horas reales | Desviación |
 | --- | ---: | ---: | ---: |
-| 06/12, 16 tareas integradas (3 de HU01, 2 de HU05, 3 de HU07, 3 de HU09 y 5 de HU10) | 34,5 h | 36,40 h | +5,5 % |
-| 08/12, 21 tareas cerradas en la captura de TG02 | 46,5 h | 49,05 h | +5,5 % |
-| 08/12, las 28 tareas de P5 consideradas por TG02, incluidas las abiertas | 65 h | 68,57 h | +5,5 % |
+| HU01 · Cuentas | 9,5 h | 10,75 h | +13,2 % |
+| HU05 · Optimización | 11,5 h | 13 h | +13,0 % |
+| HU07 · Selección manual | 6,5 h | 7,5 h | +15,4 % |
+| HU09 · Proveedores (T08–T11) | 9,5 h | 11,25 h | +18,4 % |
+| HU10 · Alertas | 7 h | 7,75 h | +10,7 % |
+| HU12 · Modo Auto | 12,5 h | 15,5 h | +24,0 % |
+| Gestión | 8,5 h | 8,75 h | +2,9 % |
+| **Total, 28 tareas** | **65 h** | **74,5 h** | **+14,6 %** |
 
-**KPI 3.** El catálogo aplica `(horas reales − horas previstas) ÷ horas previstas × 100`. TG02 aproximó el esfuerzo multiplicando las estimaciones por `48 ÷ 45,5 = 1,054945…`, un factor del Sprint 1. Aplicado a las 16 tareas del corte da `34,5 × (48 ÷ 45,5) ≈ 36,40 h` y `(36,40 − 34,5) ÷ 34,5 × 100 ≈ +5,5 %`. Las 21 tareas de la captura dan `(49,05 − 46,5) ÷ 46,5 × 100 ≈ +5,5 %`. La igualdad se debe al factor común. **La desviación observada y su valoración quedan pendientes de validar** con horas reales del mismo conjunto de tareas. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [Origen del factor en TG01](TG01-auditoria-backlog-sprint2.md#tiempo-real-aproximado) · [Cálculo de TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo).
+**KPI 3.** El catálogo aplica `(horas reales − horas previstas) ÷ horas previstas × 100`: `(74,5 − 65) ÷ 65 × 100 = +14,6 %`, dentro del margen aceptable (−15 % a +15 %) por 0,4 puntos. Solo el desarrollo da +16,4 %. HU12 supera el umbral de actuación (+20 %), y HU07 y HU09 quedan entre +15 % y +20 %. Con las revisiones previstas, el equipo usó 88,5 h de 90 h (98,3 %). El análisis está en el [informe del KPI 3](TG04-kpi3-observado-sprint2.md#4-análisis-de-las-desviaciones). [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md).
+
+Este valor sustituye al **+5,5 %** que TG02 estimó multiplicando las estimaciones por `48 ÷ 45,5`, un factor del Sprint 1, y que no medía el esfuerzo del Sprint 2. [Cálculo de TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo).
 
 - **Dependencias.** HU09-T10 esperó **94 h 30 min** por el catálogo de HU09-T09, por encima del umbral de 48 h. HU12 dependía de HU07 y HU09. Su última prueba se integró el 09/12, lo que retrasó TG03 y el cierre. [PR #88](https://github.com/candeladavila/AURA/pull/88) · [PR #111](https://github.com/candeladavila/AURA/pull/111) · [PR #128](https://github.com/candeladavila/AURA/pull/128) · [TG02](TG02-indicadores-sprint2.md#5-indicador-5-tiempo-de-ciclo-y-bloqueo).
 - **Avance de alto riesgo.** En el seguimiento del 04/12 iban **3/12 tareas (25 %)** de HU01, HU05 y HU12, por debajo del umbral del 40 %. El 08/12, TG02 registró **9/12 (75 %)** en su captura y un ciclo medio de **0,62 días laborables** para sus 21 tareas, desde la apertura de la primera PR hasta el cierre en GitHub. [TG02](TG02-indicadores-sprint2.md#3-indicador-2-avance-en-historias-de-alto-riesgo).
@@ -70,7 +77,7 @@ En la verificación de este informe el 10/12, Windows con Node.js 24.13.1 y VS C
 
 | Acción | Responsable o seguimiento |
 | --- | --- |
-| Confirmar el calendario y la aceptación en ClickUp, conciliar los estados con GitHub y completar las horas por tarea para calcular el KPI 3 observado. | Cada responsable registra sus horas. @joseC2209 llevó TG01 y TG02 en el Sprint 2. @candeladavila lleva ambas en el Sprint 3. [Aviso de TG01](TG01-auditoria-backlog-sprint2.md#aviso-preparado-para-el-equipo) · [TG01 #168](https://github.com/candeladavila/AURA/issues/168) · [TG02 #169](https://github.com/candeladavila/AURA/issues/169). |
+| Confirmar el calendario y la aceptación en ClickUp y conciliar los estados con GitHub. Las horas por tarea y el KPI 3 observado se completaron el 18/12 ([informe](TG04-kpi3-observado-sprint2.md)). | @joseC2209 llevó TG01 y TG02 en el Sprint 2. @candeladavila lleva ambas en el Sprint 3. [Aviso de TG01](TG01-auditoria-backlog-sprint2.md#aviso-preparado-para-el-equipo) · [TG01 #168](https://github.com/candeladavila/AURA/issues/168) · [TG02 #169](https://github.com/candeladavila/AURA/issues/169). |
 | Completar el registro de entornos de cuentas, optimización y selección manual. Para HU07 ya consta aquí la prueba posterior en Windows. En HU12, conservar el registro ya integrado y mantener Auto como experimental mientras se amplía la evaluación. | Responsables de cada historia según P5. La #131 se integró el 10/12 y documenta los resultados y límites de cada entorno. [Evidencia de HU12-T03](HU12-T03-evidencia-enrutamiento.md#entornos-de-ejecución). [Revisión de HU01](https://github.com/candeladavila/AURA/issues/54#issuecomment-7522505095) · [Revisión de HU05](https://github.com/candeladavila/AURA/issues/55#issuecomment-7522505756) · [Revisión de HU07](https://github.com/candeladavila/AURA/issues/56#issuecomment-7522506342) · [PR #131](https://github.com/candeladavila/AURA/pull/131) · [Revisión de HU12](https://github.com/candeladavila/AURA/issues/58#issuecomment-7558803960). |
 | Corregir en el Sprint 3 los tres fallos de rutas en las pruebas de HU12 en Windows. | @fernan92005, con revisión de @candeladavila. [Issue #130](https://github.com/candeladavila/AURA/issues/130). |
 | Incorporar los avisos de saldo y límites de uso e investigar la integración de suscripciones de IA. Son tareas de HU09 programadas para el Sprint 3. | @fernan92005. Revisan @migueel26 (T12) y @carlosgg0 (T13). [HU09-T12 #166](https://github.com/candeladavila/AURA/issues/166) · [HU09-T13 #167](https://github.com/candeladavila/AURA/issues/167). |
