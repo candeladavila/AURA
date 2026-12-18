@@ -32,7 +32,7 @@
 | 27/11 | +5,5 % |
 | 28/11 (cierre, 20 tareas) | +6,2 % ([TG04](TG04-cierre-sprint1.md)) |
 | 06/12/2026 (Sprint 2) | **Desviación observada pendiente** de horas registradas. Estimación de **+5,5 %** para las 16 tareas integradas (34,5 h previstas y 36,40 h aproximadas con el factor de TG02). [Cierre TG04](TG04-cierre-sprint2.md#3-esfuerzo-bloqueos-y-desviaciones) · [TG02](TG02-indicadores-sprint2.md#4-indicador-3-desviación-del-esfuerzo). |
-| 18/12/2026 (Sprint 3) | **Desviación observada pendiente**: cero entradas de `Time Tracked` del 7 al 20/12. Estimación de **+5,5 %** para las 34 tareas cerradas (65,5 h previstas y 69,10 h con el factor de TG02). [Cierre TG04](TG04-cierre-sprint3.md#3-kpi-3--desviación-del-esfuerzo). |
+| 18/12/2026 (Sprint 3) | **+17,0 %** (67,5 h estimadas, 79 h reales aproximadas recogidas al cierre): requiere atención. Solo desarrollo, +14,4 %. [Cierre TG04](TG04-cierre-sprint3.md#3-kpi-3--desviación-del-esfuerzo). |
 
 # Métricas locales
 ## Tasa de Superación de Pruebas Críticas de Privacidad y Routing
