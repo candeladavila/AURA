@@ -39,7 +39,7 @@
 | ---| --- |
 | 28/11 | Privacidad **100 % (24 de 24)** en HU03-T04 y HU03-T05, sin fallos críticos. Enrutamiento, clasificación y optimización sin datos. [Informe TG03](TG03-auditoria-calidad-seguridad-sprint1.md). |
 | 09/12 | Sprint 2. Privacidad **100 % (27 de 27)** en HU05-T06, HU10-T05 y HU12-T03, sin fallos críticos. Enrutamiento, clasificación y optimización **100 % (16 de 16)** con entradas controladas; sin datos válidos de precisión con modelos reales. [Informe TG03](TG03-auditoria-calidad-seguridad-sprint2.md). |
-| 18/12 | Sprint 3. Privacidad **100 % (59 de 59)** en HU06-T06, HU08-T10, HU11-T06 y los casos de privacidad de HU04 y HU13, sin fallos críticos. Enrutamiento, clasificación y optimización sin datos: ninguna historia del Sprint los toca. [Informe TG03](TG03-auditoria-calidad-seguridad-sprint3.md). |
+| 18/12 | Sprint 3. Privacidad **100 % (64 de 64)** en HU06-T06, HU08-T10, HU11-T06 y los casos de privacidad de HU04 y HU13, sin fallos críticos. Enrutamiento, clasificación y optimización sin datos: la corrección #130 de HU12 solo cubre la portabilidad de rutas y no mide las decisiones de enrutamiento. [Informe TG03](TG03-auditoria-calidad-seguridad-sprint3.md). |
 
 ## **Tiempo de Ciclo y Bloqueo de Tareas con Dependencias**
 
