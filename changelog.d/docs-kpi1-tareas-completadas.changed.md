@@ -1,0 +1,1 @@
+- El KPI 1 mide las tareas completadas por sprint en lugar de las historias de usuario. Se actualizan el catálogo, el registro de métricas y los cierres de los tres sprints: 70,0 % (14 de 20), 57,1 % (16 de 28) y 100 % (35 de 35). [Registro](docs/sprints/Logs%20registro%20de%20m%C3%A9tricas-20261127173816.md).

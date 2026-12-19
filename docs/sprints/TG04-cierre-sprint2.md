@@ -8,7 +8,8 @@ AURA es una extensión de VS Code que procesa los prompts antes de enviarlos a p
 
 | Indicador | Resultado |
 | --- | --- |
-| KPI 1 · Cumplimiento de historias | **1/6 (16,7 %) acreditada por criterios al corte reconstruido**. Tres historias tenían sus tareas completas y dos de ellas aún carecían del registro de entornos exigido. Falta contrastar la aceptación formal con ClickUp. |
+| KPI 1 · Tareas completadas | **57,1 %** al fin del sprint (16 de 28 tareas, 06/12): crítico, por debajo del 70 %. El plan se completó el 12/12 (28 de 28). |
+| Historias aceptadas | **1/6 (16,7 %) acreditada por criterios al corte reconstruido**. Tres historias tenían sus tareas completas y dos de ellas aún carecían del registro de entornos exigido. Falta contrastar la aceptación formal con ClickUp. |
 | KPI 3 · Desviación del esfuerzo | **+14,6 %** observado (65 h estimadas, 74,5 h reales): aceptable, en el límite del margen. HU12 llega al +24,0 %. Calculado el 18/12 en el [informe del KPI 3](TG04-kpi3-observado-sprint2.md). |
 | KPI 4 · Calidad y seguridad | Auditoría posterior del 09/12: **27/27 en privacidad** y **16/16 en enrutamiento y optimización**, ambos al 100 % en pruebas controladas. |
 
@@ -29,7 +30,22 @@ TG01 actualizó su corte de seguimiento al 08/12 y TG02 tomó una captura ese mi
 | **HU10 · Alertas de secretos** | **5/5**. La alerta muestra tipo, ubicación y marcador si hay detecciones. El informe, la alerta y los logs preservan la privacidad en los casos evaluados. [PR #92](https://github.com/candeladavila/AURA/pull/92) · [PR #99](https://github.com/candeladavila/AURA/pull/99) · [PR #95](https://github.com/candeladavila/AURA/pull/95) · [PR #103](https://github.com/candeladavila/AURA/pull/103) · [PR #108](https://github.com/candeladavila/AURA/pull/108). | **Cuenta por evidencia disponible al corte**. T05 ya documentaba los 13 casos y el resultado por entorno, con Windows y macOS pendientes de verificación, Linux con happy-dom y la disponibilidad de web y móviles. La revisión consideró cubierto ese criterio con ese alcance. La issue se cerró el 08/12. [Evidencia de T05](HU10-T05-evidencia-informe.md#entornos) · [Issue #57 y revisión](https://github.com/candeladavila/AURA/issues/57#issuecomment-7522826604). |
 | **HU12 · Modo Auto** | **0/3**. Las tres tareas comprometidas seguían pendientes de integrar. [Issue #58](https://github.com/candeladavila/AURA/issues/58). | **Incompleta al corte**. El 08/12 se integraron diseño, reglas, embeddings locales y Ollama opcional. El 09/12 entraron las pruebas controladas. Auto es experimental y está desactivado por defecto. Si los niveles no deciden, usa la pareja manual. El 10/12 se integró el registro de entornos de VS Code en la [PR #131](https://github.com/candeladavila/AURA/pull/131). La [historia #58](https://github.com/candeladavila/AURA/issues/58) sigue abierta. [PR #117](https://github.com/candeladavila/AURA/pull/117) · [PR #123](https://github.com/candeladavila/AURA/pull/123) · [PR #126](https://github.com/candeladavila/AURA/pull/126) · [PR #128](https://github.com/candeladavila/AURA/pull/128) · [ADR-012](../adr/012-enrutador-multinivel-experimental.md). |
 
-**KPI 1.** El catálogo divide las historias completadas entre las comprometidas y multiplica por 100. Exige todas las tareas terminadas y los criterios cumplidos. El denominador de P5 es seis: HU01, HU05, HU07, HU09 (solo T08–T11), HU10 y HU12 (incluye la antigua HU14). El resultado acreditado es **1 ÷ 6 × 100 = 16,7 % (crítico, por debajo del 70 %)**. La cifra se basa en la evidencia integrada al corte y queda sujeta a la confirmación formal en ClickUp. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [Plan P5](P5%20-%20Segundo%20Sprint.md).
+**KPI 1 · Tareas completadas.** El catálogo divide las tareas completadas entre las comprometidas y multiplica por 100. P5 compromete 28 tareas: 24 de desarrollo y 4 de gestión. El resultado al 06/12 es **16 ÷ 28 × 100 = 57,1 % (crítico, por debajo del 70 %)**. Solo el desarrollo da 16 de 24 (66,7 %).
+
+| Bloque | Completadas al 06/12 | Valor |
+| --- | ---: | ---: |
+| HU01 | 3 de 3 | 100 % |
+| HU05 | 2 de 6 | 33,3 % |
+| HU07 | 3 de 3 | 100 % |
+| HU09 (T08–T11) | 3 de 4 | 75,0 % |
+| HU10 | 5 de 5 | 100 % |
+| HU12 | 0 de 3 | 0 % |
+| Gestión (TG01–TG04) | 0 de 4 | 0 % |
+| **Total** | **16 de 28** | **57,1 %** |
+
+El seguimiento fue del 32,1 % (9 de 28) el 04/12, el 85,7 % (24 de 28) el 08/12 y el 100 % el 12/12, con el cierre de TG04. Las fechas son las de cierre de las issues en GitHub. El KPI 1 se mide por tareas desde el 19/12/2026 y sustituye al cumplimiento de historias. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [Plan P5](P5%20-%20Segundo%20Sprint.md).
+
+**Historias aceptadas.** Una historia exige todas las tareas terminadas y los criterios cumplidos. El denominador de P5 es seis: HU01, HU05, HU07, HU09 (solo T08–T11), HU10 y HU12 (incluye la antigua HU14). El resultado acreditado es **1 ÷ 6 × 100 = 16,7 %**. La cifra se basa en la evidencia integrada al corte y queda sujeta a la confirmación formal en ClickUp. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [Plan P5](P5%20-%20Segundo%20Sprint.md).
 
 TG02 informó **4/6** historias con todas sus subtareas cerradas en su captura del 08/12 y reconstruyó una proyección de **5/6** para el 04/12. Al terminar el 08/12, HU05-T04 ya estaba integrada y **5/6** historias tenían todas sus subtareas de P5 cerradas. HU12-T03 completó ese recuento técnico el 09/12, con HU12 aún abierta y criterios pendientes de documentar. [TG02](TG02-indicadores-sprint2.md#2-indicador-1-grado-de-cumplimiento-de-historias) · [HU05-T04 #65](https://github.com/candeladavila/AURA/issues/65) · [HU12-T03 #78](https://github.com/candeladavila/AURA/issues/78) · [Revisión de HU12](https://github.com/candeladavila/AURA/issues/58#issuecomment-7558803960).
 

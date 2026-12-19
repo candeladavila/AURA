@@ -3,7 +3,38 @@
 > Los tiempos se estimaron después de terminar las tareas y son aproximados. La fuente y el desglose figuran en [TG02](TG02-indicadores-sprint1.md).
 
 # Métricas globales
-## **Grado de Cumplimiento de Historias de Usuario**
+## **Tareas Completadas por Sprint (KPI 1)**
+
+Valor del KPI, al último día de cada Sprint:
+
+| Sprint | Tareas completadas | Valor | Valoración | Plan completo |
+| ---| ---| ---| ---| --- |
+| 1 (22/11) | 14 de 20 | **70,0 %** | Requiere atención | 28/11 (20 de 20) |
+| 2 (06/12) | 16 de 28 | **57,1 %** | Crítico | 12/12 (28 de 28) |
+| 3 (cierre el 18/12, dos días antes del fin) | 35 de 35 | **100 %** | Aceptable | 18/12 (35 de 35) |
+
+Seguimiento:
+
+| Día | Valor |
+| ---| --- |
+| 13/11 (Sprint 1) | 30,0 % (6 de 20) |
+| 20/11 | 70,0 % (14 de 20) |
+| 22/11 (fin del Sprint 1) | **70,0 % (14 de 20)**. [Cierre TG04](TG04-cierre-sprint1.md#kpi-1--tareas-completadas) |
+| 27/11 | 80,0 % (16 de 20) |
+| 28/11 | 100 % (20 de 20) |
+| 04/12 (Sprint 2) | 32,1 % (9 de 28) |
+| 06/12 (fin del Sprint 2) | **57,1 % (16 de 28)**. [Cierre TG04](TG04-cierre-sprint2.md#2-entregas-por-historia-y-aceptación) |
+| 08/12 | 85,7 % (24 de 28) |
+| 12/12 | 100 % (28 de 28) |
+| 13/12 (mitad del Sprint 3) | 68,6 % (24 de 35) |
+| 17/12 | 94,3 % (33 de 35) |
+| 18/12 (cierre del Sprint 3) | **100 % (35 de 35)**. [Cierre TG04](TG04-cierre-sprint3.md#2-kpi-1--tareas-completadas) |
+
+Las fechas del Sprint 1 son las de ClickUp recogidas en TG02 y las de los Sprints 2 y 3, las de cierre de las issues en GitHub (hora de Madrid). En el Sprint 1 muchas issues se cerraron después de terminar la tarea: con las fechas de GitHub, el 22/11 solo constarían 2 de 20.
+
+## **Grado de Cumplimiento de Historias de Usuario (sustituido el 19/12/2026)**
+
+Se conserva como histórico. Desde esa fecha, el KPI 1 se mide por tareas.
 
 | Día | Valor |
 | ---| --- |
@@ -12,7 +43,7 @@
 | 22/11 | 67 % (2 de 3): crítico, HU09-T01 se integró el 25/11 |
 | 27/11 | 100 % (3 de 3) |
 | 06/12/2026 (Sprint 2) | **16,7 % (1 de 6)** acreditado por criterios al corte reconstruido. Fecha oficial y aceptación formal pendientes de confirmar en ClickUp. [Cierre TG04](TG04-cierre-sprint2.md#2-entregas-por-historia-y-aceptación). |
-| 18/12/2026 (Sprint 3) | **100 % (7 de 7)**: todas las tareas cerradas y criterios cubiertos por revisión o evidencia. Falta marcar los criterios en las issues. [Cierre TG04](TG04-cierre-sprint3.md#2-kpi-1--cumplimiento-de-historias). |
+| 18/12/2026 (Sprint 3) | **100 % (7 de 7)**: todas las tareas cerradas y criterios cubiertos por revisión o evidencia. Falta marcar los criterios en las issues. [Cierre TG04](TG04-cierre-sprint3.md#2-kpi-1--tareas-completadas). |
 
 ## **Índice de Avance de Tareas en HUs de Alto Riesgo**
 

@@ -8,10 +8,10 @@ Fuentes: [plan P6](P6%20-%20Tercer%20Sprint.md), [TG01](TG01-auditoria-backlog-s
 
 | Indicador | Resultado | Valoración |
 | --- | --- | --- |
-| KPI 1 · Cumplimiento de historias | **7/7 (100 %)**: todas las tareas comprometidas cerradas y sus criterios cubiertos por revisión o evidencia integrada. | Aceptable (≥ 85 %). Falta marcar los criterios en las issues. |
+| KPI 1 · Tareas completadas | **35/35 (100 %)**: 31 de desarrollo y 4 de gestión, cerradas el 18/12, dos días antes del fin del sprint. | Aceptable (≥ 85 %). |
+| Historias completadas | **7/7**: todas sus tareas cerradas y sus criterios cubiertos por revisión o evidencia integrada. | Falta marcar los criterios en las issues. |
 | KPI 3 · Desviación del esfuerzo | **+17,0 %** (67,5 h estimadas, 79 h reales). Solo desarrollo: +14,4 %. | Requiere atención: fuera del margen de ±15 %, por debajo del umbral de actuación del +20 %. |
 | KPI 4 · Calidad y seguridad | Privacidad **69/69 (100 %)**. Enrutamiento y optimización sin datos nuevos en este sprint. | Cumple el 100 % obligatorio. |
-| Tareas | **31/31** de desarrollo y **3/4** de gestión cerradas; TG04 es este informe. | — |
 | Pruebas automáticas | Extensión 1293 (1 omitida), backend 242/242 e integración en VS Code 22/22 en Linux. | — |
 
 El equipo ha entregado todo lo que quedaba del backlog: auditoría de incidentes, baja y modificación de la cuenta, historial de peticiones, recuperación de contraseña, avisos de saldo y suscripciones de proveedores, y la corrección de las pruebas de HU12 en Windows. A diferencia del Sprint 2, todas las historias se cerraron dentro del calendario y sin esperas largas, salvo el contrato de HU04. El esfuerzo superó la estimación en un 17 %, sobre todo en las historias de backend nuevas, en la gestión y en tres personas que pasaron de su capacidad. Queda pendiente la publicación de la versión final en `main`.
@@ -30,11 +30,31 @@ El equipo ha entregado todo lo que quedaba del backlog: auditoría de incidentes
 
 **Trabajo fuera del plan.** Se integraron además las mejoras de interfaz de [#174](https://github.com/candeladavila/AURA/issues/174) (icono, chat lateral, acciones agrupadas, Markdown seguro y estética común), el gasto mensual por proveedor ([#211](https://github.com/candeladavila/AURA/issues/211), RF-06) y la conexión de suscripciones de ChatGPT con sus cuotas ([#228](https://github.com/candeladavila/AURA/issues/228), RF-17). P6 reservó hasta 3,7 h para las cuatro tareas de UX previstas en el [reajuste del 14/12](P6%20-%20Tercer%20Sprint.md#reajuste-del-14122026); el resto no tiene estimación.
 
-## 2. KPI 1 · Cumplimiento de historias
+## 2. KPI 1 · Tareas completadas
 
-El catálogo da por completada una historia cuando todas sus tareas han terminado y se cumplen sus criterios de aceptación. El denominador de P6 son siete historias; en HU09 y HU12 solo cuenta el trabajo de este sprint (T12, T13 y #130).
+El catálogo divide las tareas completadas entre las comprometidas y multiplica por 100. P6 compromete 35 tareas: 31 de desarrollo y 4 de gestión. El trabajo fuera del plan no cuenta.
 
-**7 ÷ 7 × 100 = 100 % (aceptable, ≥ 85 %).** Las siete tienen todas sus tareas cerradas en GitHub hasta el 17/12, dentro del calendario. Los criterios están acreditados por la revisión de HU04, las evidencias de HU06, HU08 y HU11, la trazabilidad de la #207 y la #210 en HU13 y las PRs de HU09 y HU12. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md) · [TG02](TG02-indicadores-sprint3.md#2-indicador-1-proyección-de-cumplimiento-a-mitad-de-sprint).
+**35 ÷ 35 × 100 = 100 % (aceptable, ≥ 85 %).** La última fue TG04, este informe, cerrada el 18/12.
+
+| Bloque | Completadas al 13/12 (mitad del sprint) | Completadas al 18/12 | Valor |
+| --- | ---: | ---: | ---: |
+| HU04 | 0 de 3 | 3 de 3 | 100 % |
+| HU06 | 6 de 6 | 6 de 6 | 100 % |
+| HU08 | 9 de 10 | 10 de 10 | 100 % |
+| HU09 (T12 y T13) | 2 de 2 | 2 de 2 | 100 % |
+| HU11 | 5 de 6 | 6 de 6 | 100 % |
+| HU12 (#130) | 0 de 1 | 1 de 1 | 100 % |
+| HU13 | 2 de 3 | 3 de 3 | 100 % |
+| Gestión (TG01 a TG04) | 0 de 4 | 4 de 4 | 100 % |
+| **Total** | **24 de 35 (68,6 %)** | **35 de 35** | **100 %** |
+
+Las fechas son las de cierre de las issues en GitHub. El KPI 1 se mide por tareas desde el 19/12/2026 y sustituye al cumplimiento de historias. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md).
+
+### Historias completadas
+
+Se da por completada una historia cuando todas sus tareas han terminado y se cumplen sus criterios de aceptación. El denominador de P6 son siete historias; en HU09 y HU12 solo cuenta el trabajo de este sprint (T12, T13 y #130).
+
+**7 de 7.** Las siete tienen todas sus tareas cerradas en GitHub hasta el 17/12, dentro del calendario. Los criterios están acreditados por la revisión de HU04, las evidencias de HU06, HU08 y HU11, la trazabilidad de la #207 y la #210 en HU13 y las PRs de HU09 y HU12. [TG02](TG02-indicadores-sprint3.md#2-indicador-1-proyección-de-cumplimiento-a-mitad-de-sprint).
 
 La aceptación formal está por conciliar: las casillas de los criterios siguen sin marcar en HU04, HU06, HU08, HU11 y HU13. No cambia el resultado, pero sí debe quedar hecho antes de la publicación.
 
@@ -98,11 +118,11 @@ Resultados de la [auditoría TG03](TG03-auditoria-calidad-seguridad-sprint3.md),
 
 ## 6. Estado final del proyecto
 
-| Sprint | Historias | KPI 1 | KPI 3 | KPI 4 · Privacidad | KPI 4 · Enrutamiento |
+| Sprint | Historias | KPI 1 · Tareas completadas | KPI 3 | KPI 4 · Privacidad | KPI 4 · Enrutamiento |
 | --- | --- | --- | --- | --- | --- |
-| 1 (9–22/11) | HU02, HU03, HU09 | 67 % al cierre; 100 % el 27/11 | **+6,2 %** observado | 24/24 (100 %) | Sin datos |
-| 2 (23/11–6/12) | HU01, HU05, HU07, HU09, HU10, HU12 | 16,7 % acreditado al corte | **+14,6 %** observado ([informe](TG04-kpi3-observado-sprint2.md)) | 27/27 (100 %) | 16/16 (100 %) |
-| 3 (7–20/12) | HU04, HU06, HU08, HU09, HU11, HU12, HU13 | **100 %** | **+17,0 %** | 69/69 (100 %) | Sin datos nuevos |
+| 1 (9–22/11) | HU02, HU03, HU09 | **70,0 %** (14/20) al fin del sprint; 100 % el 28/11 | **+6,2 %** observado | 24/24 (100 %) | Sin datos |
+| 2 (23/11–6/12) | HU01, HU05, HU07, HU09, HU10, HU12 | **57,1 %** (16/28) al fin del sprint; 100 % el 12/12 | **+14,6 %** observado ([informe](TG04-kpi3-observado-sprint2.md)) | 27/27 (100 %) | 16/16 (100 %) |
+| 3 (7–20/12) | HU04, HU06, HU08, HU09, HU11, HU12, HU13 | **100 %** (35/35) | **+17,0 %** | 69/69 (100 %) | Sin datos nuevos |
 
 Con este sprint quedan implementadas todas las historias del backlog (HU01 a HU13 y la antigua HU14, fusionada en HU12). En ningún sprint ha fallado una prueba crítica de privacidad: en los casos evaluados, ningún secreto inventado aparece en texto plano en logs, historial, incidencias ni peticiones a proveedores (RNF-01). El modo Auto (RF-08) sigue siendo experimental y desactivado por defecto ([ADR-012](../adr/012-enrutador-multinivel-experimental.md)), porque no se ha medido su precisión con modelos reales.
 
