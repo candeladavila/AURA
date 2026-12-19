@@ -1,0 +1,60 @@
+name: Verificación
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Tipos, pruebas y compilación (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run compile
+      - name: Backend de cuentas (ADR-010)
+        working-directory: backend
+        run: |
+          npm ci
+          npm run check
+          npm run build
+
+  windows-variants:
+    name: Vista de chat en Windows (VS Code ${{ matrix.vscode }})
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - vscode: 1.105.0
+            variant: legacy
+          - vscode: 1.106.0
+            variant: modern
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build:variants
+      - name: Abrir el chat en VS Code
+        env:
+          AURA_TEST_VERSION: ${{ matrix.vscode }}
+          AURA_TEST_VARIANT: ${{ matrix.variant }}
+        run: >-
+          node -e "const {runTests}=require('@vscode/test-electron');const p=require('path');runTests({version:process.env.AURA_TEST_VERSION,extensionDevelopmentPath:p.resolve('dist/extension-variants',process.env.AURA_TEST_VARIANT),extensionTestsPath:p.resolve('out/test/integration/index'),launchArgs:['--disable-extensions','--disable-workspace-trust']}).catch(e=>{console.error(e);process.exit(1)})"

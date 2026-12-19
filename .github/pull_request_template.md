@@ -17,6 +17,19 @@ Describe brevemente los cambios realizados.
 - [ ] `chore`: tareas internas
 
 
+## Trazabilidad
+
+<!-- Datos de la tarea en ClickUp. En cambios sin tarea, borra las líneas que no apliquen. Si contribuyes desde fuera del equipo, borra la tarea y el revisor: lo asigna Coordinación de revisiones. -->
+
+- **Tarea de ClickUp:** HUXX-TXX
+- **Requisitos del DGR:** RF-XX, RNF-XX
+- **Criterios de aceptación cubiertos:**
+- **Revisor asignado:** @usuario
+
+## Evidencia TDD
+
+<!-- Salida de la ejecución en rojo (Red) y en verde (Green), o enlace a la evidencia en ClickUp. Borra esta sección si la PR no incluye código de producción. -->
+
 ## Issue relacionado
 
 <!-- Indica el Issue relacionado, si existe. Si no, borra la línea -->
@@ -29,7 +42,8 @@ Closes #XX
 
 ## Verificación
 
-- [ ] Los comandos de verificación de CONTRIBUTING.md pasan
+- [ ] Los comandos de verificación de CONTRIBUTING.md pasan y la CI está en verde
+- [ ] La rama está actualizada con `develop`
 - [ ] Se han probado los casos positivos, los límites y los fallos relevantes
 - [ ] En cambios de documentación: enlaces, rutas y coherencia revisados
 
@@ -37,7 +51,9 @@ Closes #XX
 
 - [ ] El cambio se limita al problema descrito
 - [ ] No contradice los requisitos ni los ADRs existentes
-- [ ] Documentación actualizada (DGR, ADR, arquitectura, README, CHANGELOG) si procede
+- [ ] Documentación actualizada (DGR, ADR, arquitectura, README) si procede
+- [ ] Si cambia o crea un módulo, el conocimiento por módulo de `MAINTAINERS.md` está al día
+- [ ] Entrada de changelog en un fragmento de `changelog.d/`, sin editar `CHANGELOG.md`, si procede
 - [ ] No incluye credenciales, API Keys, datos personales ni información sensible (en pruebas, solo secretos inventados)
 - [ ] Los commits siguen Conventional Commits
 

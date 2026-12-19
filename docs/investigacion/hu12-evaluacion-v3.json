@@ -1,0 +1,1257 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.15",
+  "precision_objetivo": 0.95,
+  "cobertura_minima": 0.2,
+  "onnxruntime": "1.32.0",
+  "numpy": "2.5.5",
+  "models": [
+    {
+      "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "files_bytes": {
+        "onnx/model_quantized.onnx": 118308126,
+        "tokenizer.json": 17082913
+      },
+      "sha256": {
+        "onnx/model_quantized.onnx": "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc",
+        "tokenizer.json": "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441"
+      },
+      "load_ms": 324.24562505912036,
+      "first_ms": 6.019207998178899,
+      "warm_median_ms": 1.9544374663382769,
+      "warm_p95_ms": 2.988374908454716,
+      "threshold": 0.6765026169656927,
+      "calibration": [
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.4222873666928454
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.4525740536771692
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.4842644101397279
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.6237405645290579
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.6092222572675299
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.7097744464702299
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.5825040062713874
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.5489361148083897
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.5093678349747987
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8925137350578987
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.7796647760061431
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.5110841967372985
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "explicacion",
+          "similarity": 0.4553636901639748
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6429837803879889
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.6093277529466152
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.764026461021474
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6765026169656927
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "implementacion",
+          "similarity": 0.543092048950267
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "implementacion",
+          "similarity": 0.4950913261502632
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "depuracion",
+          "similarity": 0.30211755935707973
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8380199284477181
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.4386572523460158
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.7692576809391369
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.6774129296110691
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.18680540230988063
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.6369573621669697
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.6467528962480511
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.4738317442512959
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.43612133299711403
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.647469855427673
+        }
+      ],
+      "evaluation": [
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.4889732454685448,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "pruebas",
+          "similarity": 0.6261388185868157,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.5038126617840684,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.5101204042719344,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.711890495980502,
+          "actual": "depuracion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "implementacion",
+          "similarity": 0.4883766077355565,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "pruebas",
+          "similarity": 0.5686318708329398,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.401959727483712,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.4655093966409616,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "explicacion",
+          "similarity": 0.35787719908408905,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.6545127346595847,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.4615591959048459,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.3878794084580023,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.31787947025242524,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.4029558924050575,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.6703118553356915,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6745047194889828,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.6157703702714303,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.6739153781604206,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.5136650526034969,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.7328554234451172,
+          "actual": "pruebas"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6500115930559424,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6616879433912692,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.4987780820847956,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8319641577805034,
+          "actual": "explicacion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "pruebas",
+          "similarity": 0.5385785846716313,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "depuracion",
+          "similarity": 0.5018760086121569,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "pruebas",
+          "similarity": 0.41920328452499767,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "pruebas",
+          "similarity": 0.5444497501418311,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.9344669270005524,
+          "actual": "explicacion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.6188906394387887,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.6176790418964999,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.29590437661914815,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.36423351770261975,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.4191449135272626,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.5103140296508072,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.4965962731188007,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.5367385616794758,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.22278686216517182,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.728829956234589,
+          "actual": "pruebas"
+        }
+      ],
+      "decisions": 5,
+      "correct_decisions": 4,
+      "correct_total": 11,
+      "process_peak_rss_bytes": 610140160
+    },
+    {
+      "model": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "files_bytes": {
+        "onnx/model_quantized.onnx": 118308185,
+        "tokenizer.json": 17082730
+      },
+      "sha256": {
+        "onnx/model_quantized.onnx": "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      },
+      "load_ms": 417.1702089952305,
+      "first_ms": 1.757666002959013,
+      "warm_median_ms": 1.590583473443985,
+      "warm_p95_ms": 2.099165925756097,
+      "threshold": 0.9073365199248957,
+      "calibration": [
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.9006218202636438
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.9221177778756082
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8794487148555378
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.9001943328438392
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.9187168480976958
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8952531547807396
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.9225181993789964
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8829204424306469
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8786466464817623
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.9595765111580932
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.9153606052584644
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8625124194081619
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.894460416463171
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.8965778795220268
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "implementacion",
+          "similarity": 0.8786440067295255
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9345395350259392
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9073365199248957
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9266923055641026
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8865086353310367
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8595579657455324
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.9078776107523974
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8592503975494044
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8535589957011002
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.9027926066740186
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.8451121953503241
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.8867159729863241
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.8920359920857861
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.8808435017177902
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.8577851471487112
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.9056525799189834
+        }
+      ],
+      "evaluation": [
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8926100709446689,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8877340260771853,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8694314256245476,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8676016179927117,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.9072144134363374,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8842386122090562,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.8882768901101736,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.884266077938916,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.896352687571262,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.9053072425404699,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8830375762291593,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.90059312904535,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.8643567382415613,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8744917121454017,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8742182116056028,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.9531026315157078,
+          "actual": "implementacion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.9037402725397429,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9056260190352448,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.9004323430974253,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.899154248647333,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9184029716772326,
+          "actual": "pruebas"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9144877375432295,
+          "actual": "pruebas"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.9082832607518941,
+          "actual": "pruebas"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.8974095354820972,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.919068342225057,
+          "actual": "explicacion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8661729532303866,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "pruebas",
+          "similarity": 0.8572567762346431,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "pruebas",
+          "similarity": 0.8414429140409183,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8544688385505455,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.9643846284011957,
+          "actual": "explicacion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.8488890324991122,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "pruebas",
+          "similarity": 0.8717538362445972,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.8367760224701463,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.8747750185935406,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.8788191834244673,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "depuracion",
+          "similarity": 0.8986028078103396,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.8885315322905959,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.8666716052443952,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.8401097781307962,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.9025118410246176,
+          "actual": "abstencion"
+        }
+      ],
+      "decisions": 6,
+      "correct_decisions": 6,
+      "correct_total": 14,
+      "process_peak_rss_bytes": 909393920
+    },
+    {
+      "model": "Xenova/distiluse-base-multilingual-cased-v2",
+      "revision": "cad454171d918d9873a2701ba245054b6c1760dd",
+      "files_bytes": {
+        "onnx/model_quantized.onnx": 135317281,
+        "tokenizer.json": 2919362,
+        "2_Dense/model.safetensors": 1575104
+      },
+      "sha256": {
+        "onnx/model_quantized.onnx": "1724c10ba3b33b58afb6ce73bbf3e0528921bd4d4e1bf5a569b6d73f234e72bf",
+        "tokenizer.json": "bf1b59b7b11c95f194f51708d918eea378e09d05f84c0e1656dc5180e8117088",
+        "2_Dense/model.safetensors": "0a21b1ce908e772ebf09f93c20ca09524c32706e9918d9c0169a3f0663b191ed"
+      },
+      "load_ms": 237.36833303701133,
+      "first_ms": 2.8468749951571226,
+      "warm_median_ms": 1.9928955007344484,
+      "warm_p95_ms": 2.6799170300364494,
+      "threshold": null,
+      "calibration": [
+        {
+          "expected": "depuracion",
+          "nearest": "pruebas",
+          "similarity": 0.4064657562926972
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.6152397552020049
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.43683775897430305
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "pruebas",
+          "similarity": 0.6256605634749071
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.5055663931573806
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.40223067957708103
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.6305416083731213
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.6449978917077899
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.537063147773922
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.8742684243153407
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.546759737008812
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.4671921964974469
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.635539730235243
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6619729151839848
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "implementacion",
+          "similarity": 0.6142798295978532
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6355156794567647
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.5814676080118294
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.5688568654387012
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5086969000418131
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.41924618988716356
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5969112053840875
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5121375479952525
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5651124815331767
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.6697616965570174
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.09952222720899769
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.4252430495788594
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.5606162568038551
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.460293409502641
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.23946794138539632
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.6453350499320483
+        }
+      ],
+      "evaluation": [
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.3869207415095841,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "pruebas",
+          "similarity": 0.5857122510086166,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.4675440962236266,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.28575153628605926,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.6807729379798029,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "depuracion",
+          "similarity": 0.428715572580754,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "pruebas",
+          "similarity": 0.5479951226419094,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "depuracion",
+          "nearest": "implementacion",
+          "similarity": 0.4051489335474029,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.30139363521065754,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.3857172407322843,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.6767051027068501,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "implementacion",
+          "similarity": 0.43878210202325746,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.4769506548017199,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.31029116739326124,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "pruebas",
+          "similarity": 0.3613882798176189,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "implementacion",
+          "nearest": "depuracion",
+          "similarity": 0.6939981371290067,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.7269168184253594,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.5543084445286106,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "depuracion",
+          "similarity": 0.5084466216306287,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.519301406326913,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.7436541292080275,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6213350749406208,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.6584887194974993,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "pruebas",
+          "nearest": "pruebas",
+          "similarity": 0.5765057184596322,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.6049722976775946,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "depuracion",
+          "similarity": 0.5871743921905493,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.42012398991681055,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5598501243878385,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5612941225771274,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.7604127083266397,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5468985859513973,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "explicacion",
+          "nearest": "explicacion",
+          "similarity": 0.5906441115256496,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.12358507101540311,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.18517607884019893,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.22709464392837186,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.3549626138788331,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.43895378504826965,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "implementacion",
+          "similarity": 0.3330329687235745,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "explicacion",
+          "similarity": 0.13152601830962563,
+          "actual": "abstencion"
+        },
+        {
+          "expected": "abstencion",
+          "nearest": "pruebas",
+          "similarity": 0.5223381769992417,
+          "actual": "abstencion"
+        }
+      ],
+      "decisions": 0,
+      "correct_decisions": 0,
+      "correct_total": 8,
+      "process_peak_rss_bytes": 1017036800
+    }
+  ]
+}

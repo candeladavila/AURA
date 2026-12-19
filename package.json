@@ -1,0 +1,359 @@
+{
+  "name": "aura",
+  "displayName": "AURA",
+  "description": "Proxy entre el desarrollador y los proveedores de IA: enmascara secretos, optimiza prompts y enruta cada consulta.",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.95.0",
+    "node": ">=20"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "aura.chat.open",
+        "title": "AURA: Abrir chat"
+      },
+      {
+        "command": "aura.testOpenAIConnectivity",
+        "title": "AURA: Probar conexión con OpenAI"
+      },
+      {
+        "command": "aura.providers.add",
+        "title": "Añadir proveedor",
+        "category": "AURA",
+        "icon": "$(add)"
+      },
+      {
+        "command": "aura.providers.refresh",
+        "title": "Actualizar",
+        "category": "AURA",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aura.providers.testConnection",
+        "title": "Probar conexión",
+        "category": "AURA",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "aura.providers.edit",
+        "title": "Editar",
+        "category": "AURA",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "aura.providers.delete",
+        "title": "Eliminar",
+        "category": "AURA",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "aura.account.create",
+        "title": "Crear cuenta",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.account.login",
+        "title": "Iniciar sesión",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.account.logout",
+        "title": "Cerrar sesión",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.account.recoverPassword",
+        "title": "Recuperar contraseña",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.history.refresh",
+        "title": "Actualizar historial",
+        "category": "AURA",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aura.history.clearSensitiveData",
+        "title": "Borrar datos sensibles guardados",
+        "category": "AURA",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "aura.history.filter",
+        "title": "Filtrar historial…",
+        "category": "AURA",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "aura.history.clearFilters",
+        "title": "Quitar filtros",
+        "category": "AURA",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "aura.account.edit",
+        "title": "Modificar cuenta",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.account.delete",
+        "title": "Eliminar cuenta",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.incidents.open",
+        "title": "Ver incidencias de secretos",
+        "category": "AURA"
+      },
+      {
+        "command": "aura.incidents.filter",
+        "title": "Filtrar incidencias por fecha…",
+        "category": "AURA",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "aura.incidents.clearFilter",
+        "title": "Quitar filtro de fecha",
+        "category": "AURA",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "aura.incidents.refresh",
+        "title": "Actualizar incidencias",
+        "category": "AURA",
+        "icon": "$(refresh)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aura",
+          "title": "AURA",
+          "icon": "resources/aura.svg"
+        }
+      ],
+      "panel": [
+        {
+          "id": "auraHistory",
+          "title": "Historial de AURA",
+          "icon": "resources/aura.svg"
+        },
+        {
+          "id": "auraIncidents",
+          "title": "Incidencias de secretos",
+          "icon": "resources/aura.svg"
+        }
+      ]
+    },
+    "views": {
+      "aura": [
+        {
+          "id": "aura.home",
+          "name": "AURA",
+          "type": "webview"
+        },
+        {
+          "type": "webview",
+          "id": "aura.chat",
+          "name": "Chat"
+        },
+        {
+          "id": "aura.providers",
+          "name": "Proveedores de IA",
+          "visibility": "collapsed",
+          "when": "false"
+        }
+      ],
+      "auraHistory": [
+        {
+          "id": "aura.history",
+          "name": "Historial"
+        }
+      ],
+      "auraIncidents": [
+        {
+          "id": "aura.incidents",
+          "name": "Incidencias de secretos"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "aura.history",
+        "contents": "Todavía no hay peticiones en el historial. Cada petición que envíes desde el chat aparecerá aquí.",
+        "when": "aura.history.empty"
+      },
+      {
+        "view": "aura.history",
+        "contents": "No se pudo cargar el historial.\n[Reintentar](command:aura.history.refresh)",
+        "when": "aura.history.loadError"
+      },
+      {
+        "view": "aura.history",
+        "contents": "Ninguna petición cumple los filtros.\n[Quitar filtros](command:aura.history.clearFilters)",
+        "when": "aura.history.noMatches"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "aura.providers.add",
+          "when": "view == aura.providers",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aura.providers.refresh",
+          "when": "view == aura.providers",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aura.history.filter",
+          "when": "view == aura.history",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aura.history.clearFilters",
+          "when": "view == aura.history && aura.history.filtered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aura.history.refresh",
+          "when": "view == aura.history",
+          "group": "navigation@3"
+        },
+        {
+          "command": "aura.incidents.filter",
+          "when": "view == aura.incidents",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aura.incidents.clearFilter",
+          "when": "view == aura.incidents",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aura.incidents.refresh",
+          "when": "view == aura.incidents",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "aura.providers.testConnection",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "inline@1"
+        },
+        {
+          "command": "aura.providers.edit",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "inline@2"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "inline@3"
+        },
+        {
+          "command": "aura.providers.testConnection",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "provider@1"
+        },
+        {
+          "command": "aura.providers.edit",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "provider@2"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "view == aura.providers && viewItem == provider",
+          "group": "provider@3"
+        },
+        {
+          "command": "aura.history.clearSensitiveData",
+          "when": "view == aura.history && viewItem == historyEntry",
+          "group": "inline@1"
+        },
+        {
+          "command": "aura.history.clearSensitiveData",
+          "when": "view == aura.history && viewItem == historyEntry",
+          "group": "history@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "aura.providers.testConnection",
+          "when": "false"
+        },
+        {
+          "command": "aura.providers.edit",
+          "when": "false"
+        },
+        {
+          "command": "aura.providers.delete",
+          "when": "false"
+        },
+        {
+          "command": "aura.history.clearSensitiveData",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AURA",
+      "properties": {
+        "aura.accounts.url": {
+          "type": "string",
+          "default": "https://localhost:8443",
+          "pattern": "^https://",
+          "markdownDescription": "Dirección del backend de cuentas. Solo se admite HTTPS."
+        },
+        "aura.routing.experimental": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Experimental. Permite que el modo **Auto** del chat elija el modelo. Sus decisiones aún no están validadas; desactivado, el modo Auto usa siempre el modelo elegido."
+        },
+        "aura.routing.localModel": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Modelo de decisión de Ollama instalado en este equipo para el nivel 2 del modo **Auto** (por ejemplo, `nimble`). Vacío, no se usa. Nunca se usan modelos en la nube."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p tsconfig.build.json",
+    "build:variants": "npm run compile && node scripts/extensionVariants.cjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.persistence.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:integration": "npm run compile && node out/test/integration/runTest.js",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "gpt-tokenizer": "4.1.2",
+    "onnxruntime-node": "1.31.1",
+    "sql.js": "^1.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/sql.js": "^1.4.11",
+    "@types/vscode": "^1.95.0",
+    "@vscode/test-electron": "^3.1.0",
+    "happy-dom": "^21.0.4",
+    "selfsigned": "^5.5.0",
+    "typescript": "^5.9.3",
+    "undici": "^7.30.5",
+    "vitest": "^3.2.7"
+  }
+}

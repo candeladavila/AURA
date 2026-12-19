@@ -1,0 +1,53 @@
+@startuml
++class "Informes de AURA" as Informes_de_AURA <<umls_dm_domain>> {
+}
++class "Informe de detecciones" as Informe_de_detecciones <<umls_dm_asset_type>> {
+}
++class "Metadatos de HU03" as Metadatos_de_HU03 <<umls_dm_asset_type>> {
+}
++class "Minimizar datos" as Minimizar_datos <<umls_rm_domain_security_requirement>> {
+}
++class "Asociar cada entrada a su detección real" as Asociar_cada_entrada_a_su_detecci_n_real <<umls_rm_domain_security_requirement>> {
+}
++class Confidencialidad <<umls_pm_required_property>> {
+}
++class "Correspondencia con HU03" as Correspondencia_con_HU03 <<umls_pm_required_property>> {
+}
++class "Inferencia de secretos" as Inferencia_de_secretos <<umls_am_threat>> {
+}
++class "Confusión de detecciones" as Confusi_n_de_detecciones <<umls_am_threat>> {
+}
++class "Proyección explícita de metadatos" as Proyecci_n_expl_cita_de_metadatos <<umls_sm_security_pattern>> {
+	- Generación local de informes
+	- Copia de campos permitidos incluso en location
+	- Excluir valor, fragmentos, longitud, fin, huella y contexto
+}
++class "Anotación en el punto de enmascarado" as Anotaci_n_en_el_punto_de_enmascarado <<umls_sm_security_pattern>> {
+	- Un registro por tramo en orden del prompt
+	- Tipo según precedencia de HU03
+	- Inicio en el prompt original y marcador exacto
+}
++class "Prueba de estructura serializada exacta" as Prueba_de_estructura_serializada_exacta <<prueba>> {
+	- Señuelos ficticios y campos extras en location
+}
++class "Prueba de contrato desde maskRequest" as Prueba_de_contrato_desde_maskRequest <<prueba>> {
+	- CRLF, UTF-16, solapamiento y secreto conocido
+	- Marcador exacto, orden y detections vacío
+}
++class "Prueba de fecha de recuperación" as Prueba_de_fecha_de_recuperaci_n <<prueba>> {
+	- Última actividad más 30 días en UTC
+}
+Informe_de_detecciones -- Informes_de_AURA : manages
+Metadatos_de_HU03 -- Informes_de_AURA : manages
+Minimizar_datos -- Informe_de_detecciones : requires
+Asociar_cada_entrada_a_su_detecci_n_real -- Metadatos_de_HU03 : requires
+Confidencialidad -- Minimizar_datos : mandates
+Correspondencia_con_HU03 -- Asociar_cada_entrada_a_su_detecci_n_real : mandates
+Inferencia_de_secretos ..> Confidencialidad : threatens
+Confusi_n_de_detecciones ..> Correspondencia_con_HU03 : threatens
+Proyecci_n_expl_cita_de_metadatos ..> Inferencia_de_secretos : prevents
+Anotaci_n_en_el_punto_de_enmascarado ..> Confusi_n_de_detecciones : prevents
+Prueba_de_estructura_serializada_exacta ..> Proyecci_n_expl_cita_de_metadatos : verifica
+Prueba_de_contrato_desde_maskRequest ..> Anotaci_n_en_el_punto_de_enmascarado : verifica
+Prueba_de_fecha_de_recuperaci_n ..> Informe_de_detecciones : verifica recoverableUntil
+@enduml

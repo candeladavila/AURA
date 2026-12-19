@@ -26,8 +26,12 @@
 ### **1.2. Configuración de Proveedores y Selección de Modelos**
 
 * **RF-06: Gestión CRUD de proveedores de IA** *(Origen: HU09)* El sistema deberá permitir al usuario añadir, consultar, modificar y eliminar la configuración y suscripciones de sus proveedores de IA (incluyendo API Keys), validando los campos y comprobando la conectividad con el proveedor configurado.  
-* **RF-07: Selección manual de proveedor/modelo de IA** *(Origen: HU07)* El sistema deberá permitir al usuario elegir manualmente desde la interfaz qué proveedor o modelo de IA concreto se utilizará para procesar sus interacciones.  
-* **RF-08: Enrutamiento y selección automática de modelo ("Modo Auto")** *(Origen: HU12 y HU14 — Propuesta de fusión)* El sistema deberá ser capaz de clasificar el tipo de consulta y redirigir automáticamente el prompt al proveedor/modelo más adecuado en función del coste y capacidades, empleando una arquitectura de decisión multinivel (Nivel 0: reglas de selección de palabras; Nivel 1: embeddings \+ KNN; Nivel 2: modelo local LLM).
+
+  Para los proveedores con un informe de costes compatible, podrá consultar el gasto mensual publicado de la organización o de una API key identificada por el proveedor y compararlo con un presupuesto explícito del mismo ámbito y moneda. Las credenciales opcionales de facturación se guardarán cifradas y separadas de las claves de chat.
+* **RF-07: Selección manual de proveedor/modelo de IA** *(Origen: HU07)* El chat deberá permitir al usuario seleccionar el modo manual y elegir tanto el proveedor disponible como el modelo que procesará sus interacciones.
+* **RF-08: Enrutamiento y selección automática de modelo ("Modo Auto")** *(Origen: HU12 y HU14 — Propuesta de fusión)* El chat deberá permitir seleccionar el modo automático. En este modo, el sistema clasificará la consulta y elegirá el proveedor y modelo más adecuados entre los disponibles, según coste y capacidades, mediante una arquitectura de decisión multinivel (Nivel 0: reglas de selección de palabras; Nivel 1: embeddings \+ KNN; Nivel 2: modelo local LLM).
+* **RF-16: Avisos de saldo y límites** El chat deberá avisar cuando el saldo disponible de la cuenta del proveedor sea bajo o se acerquen los límites de uso del modelo, siempre que el proveedor facilite información fiable; si no está disponible, deberá indicarlo sin presentar cifras supuestas.
+* **RF-17: Acceso mediante suscripciones** El sistema deberá contemplar el uso de suscripciones existentes de ChatGPT, Claude y Gemini cuando un mecanismo oficial permita utilizar la cuota del plan en el chat de AURA. El uso del plan requiere el consentimiento de la cuenta elegible y una selección explícita en el chat. Al usar una API Key se informará antes del primer envío sobre las limitaciones, la cuenta o proyecto al que se atribuye el consumo y su facturación independiente. Los créditos de API reclamados en planes elegibles se aplican a través de la API Key de la cuenta o proyecto que los recibe. [Decisión por proveedor](investigacion/hu09-t13-suscripciones-proveedores.md).
 
 ### **1.3. Interacción con IA y Optimización de Prompts**
 
@@ -42,7 +46,7 @@
 
 ### **1.5. Auditoría, Registro e Historial**
 
-* **RF-14: Registro de secretos interceptados** *(Origen: HU04)* El sistema deberá registrar las incidencias de secretos interceptados y permitir su visualización mostrando el usuario y el tipo de credencial detectada para monitorizar el nivel de riesgo.  
+* **RF-14: Registro de secretos interceptados** *(Origen: HU04)* El sistema deberá registrar las incidencias de secretos interceptados asociadas a su usuario. Cada usuario autenticado podrá ver sus propias incidencias con la fecha, la hora y el tipo de credencial detectada, y filtrarlas por fecha para monitorizar el nivel de riesgo.
 * **RF-15: Historial y filtrado de peticiones del desarrollador** *(Origen: HU11)* El sistema deberá registrar automáticamente cada petición procesada (fecha, modelo empleado, consumo de tokens y resumen de detecciones) y ofrecer al usuario una vista ordenada cronológicamente con filtros por modelo/proveedor y por presencia de información sensible.
 
 ## **2\. Especificación de Requisitos No Funcionales (RNF)**
@@ -50,9 +54,9 @@
 ### **2.1. Seguridad y Privacidad de Datos**
 
 * **RNF-01: No exposición de secretos en texto plano (Zero-Leakage)** *(Origen: HU03, HU04, HU10, HU11)* El valor real u original de las credenciales o datos sensibles interceptados nunca deberá mostrarse ni almacenarse en texto plano en los logs del sistema, marcadores, informes de vulnerabilidades, registros de incidencias ni en el historial de peticiones.  
-* **RNF-02: Almacenamiento seguro de API Keys y credenciales** *(Origen: HU01, HU09)* Las credenciales de los usuarios y las API Keys de los proveedores de IA deberán almacenarse de forma cifrada en la base de datos y mostrarse enmascaradas en la interfaz de usuario.  
+* **RNF-02: Almacenamiento seguro de API Keys y credenciales** *(Origen: HU01, HU09)* Las credenciales de acceso de los usuarios nunca deberán almacenarse en texto plano en la base de datos de usuarios. Las API Keys de los proveedores de IA deberán almacenarse cifradas en reposo en el almacén seguro del sistema operativo, nunca en texto plano ni en archivos de configuración, y mostrarse siempre enmascaradas en la interfaz de usuario.  
 * **RNF-03: Seguridad en las comunicaciones** *(Origen: HU02)* Toda comunicación entre la plataforma/extensión y los proveedores externos de IA deberá realizarse a través de canales seguros y cifrados.  
-* **RNF-04: Validación de políticas de contraseñas y unicidad de correo** *(Origen: HU08)* En la gestión de cuentas, el sistema deberá validar el formato estándar y la unicidad del correo electrónico en el sistema, así como exigir la verificación de la contraseña actual y el cumplimiento de requisitos de complejidad antes de permitir un cambio de contraseña.  
+* **RNF-04: Validación de políticas de contraseñas y unicidad de correo** *(Origen: HU08)* En la gestión de cuentas, el sistema deberá validar el formato estándar y la unicidad del correo electrónico en el sistema, así como exigir la verificación de la contraseña actual y el cumplimiento de requisitos de complejidad antes de permitir un cambio de contraseña. La complejidad se exige por longitud: la contraseña debe tener entre 12 y 256 caracteres, igual que en el registro.  
 * **RNF-05: Verificación de sesión en operaciones críticas** *(Origen: HU01, HU06)* Toda operación sensible sobre la cuenta (especialmente la baja o eliminación de datos) requerirá la validación previa de la identidad y sesión activa del usuario.  
 * **RNF-06: Consistencia e integridad en el borrado de datos** *(Origen: HU06)* El proceso de eliminación de cuenta deberá garantizar la consistencia referencial en la base de datos, asegurando que no queden credenciales activas ni datos personales huérfanos sin anonimizar.
 
@@ -66,7 +70,7 @@
 
 ### **2.3. Usabilidad e Interfaz (UI/UX)**
 
-* **RNF-10: Interfaz de gestión e historial en la extensión** *(Origen: HU07, HU09, HU11)* La extensión de VS Code deberá proporcionar vistas específicas e intuitivas para: selector manual de modelos, panel CRUD de proveedores y vista de historial de peticiones con controles de filtrado.  
+* **RNF-10: Interfaz de gestión e historial en la extensión** *(Origen: HU07, HU09, HU11)* La extensión de VS Code deberá proporcionar vistas específicas e intuitivas para: selector manual de modelos, panel CRUD de proveedores y vista de historial de peticiones con controles de filtrado. El historial de conversaciones permitirá abrir, renombrar y eliminar chats guardados.
 * **RNF-11: Feedback visual de operaciones** *(Origen: HU08, HU10)* El sistema deberá presentar notificaciones claras de éxito/error en formularios de usuario e integrar de forma legible las alertas de seguridad junto con las respuestas generadas por el LLM.
 
 ### **2.4. Eficiencia y Optimización de Recursos**
