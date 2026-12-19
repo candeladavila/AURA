@@ -9,7 +9,7 @@ Fuentes: [plan del sprint (P4)](P4%20-%20Primer%20Sprint.md), [TG01](TG01-audito
 | Indicador | Resultado | Valoración |
 | --- | --- | --- |
 | Historias comprometidas | HU02, HU03 y HU09 | — |
-| KPI 1 · Cumplimiento de HUs | **67 % al cierre del sprint** (22/11) y **100 % al cierre de la iteración** (27/11) | Crítico al cierre; objetivo alcanzado tres días después |
+| KPI 1 · Tareas completadas | **70,0 % al fin del sprint** (14 de 20, 22/11) y **100 % al cierre de la iteración** (20 de 20, 28/11) | Requiere atención al fin del sprint |
 | KPI 3 · Desviación del esfuerzo | **+6,2 %** (56,5 h estimadas, 60 h reales) | Aceptable (−15 % a +15 %) |
 | KPI 4 · Pruebas críticas de privacidad | **100 %** (24 de 24) | Cumple el 100 % obligatorio |
 | Tareas | 15 de 15 de desarrollo y 5 de 5 de gestión | — |
@@ -41,7 +41,7 @@ También quedan registradas las decisiones de arquitectura del sprint: ADR-001 a
 
 ## 3. Desviaciones
 
-- **Cumplimiento de HUs al cierre (67 %, crítico).** HU09-T01 se integró el 25/11: su PR estuvo en revisión del 18/11 al 25/11. HU09 quedó completa ese día y las tres historias constan como cerradas en ClickUp el 27/11.
+- **Tareas completadas al fin del sprint (70,0 %, requiere atención).** Quedaban HU09-T01 y las cinco tareas de gestión, que se terminaron después del 22/11. HU09-T01 se integró el 25/11: su PR estuvo en revisión del 18/11 al 25/11. HU09 quedó completa ese día y las tres historias constan como cerradas en ClickUp el 27/11.
 - **Bloqueos por dependencias.** Seis tareas estuvieron bloqueadas entre 24 y 44 h: HU02-T03, HU03-T02, HU03-T03, HU09-T05, HU09-T06 y HU09-T07. La cadena HU03-T01 → T02 → T03 → T04 fue la que más esperó. Ninguna tarea habilitadora pasó de 48 h, salvo HU09-T01, cuyo bloqueo no se pudo desglosar.
 - **Tiempo de ciclo.** La media fue de 3,7 días, por encima del objetivo de 3. Los ciclos más largos fueron HU09-T01 (11 días) y HU09-T07 (6 días).
 - **Esfuerzo por tarea.** Por encima del +15 % quedaron HU02-T01 (+17 %), HU09-T07 (+17 %), TG01 (+33 %) y TG02 (+25 %). La desviación global es baja.
@@ -80,17 +80,29 @@ Resultados de la [auditoría TG03](TG03-auditoria-calidad-seguridad-sprint1.md),
 
 ## 6. KPI del cierre
 
-### KPI 1 · Grado de cumplimiento de HUs
+### KPI 1 · Tareas completadas
 
-`HUs completadas / HUs comprometidas × 100`. Umbrales: ≥ 85 % aceptable, 70-84 % requiere atención, < 70 % crítico.
+`tareas completadas / tareas comprometidas × 100`. Umbrales: ≥ 85 % aceptable, 70-84 % requiere atención, < 70 % crítico. P4 compromete 20 tareas: 15 de desarrollo y 5 de gestión.
 
-| Fecha | HUs completadas | Valor |
+| Bloque | Completadas al 22/11 | Valor |
+| --- | :---: | :---: |
+| HU02 | 3 de 3 | 100 % |
+| HU03 | 5 de 5 | 100 % |
+| HU09 | 6 de 7 | 85,7 % |
+| Gestión (TG01-TG05) | 0 de 5 | 0 % |
+| **Total** | **14 de 20** | **70,0 % — requiere atención** |
+
+| Fecha | Tareas completadas | Valor |
 | --- | --- | --- |
-| 13/11 (mitad del sprint) | 1 de 3 | 33 % (proyección 67 %) |
-| 20/11 | 2 de 3 | 67 % |
-| **22/11 (fin del sprint)** | 2 de 3 | **67 % — crítico** |
-| 25/11 | 3 de 3 | 100 % |
-| **27/11 (cierre en ClickUp)** | 3 de 3 | **100 % — aceptable** |
+| 13/11 (mitad del sprint) | 6 de 20 | 30,0 % |
+| 20/11 | 14 de 20 | 70,0 % |
+| **22/11 (fin del sprint)** | 14 de 20 | **70,0 % — requiere atención** |
+| 27/11 | 16 de 20 | 80,0 % |
+| **28/11 (cierre de la iteración)** | 20 de 20 | **100 %** |
+
+Solo el desarrollo llegó a 14 de 15 (93,3 %) al fin del sprint. Las fechas son las de ClickUp recogidas en [TG02](TG02-indicadores-sprint1.md#1-fechas-y-bloqueos). Muchas issues de GitHub se cerraron más tarde: con esas fechas, el 22/11 solo constarían 2 de 20.
+
+El KPI 1 se mide por tareas desde el 19/12/2026 y sustituye al cumplimiento de historias, que dio un 67 % (2 de 3) el 22/11 y un 100 % el 27/11. [Catálogo global](M%C3%A9tricas%20globales-20261127173828.md).
 
 ### KPI 3 · Desviación del esfuerzo de planificación
 
