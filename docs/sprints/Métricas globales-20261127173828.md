@@ -1,18 +1,19 @@
 # Métricas globales
 
-# **Grado de Cumplimiento de Historias de Usuario (KPI - Progreso / Entrega)**
-**Descripción:** Esta métrica mide el porcentaje de Historias de Usuario (HUs) completadas respecto al total de historias comprometidas al inicio del Sprint.
-Su objetivo es determinar en qué medida el equipo está cumpliendo los compromisos de entrega establecidos durante la planificación. Una historia se considera completada únicamente cuando todas sus tareas asociadas han finalizado y se cumplen sus criterios de aceptación.
+# **Tareas Completadas por Sprint (KPI 1 - Progreso / Entrega)**
+**Descripción:** Esta métrica mide el porcentaje de tareas completadas respecto al total de tareas comprometidas en el plan del Sprint.
+Su objetivo es determinar en qué medida el equipo cumple los compromisos de entrega de la planificación. Cuentan las tareas de desarrollo y las de gestión (TG); no cuentan las revisiones ni el trabajo añadido fuera del plan. Una tarea se considera completada cuando consta como terminada en la herramienta de seguimiento en la fecha de corte.
 
-**Cálculo:**
-![](https://t90122132274.p.clickup-attachments.com/t90122132274/dfa35e44-52ba-4627-8f12-0db1cae6c5dd/image.png)
+**Cálculo:** `tareas completadas ÷ tareas comprometidas × 100`
 
 **Interpretación de resultados:**
-*   **≥ 85% — Aceptable:** Se alcanza el objetivo de entrega establecido.
-*   **70% – 84% — Requiere atención:** Existen historias pendientes que pueden comprometer el cumplimiento del Sprint.
-*   **< 70% — Crítico:** El nivel de cumplimiento es insuficiente y requiere revisar la planificación y el alcance de las tareas pendientes
+*   **≥ 85% — Aceptable:** Se alcanza el objetivo de entrega establecido.
+*   **70% – 84% — Requiere atención:** Existen tareas pendientes que pueden comprometer el cumplimiento del Sprint.
+*   **< 70% — Crítico:** El nivel de cumplimiento es insuficiente y requiere revisar la planificación y el alcance de las tareas pendientes.
 
-**Frecuencia de medición:** Al finalizar el Sprint, con una revisión intermedia de seguimiento.
+**Frecuencia de medición:** Al finalizar el Sprint, con una revisión intermedia de seguimiento. El valor del KPI es el del último día del Sprint; los cierres posteriores se anotan aparte.
+
+**Cambio de definición (19/12/2026):** Sustituye al Grado de Cumplimiento de Historias de Usuario y conserva sus umbrales. Los tres Sprints se han recalculado con esta definición. Los informes TG02 mantienen el indicador 1 por historias, tal como se midió en su momento.
 
 * * *
 # **Índice de Avance de Tareas en HUs de Alto Riesgo (Métrica - Progreso)**
