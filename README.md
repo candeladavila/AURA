@@ -1,4 +1,4 @@
-# AURA
+# <img src="docs/imagenes/aura.svg" width="44" height="44" align="absmiddle" alt=""> AURA
 
 **Anonimizador Universal y Router de APIs** es una extensión de Visual Studio Code para consultar modelos de IA sin salir del editor. Antes de enviar una consulta, AURA detecta y sustituye localmente las credenciales que reconoce. Puedes comparar el texto original con el optimizado y consultar el historial de peticiones.
 
@@ -47,11 +47,11 @@ Las copias de Drive en [docs/practicas/](docs/practicas/) usan identificadores d
 
 | Componente | Herramientas |
 | --- | --- |
-| Extensión y chat | TypeScript, Node.js, API de VS Code, vistas nativas y webviews |
-| Datos locales | SQLite en WebAssembly con sql.js y SecretStorage de VS Code |
-| Procesamiento local | gpt-tokenizer, Hugging Face Tokenizers, ONNX Runtime, MiniLM multilingüe, KNN y Ollama opcional |
-| [Backend de cuentas e incidencias](docs/backend/api-cuentas.md) | Fastify, PostgreSQL 16, Argon2id, HTTPS con mkcert, Docker Compose, Nodemailer y Mailpit |
-| Pruebas e integración continua | Vitest, pg-mem, @vscode/test-electron y GitHub Actions |
+| Extensión y chat<br><img src="docs/imagenes/devicon/vscode.svg" alt="VS Code" width="28" height="28"> <img src="docs/imagenes/devicon/typescript.svg" alt="TypeScript" width="28" height="28"> <img src="docs/imagenes/devicon/nodejs.svg" alt="Node.js" width="28" height="28"> | TypeScript, Node.js, API de VS Code, vistas nativas y webviews |
+| Datos locales<br><img src="docs/imagenes/devicon/sqlite.svg" alt="SQLite" width="28" height="28"> <img src="docs/imagenes/devicon/wasm.svg" alt="WebAssembly" width="28" height="28"> | SQLite en WebAssembly con sql.js y SecretStorage de VS Code |
+| Procesamiento local<br><img src="docs/imagenes/devicon/huggingface.svg" alt="Hugging Face" width="28" height="28"> <img src="docs/imagenes/devicon/ollama.svg" alt="Ollama" width="28" height="28"> | gpt-tokenizer, Hugging Face Tokenizers, ONNX Runtime, MiniLM multilingüe, KNN y Ollama opcional |
+| [Backend de cuentas e incidencias](docs/backend/api-cuentas.md)<br><img src="docs/imagenes/devicon/fastify.svg" alt="Fastify" width="28" height="28"> <img src="docs/imagenes/devicon/postgresql.svg" alt="PostgreSQL" width="28" height="28"> <img src="docs/imagenes/devicon/docker.svg" alt="Docker" width="28" height="28"> | Fastify, PostgreSQL 16, Argon2id, HTTPS con mkcert, Docker Compose, Nodemailer y Mailpit |
+| Pruebas e integración continua<br><img src="docs/imagenes/devicon/vitest.svg" alt="Vitest" width="28" height="28"> <img src="docs/imagenes/devicon/githubactions.svg" alt="GitHub Actions" width="28" height="28"> | Vitest, pg-mem, @vscode/test-electron y GitHub Actions |
 
 ## Desarrollo y verificación
 
@@ -69,4 +69,4 @@ El backend es un paquete independiente. En `backend/`, ejecuta `npm ci`, `npm ru
 
 ## Licencia
 
-[Apache 2.0](LICENSE) · [Avisos de copyright](NOTICE)
+[Apache 2.0](LICENSE) · [Avisos de copyright](NOTICE) · [Iconos de Devicon](docs/imagenes/devicon/LICENSE)
