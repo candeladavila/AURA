@@ -8,6 +8,15 @@ Cada fila reúne el plan y los informes de una iteración. El [cierre del tercer
 | 2 | [Plan](P5%20-%20Segundo%20Sprint.md) | [Auditoría](TG01-auditoria-backlog-sprint2.md) | [Indicadores](TG02-indicadores-sprint2.md) | [Auditoría](TG03-auditoria-calidad-seguridad-sprint2.md) | [Informe](TG04-cierre-sprint2.md) |
 | 3 | [Plan](P6%20-%20Tercer%20Sprint.md) | [Auditoría](TG01-auditoria-backlog-sprint3.md) | [Indicadores](TG02-indicadores-sprint3.md) | [Auditoría](TG03-auditoria-calidad-seguridad-sprint3.md) | [Informe](TG04-cierre-sprint3.md) |
 
+## Planificación conjunta
+
+La entrega de grupo de P3 a P6 se puede consultar por bloques. La tabla anterior recoge el seguimiento posterior de cada sprint.
+
+- **P3.** [Historias de usuario y tareas](A.U.R.A.%20Sprints%20%26%20Metrics-20261201185852.md), [requisitos iniciales](../practicas/p03/requisitos-iniciales.md) y [trazabilidad del primer sprint](TG05-conops-requisitos-sprint1.md).
+- **P4.** [Estimaciones, capacidad, responsables y dependencias](P4%20-%20Primer%20Sprint.md).
+- **P5.** [Catálogo de métricas e indicadores](../practicas/p05/metricas-kpi.md).
+- **P6.** [Proceso Scrum, prácticas XP y acuerdos de trabajo](../practicas/p06/proyecto-agil.md).
+
 ## Indicadores
 
 El [catálogo de P5](../practicas/p05/metricas-kpi.md) recoge la propuesta inicial. Al cierre se actualizó el KPI 1 para medir las tareas completadas respecto a las comprometidas.

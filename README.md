@@ -29,13 +29,15 @@ Gestión de Proyectos Software · Universidad de Málaga · Grupo 23 · Curso 20
 | Práctica | Entrega e informes |
 | --- | --- |
 | Fase inicial | [Propuestas](docs/practicas/inicio/propuestas.md) · [Redacción de la idea](docs/practicas/inicio/redaccion-idea.md) · [RFP (PDF)](docs/practicas/inicio/RFP.pdf) |
-| P1 · Concepto de operaciones | [ConOps v1.1 (Word)](docs/practicas/inicio/ConOps-v1.1.docx) · [Requisitos verificables del primer sprint](docs/sprints/TG05-conops-requisitos-sprint1.md) |
-| P3 · Historias y tareas | [Backlog de ClickUp exportado](docs/sprints/A.U.R.A.%20Sprints%20%26%20Metrics-20261201185852.md) · [Requisitos iniciales](docs/practicas/p03/requisitos-iniciales.md) · [Requisitos finales](docs/Documento%20General%20de%20Requisitos.md) |
+| P1 y P2 · Tropos y ConOps | [Modelo individual](docs/practicas/inicio/tropos-individual.md) · [Modelo unificado](docs/practicas/inicio/tropos-unificado.md) · [ConOps v1.1 (Word)](docs/practicas/inicio/ConOps-v1.1.docx) |
+| P3 · Requisitos, trazabilidad y priorización | [Backlog de ClickUp exportado](docs/sprints/A.U.R.A.%20Sprints%20%26%20Metrics-20261201185852.md) · [Requisitos iniciales](docs/practicas/p03/requisitos-iniciales.md) · [Requisitos finales](docs/Documento%20General%20de%20Requisitos.md) |
 | P4 · Planificación | [Capacidad, estimaciones, reparto y dependencias](docs/sprints/P4%20-%20Primer%20Sprint.md) · [Planes e informes de los tres sprints](docs/sprints/) |
 | P5 · Indicadores | [KPIs y métricas](docs/practicas/p05/metricas-kpi.md) · [Mediciones y desviaciones](docs/sprints/#indicadores) |
 | P6 · Transformación en proyecto ágil | [Scrum, prácticas XP y acuerdos de equipo](docs/practicas/p06/proyecto-agil.md) · [Reuniones](docs/meetings/) |
+| P3–P6 · Planificación completa del grupo | [Índice de documentos e informes](docs/sprints/README.md#planificación-conjunta) |
+| P7 y P8 | El listado del Campus Virtual no indica un guion ni una entrega específica. |
 | P9 · Código abierto | [Plan de apertura](docs/practicas/p09/open-source-launch-plan.md) · [Informes técnicos, comunidad y gobernanza](docs/practicas/p09/) |
-| P10 · Desarrollo con IA | [Informe y comparación de experimentos](docs/practicas/p10/README.md) · [Diagramas](docs/practicas/p10/diagramas/) |
+| P10 · Desarrollo con IA en grupo | [Informe y comparación de experimentos](docs/practicas/p10/README.md) · [Diagramas](docs/practicas/p10/diagramas/) |
 | P11 · Integración de IA | [Integración de un modelo a través de Groq](docs/practicas/p11/Practica11.md) |
 | Cierre | [Informe final del proyecto](docs/sprints/TG04-cierre-sprint3.md) · [Presentación definitiva (PowerPoint)](docs/practicas/presentacion/final.pptx) |
 
