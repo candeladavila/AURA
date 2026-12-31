@@ -1,0 +1,1 @@
+- El README recoge la puesta en marcha de AURA 1.0.0, una captura de la extensión y el índice de prácticas e informes de los tres sprints.

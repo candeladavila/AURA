@@ -1,66 +1,70 @@
 # AURA
 
-AURA es una extensión de Visual Studio Code que actúa de intermediario entre el desarrollador y los proveedores de IA: oculta los secretos del código antes de enviarlo, optimiza los prompts y elige el modelo más adecuado para cada consulta.
+**Anonimizador Universal y Router de APIs** es una extensión de Visual Studio Code para consultar modelos de IA sin salir del editor. Antes de enviar una consulta, AURA detecta y sustituye localmente las credenciales que reconoce. Puedes comparar el texto original con el optimizado y consultar el historial de peticiones.
 
-## Funcionalidades principales
+[Entrega de prácticas](#entrega-de-prácticas) · [Puesta en marcha](#puesta-en-marcha) · [Arquitectura](docs/architecture.md) · [Versión 1.0.0](CHANGELOG.md)
 
-- **Enmascaramiento de secretos:** detecta credenciales y datos sensibles en el prompt y los oculta antes de que salgan del equipo, con alertas sobre lo detectado (RF-11 a RF-13).
-- **Gestión de proveedores y modelos:** el usuario configura sus proveedores de IA y API Keys y elige el modelo manualmente o deja que el modo auto lo seleccione según coste y capacidades (RF-06 a RF-08).
-- **Optimización de prompts:** mejora el prompt antes de enviarlo y permite compararlo con el original (RF-10).
-- **Auditoría e historial:** registra cada petición y cada secreto interceptado, con filtros por modelo, proveedor y presencia de información sensible (RF-14 y RF-15).
-- **Cuentas de usuario:** registro, inicio de sesión, edición, recuperación de contraseña y baja de cuenta (RF-01 a RF-05).
-
-El alcance completo está en el [Documento General de Requisitos](docs/Documento%20General%20de%20Requisitos.md).
-
-## Tecnologías y su propósito
-
-| Componente | Tecnología | Para qué se usa |
-| :--- | :--- | :--- |
-| **Extensión** | Visual Studio Code Extension API 1.95+ | Integrar las funcionalidades en el editor del desarrollador (RNF-09). |
-| **Lenguaje** | TypeScript sobre Node.js 20+ | Escribir la extensión con comprobación de tipos ([ADR-001](docs/adr/001-stack-extension.md)). |
-| **Base de datos local** | SQLite compilado a WASM (`sql.js`) | Guardar chats e historial sin binarios nativos ([ADR-003](docs/adr/003-base-de-datos-local.md)). |
-| **Backend de cuentas** | Node.js con TypeScript, Fastify, argon2 y PostgreSQL 16 en local con Docker Compose, solo por HTTPS | Registro, inicio y cierre de sesión; solo ve datos de cuenta ([ADR-002](docs/adr/002-arquitectura-cliente-servidor.md), [ADR-010](docs/adr/010-paquete-propio-backend.md), [API](docs/backend/api-cuentas.md), [modelo de datos](docs/backend/modelo-er.md)). |
-| **Pruebas** | Vitest y `pg-mem` | Pruebas unitarias de los módulos que no dependen del editor y del backend contra PostgreSQL en memoria. |
+![AURA en VS Code antes de configurar un proveedor. A la izquierda aparecen las suscripciones y a la derecha, el chat.](docs/imagenes/aura-vscode.png)
 
 ## Puesta en marcha
 
-### Requisitos
+Necesitas **VS Code 1.95 o superior** y **Node.js 20 o superior**. Desde la raíz del repositorio, instala las dependencias con `npm ci`.
 
-- Node.js 20 o superior.
-- Visual Studio Code 1.95 o superior.
+1. Abre el proyecto en VS Code. En **Ejecutar y depurar**, selecciona **Ejecutar AURA (VS Code 1.106+)** o **Ejecutar AURA (compatibilidad 1.95-1.105)** según tu versión. Pulsa **F5** para compilar y abrir la extensión en otra ventana.
+2. Pulsa el icono de AURA. Puedes **continuar sin cuenta**. Para registrarte, recuperar la contraseña o consultar incidencias, sigue la [guía del backend local](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
+3. En **Proveedores**, añade una clave de OpenAI, Anthropic, Gemini, Groq o DeepSeek y comprueba la conexión. También puedes [vincular una suscripción compatible de ChatGPT](docs/adr/018-chatgpt-con-oauth-local.md). El consumo de las API se factura por separado.
+4. Abre **AURA: Abrir chat** desde la paleta de comandos, selecciona el proveedor y el modelo y escribe tu consulta. Para probarlo sin datos sensibles, pregunta «¿Qué diferencia hay entre `map` y `filter` en TypeScript?».
 
-### Arranque
+## Funciones y privacidad
 
-Para instalar las dependencias, comprobar el código y compilar la extensión:
+- **Chat y optimización.** El chat admite Markdown, bloques de código y reintentos. Puedes comparar el prompt original con la [versión optimizada](docs/hu05-estrategia-optimizacion.md).
+- **Selección de modelo.** El [enrutamiento automático](docs/adr/012-enrutador-multinivel-experimental.md) es experimental. Por defecto, Auto conserva la selección manual. Para probar la clasificación local, activa `aura.routing.experimental`. Si ningún nivel decide, se mantiene el modelo elegido.
+- **Secretos e historial.** El historial local guarda texto enmascarado. Las claves y los mapas para recuperar los valores originales se protegen en [SecretStorage](docs/adr/005-deteccion-y-enmascarado-de-secretos.md). Con sesión iniciada, el backend registra el tipo y la fecha de cada [incidencia](docs/adr/015-incidencias-en-el-backend.md), sin el valor detectado. Revisa el contenido antes de enviarlo porque la [detección por patrones](docs/patrones-de-secretos.md) tiene límites.
+- **Consumo.** Puedes comparar el [gasto mensual de OpenAI y Anthropic](docs/adr/017-presupuesto-mensual-proveedores.md) con un presupuesto local. Los avisos de saldo, límites y cuotas dependen de los datos disponibles para cada proveedor y cuenta.
+
+## Entrega de prácticas
+
+Gestión de Proyectos Software · Universidad de Málaga · Grupo 23 · Curso 2026–2027
+
+| Práctica | Entrega e informes |
+| --- | --- |
+| Fase inicial | [Propuestas](docs/practicas/inicio/propuestas.md) · [Redacción de la idea](docs/practicas/inicio/redaccion-idea.md) · [RFP (PDF)](docs/practicas/inicio/RFP.pdf) |
+| P1 · Concepto de operaciones | [ConOps v1.1 (Word)](docs/practicas/inicio/ConOps-v1.1.docx) · [Requisitos verificables del primer sprint](docs/sprints/TG05-conops-requisitos-sprint1.md) |
+| P3 · Historias y tareas | [Backlog de ClickUp exportado](docs/sprints/A.U.R.A.%20Sprints%20%26%20Metrics-20261201185852.md) · [Requisitos iniciales](docs/practicas/p03/requisitos-iniciales.md) · [Requisitos finales](docs/Documento%20General%20de%20Requisitos.md) |
+| P4 · Planificación | [Capacidad, estimaciones, reparto y dependencias](docs/sprints/P4%20-%20Primer%20Sprint.md) · [Planes e informes de los tres sprints](docs/sprints/) |
+| P5 · Indicadores | [KPIs y métricas](docs/practicas/p05/metricas-kpi.md) · [Mediciones y desviaciones](docs/sprints/#indicadores) |
+| P6 · Transformación en proyecto ágil | [Scrum, prácticas XP y acuerdos de equipo](docs/practicas/p06/proyecto-agil.md) · [Reuniones](docs/meetings/) |
+| P9 · Código abierto | [Plan de apertura](docs/practicas/p09/open-source-launch-plan.md) · [Informes técnicos, comunidad y gobernanza](docs/practicas/p09/) |
+| P10 · Desarrollo con IA | [Informe y comparación de experimentos](docs/practicas/p10/README.md) · [Diagramas](docs/practicas/p10/diagramas/) |
+| P11 · Integración de IA | [Integración de un modelo a través de Groq](docs/practicas/p11/Practica11.md) |
+| Cierre | [Informe final del proyecto](docs/sprints/TG04-cierre-sprint3.md) · [Presentación definitiva (PowerPoint)](docs/practicas/presentacion/final.pptx) |
+
+Las copias de Drive en [docs/practicas/](docs/practicas/) usan identificadores de equipo en lugar de nombres. En [docs/sprints/](docs/sprints/), los archivos P4, P5 y P6 son los planes de los sprints 1, 2 y 3, respectivamente.
+
+## Tecnologías
+
+| Componente | Herramientas |
+| --- | --- |
+| Extensión y chat | TypeScript, Node.js, API de VS Code, vistas nativas y webviews |
+| Datos locales | SQLite en WebAssembly con sql.js y SecretStorage de VS Code |
+| Procesamiento local | gpt-tokenizer, Hugging Face Tokenizers, ONNX Runtime, MiniLM multilingüe, KNN y Ollama opcional |
+| [Backend de cuentas e incidencias](docs/backend/api-cuentas.md) | Fastify, PostgreSQL 16, Argon2id, HTTPS con mkcert, Docker Compose, Nodemailer y Mailpit |
+| Pruebas e integración continua | Vitest, pg-mem, @vscode/test-electron y GitHub Actions |
+
+## Desarrollo y verificación
+
+Desde la raíz, tras instalar las dependencias:
 
 ```bash
-npm ci
-npm run check
-npm run compile
+npm run check             # Tipos y pruebas unitarias
+npm run build:variants    # Compila las variantes legacy y modern en dist/extension-variants/
+npm run test:integration  # Requiere Node.js 22+ y descarga VS Code 1.95
 ```
 
-Al abrir **Inicio**, puedes iniciar sesión, crear una cuenta o continuar sin cuenta. Para usar una cuenta, arranca el backend y selecciona **Crear cuenta** o **Iniciar sesión**; también puedes utilizar los comandos de la paleta ([detalles](docs/backend/api-cuentas.md#usar-la-cuenta-desde-la-extensión)).
+El backend es un paquete independiente. En `backend/`, ejecuta `npm ci`, `npm run check` y `npm run build`. Consulta la [guía de contribución](CONTRIBUTING.md) para el flujo de trabajo y las [decisiones de arquitectura](docs/adr/) para el diseño técnico.
 
-La pestaña **Cuenta** indica si hay una sesión guardada vigente y permite iniciar o cerrar sesión. La pestaña **Proveedores** muestra el estado de conexión y las acciones disponibles; el gasto aún no está disponible ([issue #211](https://github.com/candeladavila/AURA/issues/211)).
-
-El backend de cuentas es un paquete aparte: se verifica con los mismos comandos dentro de `backend/`, y para arrancarlo en local sigue [la guía de la API](docs/backend/api-cuentas.md#arrancar-el-backend-en-local).
-
-Después, abre la carpeta en VS Code y pulsa `F5` para lanzar una ventana con la extensión cargada. Los comandos de verificación están en la [guía de contribución](CONTRIBUTING.md#comandos-de-verificación).
-
-La depuración genera dos variantes con `npm run build:variants`: `dist/extension-variants/legacy` para VS Code 1.95–1.105 y `dist/extension-variants/modern` para VS Code 1.106 o superior. La configuración de depuración moderna es la predeterminada; la de compatibilidad se elige desde **Ejecutar y depurar**. La variante antigua también es compatible con versiones posteriores si se selecciona expresamente. Estas carpetas contienen la extensión y sus dependencias de ejecución; no son paquetes VSIX publicados.
-
-Para iniciar una conversación, configura un proveedor desde **AURA → Proveedores** y selecciona **Abrir chat** en **Inicio**. En VS Code 1.106 o posterior el chat se abre en la barra lateral derecha; en versiones anteriores aparece en el contenedor AURA de la barra lateral principal y puede moverse a la secundaria. También puedes ejecutar **AURA: Abrir chat** desde la paleta de comandos. Elige el modelo debajo del campo de texto y escribe el prompt. Si falla el proveedor, la vista muestra el error y permite reintentar. Al ocultarla conserva la conversación y el borrador. El historial completo está disponible desde la pestaña **Historial**.
-
-## Documentación
-
-- [Documento General de Requisitos](docs/Documento%20General%20de%20Requisitos.md): requisitos funcionales y no funcionales.
-- [Arquitectura](docs/architecture.md): módulos, flujos de datos e interfaces externas.
-- [Decisiones de arquitectura (ADR)](docs/adr/).
-- [ConOps y requisitos verificables del Sprint 1](docs/sprints/TG05-conops-requisitos-sprint1.md).
-- [Guía de contribución](CONTRIBUTING.md) y [changelog](CHANGELOG.md).
-- [Gobernanza](GOVERNANCE.md), [mantenedores](MAINTAINERS.md) y [sostenibilidad](docs/sostenibilidad.md): quién decide, quién se ocupa de cada área y cómo se financia el proyecto.
-- [Código de conducta](CODE_OF_CONDUCT.md), [soporte](SUPPORT.md) y [política de seguridad](SECURITY.md).
+[Soporte](SUPPORT.md) · [Seguridad](SECURITY.md) · [Código de conducta](CODE_OF_CONDUCT.md) · [Gobernanza](GOVERNANCE.md) · [Mantenedores](MAINTAINERS.md) · [Sostenibilidad](docs/sostenibilidad.md)
 
 ## Licencia
 
-AURA se distribuye bajo la licencia [Apache-2.0](LICENSE). Copyright 2026 los autores de AURA; el aviso de copyright está en [NOTICE](NOTICE).
+[Apache 2.0](LICENSE) · [Avisos de copyright](NOTICE)
